@@ -1199,7 +1199,7 @@ export default function ChatPage({
             >
               <div className="px-4 py-4">
                 <label className="sr-only" htmlFor="conversation-search">
-                  Search conversations
+                  Search
                 </label>
                 <div className="relative">
                   <svg
@@ -1224,7 +1224,7 @@ export default function ChatPage({
                     onChange={(event) =>
                       setConversationSearch(event.target.value)
                     }
-                    placeholder="Search conversations"
+                    placeholder="Search"
                   />
                 </div>
               </div>
@@ -1233,18 +1233,12 @@ export default function ChatPage({
                   Loading conversations...
                 </p>
               ) : visibleConversations.length > 0 ? (
-                <ul className="m-3 grid list-none gap-2 p-0">
+                <ul className="m-2 grid list-none gap-1 p-0">
                   {visibleConversations.map((conversation) => (
                     <li
-                      className={`relative rounded-xl border transition-colors ${selectedConversation?.id === conversation.id ? "border-[#29332f] bg-selected" : "border-[#252d31] hover:border-[#3a4944]"}`}
+                      className={`relative rounded-xl transition-colors ${selectedConversation?.id === conversation.id ? "bg-selected" : ""}`}
                       key={conversation.id}
                     >
-                      {selectedConversation?.id === conversation.id && (
-                        <span
-                          className="pointer-events-none absolute bottom-3 left-px top-3 w-[3px] rounded-r bg-selection"
-                          aria-hidden="true"
-                        />
-                      )}
                       <button
                         type="button"
                         className="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[#182023] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#48C97B]"
@@ -1256,7 +1250,7 @@ export default function ChatPage({
                         }
                       >
                         <span
-                          className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#24322f] font-semibold text-[#68D996]"
+                          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
                           aria-hidden="true"
                         >
                           {conversation.participant.name
@@ -1319,11 +1313,11 @@ export default function ChatPage({
                   >
                     Incoming requests
                   </h2>
-                  <ul className="mt-3 grid list-none gap-3 p-0">
+                  <ul className="mt-2 grid list-none gap-1 p-0">
                     {requests.map((request) => (
                       <li key={request.id}>
                         <button
-                          className={`flex w-full items-center gap-3 rounded-xl border border-[#252d31] px-3 py-3 text-left hover:bg-[#182023] ${selectedRequest?.id === request.id ? "bg-[#182023]" : "bg-transparent"}`}
+                          className={`flex w-full items-center gap-3 rounded-xl border-0 px-3 py-3 text-left hover:bg-[#182023] ${selectedRequest?.id === request.id ? "bg-[#182023]" : "bg-transparent"}`}
                           type="button"
                           onClick={() => openRequest(request)}
                           aria-current={
@@ -1471,7 +1465,7 @@ export default function ChatPage({
                           </svg>
                         </button>
                         <span
-                          className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#24322f] font-semibold text-[#68D996] min-[1025px]:absolute min-[1025px]:-left-[56px]"
+                          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996] min-[1025px]:absolute min-[1025px]:-left-[56px]"
                           aria-hidden="true"
                         >
                           {selectedConversation.participant.name
@@ -1786,7 +1780,7 @@ export default function ChatPage({
                             aria-label={`About ${selectedConversation.participant.name}`}
                           >
                             <span
-                              className="grid size-16 place-items-center rounded-2xl bg-[#24322f] text-lg font-semibold text-[#68D996]"
+                              className="grid size-16 place-items-center rounded-full bg-[#24322f] text-lg font-semibold text-[#68D996]"
                               aria-hidden="true"
                             >
                               {selectedConversation.participant.name
@@ -1921,7 +1915,7 @@ export default function ChatPage({
                                     className="grid gap-2 text-sm font-semibold text-ink"
                                     htmlFor="collabspace-invite-search"
                                   >
-                                    Search Collabspaces
+                                    Search
                                   </label>
                                   <input
                                     id="collabspace-invite-search"
@@ -2106,7 +2100,7 @@ export default function ChatPage({
                     </header>
                     <div className="grid justify-items-center gap-3 px-5 pb-6 text-center">
                       <span
-                        className="grid size-16 place-items-center rounded-2xl bg-[#24322f] text-xl font-semibold text-[#68D996]"
+                        className="grid size-16 place-items-center rounded-full bg-[#24322f] text-xl font-semibold text-[#68D996]"
                         aria-hidden="true"
                       >
                         {selectedConversation.participant.name

@@ -2,6 +2,162 @@ import { useEffect, useRef, useState } from "react";
 import { Button, ModalCloseButton, ModalFooter, ModalHeader } from "./ui.jsx";
 import { experienceOptions, opportunityCategoryOptions } from "../constants.js";
 
+const SKILL_CATALOG = [
+  "Accessibility",
+  "Adobe Illustrator",
+  "Adobe Photoshop",
+  "AI",
+  "AI Engineering",
+  "Airflow",
+  "Amazon Web Services",
+  "Android",
+  "Angular",
+  "Ansible",
+  "Apache Kafka",
+  "API Design",
+  "Apollo GraphQL",
+  "ASP.NET",
+  "Astro",
+  "AWS",
+  "Azure",
+  "Bash",
+  "Blockchain",
+  "Bootstrap",
+  "C",
+  "C#",
+  "C++",
+  "Clojure",
+  "Cloud Computing",
+  "Cloudflare",
+  "CockroachDB",
+  "CodeIgniter",
+  "Computer Vision",
+  "Contentful",
+  "CSS",
+  "CSS Modules",
+  "Cypress",
+  "DaisyUI",
+  "Dart",
+  "Data Analysis",
+  "Data Engineering",
+  "Data Science",
+  "Deno",
+  "DigitalOcean",
+  "Django",
+  "Django REST Framework",
+  "Docker",
+  "Elasticsearch",
+  "Electron",
+  "Elixir",
+  "Ember.js",
+  "Expo",
+  "Express.js",
+  "Figma",
+  "Firebase",
+  "Flask",
+  "Flutter",
+  "Fortran",
+  "Foundation CSS",
+  "Game Development",
+  "Gatsby",
+  "Git",
+  "GitHub Actions",
+  "GitLab CI/CD",
+  "Go",
+  "Google Cloud Platform",
+  "GraphQL",
+  "Groovy",
+  "Haskell",
+  "HTML",
+  "HTML5",
+  "iOS",
+  "Java",
+  "JavaScript",
+  "Jenkins",
+  "Jest",
+  "Jira",
+  "jQuery",
+  "Julia",
+  "Kotlin",
+  "Kubernetes",
+  "Laravel",
+  "Less",
+  "Linux",
+  "Machine Learning",
+  "MariaDB",
+  "Material UI",
+  "MATLAB",
+  "Mobile Development",
+  "MongoDB",
+  "Mongoose",
+  "MySQL",
+  "NestJS",
+  "Next.js",
+  "Nginx",
+  "Node.js",
+  "NoSQL",
+  "Nuxt",
+  "Objective-C",
+  "OpenAI API",
+  "Oracle Database",
+  "Pandas",
+  "PHP",
+  "Playwright",
+  "PostgreSQL",
+  "Power BI",
+  "Prisma",
+  "Product Design",
+  "Python",
+  "PyTorch",
+  "R",
+  "RabbitMQ",
+  "Rails",
+  "React",
+  "React Native",
+  "Redis",
+  "Remix",
+  "REST API",
+  "Ruby",
+  "Ruby on Rails",
+  "Rust",
+  "Sass",
+  "Scala",
+  "scikit-learn",
+  "Selenium",
+  "Shopify",
+  "Sketch",
+  "Socket.IO",
+  "SolidJS",
+  "Spring Boot",
+  "SQL",
+  "SQLite",
+  "Storybook",
+  "Strapi",
+  "Svelte",
+  "Swift",
+  "Symfony",
+  "Tailwind CSS",
+  "Tauri",
+  "TensorFlow",
+  "Terraform",
+  "Three.js",
+  "TypeScript",
+  "UI Design",
+  "User Research",
+  "UX Design",
+  "Vite",
+  "Vue.js",
+  "Web Accessibility",
+  "Web Design",
+  "Web Development",
+  "WebSockets",
+  "Windows",
+  "WordPress",
+  "Xamarin",
+  "YAML",
+  "Zustand",
+];
+
 function formatPostTime(dateString) {
   const postDate = new Date(dateString);
   const secondsAgo = Math.max(
@@ -71,11 +227,18 @@ function OpportunityCard({
       opportunity.experienceSought.slice(1).toLowerCase()
     : null;
   const city = opportunity.city;
-  const statusActions = {
-    OPEN: [["PAUSED", "Pause"], ["COMPLETED", "Mark as completed"]],
-    PAUSED: [["OPEN", "Resume"], ["COMPLETED", "Mark as completed"]],
-    COMPLETED: [],
-  }[opportunity.status] ?? [];
+  const statusActions =
+    {
+      OPEN: [
+        ["PAUSED", "Pause"],
+        ["COMPLETED", "Mark as completed"],
+      ],
+      PAUSED: [
+        ["OPEN", "Resume"],
+        ["COMPLETED", "Mark as completed"],
+      ],
+      COMPLETED: [],
+    }[opportunity.status] ?? [];
 
   useEffect(() => {
     const descriptionElement = descriptionRef.current;
@@ -281,10 +444,19 @@ function OpportunityCard({
         </div>
       )}
       <footer className="opportunity-card-actions mt-4 flex flex-wrap items-center gap-2">
-        {onRequest && !isOwner && opportunity.status === "OPEN" && (
-          requestStatus ? (
-            <span className="rounded-lg border border-[#28634f] bg-[#18231C] px-3 py-2 text-[13px] font-semibold text-accent-light" role="status">
-              {requestStatus === "PENDING" ? "Request pending" : requestStatus === "ACCEPTED" ? "Request accepted" : "Request declined"}
+        {onRequest &&
+          !isOwner &&
+          opportunity.status === "OPEN" &&
+          (requestStatus ? (
+            <span
+              className="rounded-lg border border-[#28634f] bg-[#18231C] px-3 py-2 text-[13px] font-semibold text-accent-light"
+              role="status"
+            >
+              {requestStatus === "PENDING"
+                ? "Request pending"
+                : requestStatus === "ACCEPTED"
+                  ? "Request accepted"
+                  : "Request declined"}
             </span>
           ) : (
             <button
@@ -298,8 +470,7 @@ function OpportunityCard({
             >
               {isSendingRequest ? "Sending…" : "Request to collab"}
             </button>
-          )
-        )}
+          ))}
         <button
           className={`inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0${isSaved ? " text-accent-light" : ""}`}
           type="button"
@@ -388,16 +559,23 @@ function OpportunityCard({
                 setRequestMessage("");
                 setIsRequestComposerOpen(false);
               } else {
-                setRequestError(result?.message ?? "Could not send the request. Try again.");
+                setRequestError(
+                  result?.message ?? "Could not send the request. Try again.",
+                );
               }
             }}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="m-0 text-xl font-bold text-ink" id={`collab-request-heading-${opportunity.id}`}>
+                <h2
+                  className="m-0 text-xl font-bold text-ink"
+                  id={`collab-request-heading-${opportunity.id}`}
+                >
                   Request to collab
                 </h2>
-                <p className="mb-0 mt-1 text-sm text-muted">Send {opportunity.owner.name} an optional message.</p>
+                <p className="mb-0 mt-1 text-sm text-muted">
+                  Send {opportunity.owner.name} an optional message.
+                </p>
               </div>
               <button
                 className="grid size-9 flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-2xl leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60"
@@ -414,17 +592,32 @@ function OpportunityCard({
               <textarea
                 className="min-h-28 resize-y rounded-lg border border-[#303a3e] bg-[#101512] p-3 text-sm text-ink outline-none placeholder:text-[#788588] focus:border-accent"
                 value={requestMessage}
-                onChange={(event) => setRequestMessage(event.target.value.slice(0, 1000))}
+                onChange={(event) =>
+                  setRequestMessage(event.target.value.slice(0, 1000))
+                }
                 maxLength={1000}
                 placeholder="Tell the owner why you’d like to collaborate"
               />
             </label>
-            {requestError && <p className="m-0 text-sm text-[#ffaaaa]" role="alert">{requestError}</p>}
+            {requestError && (
+              <p className="m-0 text-sm text-[#ffaaaa]" role="alert">
+                {requestError}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
-              <button className="min-h-9 cursor-pointer rounded-lg border border-[#303a3e] bg-transparent px-3 text-sm text-muted hover:text-ink disabled:cursor-wait disabled:opacity-60" type="button" disabled={isSendingRequest} onClick={() => setIsRequestComposerOpen(false)}>
+              <button
+                className="min-h-9 cursor-pointer rounded-lg border border-[#303a3e] bg-transparent px-3 text-sm text-muted hover:text-ink disabled:cursor-wait disabled:opacity-60"
+                type="button"
+                disabled={isSendingRequest}
+                onClick={() => setIsRequestComposerOpen(false)}
+              >
                 Cancel
               </button>
-              <button className="min-h-9 cursor-pointer rounded-lg border-0 bg-button px-3 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60" type="submit" disabled={isSendingRequest}>
+              <button
+                className="min-h-9 cursor-pointer rounded-lg border-0 bg-button px-3 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60"
+                type="submit"
+                disabled={isSendingRequest}
+              >
                 {isSendingRequest ? "Sending…" : "Send request"}
               </button>
             </div>
@@ -861,11 +1054,53 @@ function OpportunityComposer({
   message,
   setFieldErrors,
   handleOpportunityFormChange,
-  addOpportunitySkill,
   handleOpportunitySubmit,
   isSubmitting,
   onClose,
 }) {
+  const [showSkillSuggestions, setShowSkillSuggestions] = useState(false);
+  const [activeSkillSuggestion, setActiveSkillSuggestion] = useState(-1);
+  const skillQuery = opportunitySkillDraft.trim().toLowerCase();
+  const skillSuggestions = SKILL_CATALOG.filter((skill) => {
+    const matchesDraft = skill.toLowerCase().includes(skillQuery);
+    const alreadyAdded = opportunityForm.skillsSought.some(
+      (addedSkill) => addedSkill.toLowerCase() === skill.toLowerCase(),
+    );
+    return matchesDraft && !alreadyAdded;
+  })
+    .sort((first, second) => {
+      const firstLower = first.toLowerCase();
+      const secondLower = second.toLowerCase();
+      const firstIsExact = firstLower === skillQuery;
+      const secondIsExact = secondLower === skillQuery;
+      if (firstIsExact !== secondIsExact) return firstIsExact ? -1 : 1;
+
+      const firstStartsWith = firstLower.startsWith(skillQuery);
+      const secondStartsWith = secondLower.startsWith(skillQuery);
+      if (firstStartsWith !== secondStartsWith) {
+        return firstStartsWith ? -1 : 1;
+      }
+      return first.localeCompare(second);
+    })
+    .slice(0, 5);
+
+  function commitSkill(skill = opportunitySkillDraft) {
+    const normalizedSkill = skill.trim();
+    if (!normalizedSkill) return;
+
+    setOpportunityForm((current) => ({
+      ...current,
+      skillsSought: current.skillsSought.some(
+        (existing) => existing.toLowerCase() === normalizedSkill.toLowerCase(),
+      )
+        ? current.skillsSought
+        : [...current.skillsSought, normalizedSkill],
+    }));
+    setOpportunitySkillDraft("");
+    setFieldErrors((current) => ({ ...current, skillsSought: undefined }));
+    setShowSkillSuggestions(false);
+  }
+
   return (
     <div
       className="profile-modal-backdrop [&::-webkit-scrollbar]:hidden [position:fixed] [z-index:50] [inset:0] [display:grid] [place-items:center] [overflow:hidden] [padding:24px] [background:rgb(3_8_10_/_78%)] [scrollbar-width:none] [padding:0]"
@@ -874,14 +1109,14 @@ function OpportunityComposer({
       }}
     >
       <section
-        className="profile-edit-modal [&::-webkit-scrollbar]:hidden max-[600px]:[&:not(.confirmation-modal)]:w-full max-[600px]:[&:not(.confirmation-modal)]:max-w-none max-[600px]:[&:not(.confirmation-modal)]:h-dvh max-[600px]:[&:not(.confirmation-modal)]:max-h-dvh max-[600px]:[&:not(.confirmation-modal)]:rounded-none max-[600px]:[&:not(.confirmation-modal)]:border-0 max-[600px]:[&:not(.confirmation-modal)]:p-0 opportunity-composer-modal [width:min(100%,_760px)] [max-height:min(88vh,_820px)] [max-height:min(88dvh,_820px)] [display:flex] [flex-direction:column] [overflow:hidden] [padding:0] [border:1px_solid_#303a3e] [border-radius:18px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_45%)] [scrollbar-width:none]"
+        className="profile-edit-modal [&::-webkit-scrollbar]:hidden max-[640px]:[&:not(.confirmation-modal)]:w-full max-[640px]:[&:not(.confirmation-modal)]:max-w-none max-[640px]:[&:not(.confirmation-modal)]:h-dvh max-[640px]:[&:not(.confirmation-modal)]:max-h-dvh max-[640px]:[&:not(.confirmation-modal)]:rounded-none max-[640px]:[&:not(.confirmation-modal)]:border-0 max-[640px]:[&:not(.confirmation-modal)]:p-0 opportunity-composer-modal [width:min(100%,_760px)] [max-height:min(88vh,_820px)] [max-height:min(88dvh,_820px)] [display:flex] [flex-direction:column] [overflow:hidden] [padding:0] [border:1px_solid_#303a3e] [border-radius:18px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_45%)] [scrollbar-width:none]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-opportunity-heading"
       >
         <ModalHeader>
           <h2
-            className="max-[600px]:[font-size:21px]"
+            className="max-[640px]:[font-size:21px]"
             id="create-opportunity-heading"
           >
             {editingOpportunityId ? "Edit opportunity" : "Create opportunity"}
@@ -906,13 +1141,16 @@ function OpportunityComposer({
                 className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
                 htmlFor="opportunity-description"
               >
-                What are you building?
+                What are you building?{" "}
+                <span className="[color:#91a2a5] [font-weight:400]">
+                  (required)
+                </span>
               </label>
               <textarea
-                className="[min-height:176px]"
+                className="[height:96px] [min-height:96px] [max-height:96px] resize-none"
                 id="opportunity-description"
                 name="description"
-                rows={5}
+                rows={3}
                 placeholder="Describe your project and who you'd like to collaborate with."
                 value={opportunityForm.description}
                 onChange={handleOpportunityFormChange}
@@ -933,64 +1171,139 @@ function OpportunityComposer({
                 </span>
               )}
             </div>
-
             <section
-              className="opportunity-details-panel [min-width:0] [margin-top:24px] [padding:20px] [border:1px_solid_#303a3e] [border-radius:16px] [background:#101619]"
-              aria-labelledby="opportunity-details-heading"
+              className="[display:grid] [grid-template-columns:minmax(0,_1.35fr)_minmax(0,_1fr)] [column-gap:20px] [row-gap:8px] [min-width:0] [padding-top:20px] max-[600px]:[grid-template-columns:minmax(0,_1fr)]"
+              aria-labelledby="opportunity-collaborator-heading"
             >
-              <h3
-                className="[margin:0_0_18px] [color:#edf3f4] [font-size:16px] [font-weight:650] [letter-spacing:-0.01em]"
-                id="opportunity-details-heading"
-              >
-                Details
-              </h3>
-              <div className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] opportunity-skills-field [display:grid] [gap:8px] [margin-bottom:18px] [min-width:0] [margin:0]">
+              <div className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] opportunity-skills-field [display:grid] [gap:8px] [min-width:0] [margin:0] [grid-column:1/-1] max-[600px]:[grid-column:auto]">
                 <label
                   className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
                   htmlFor="opportunity-skills"
                 >
-                  Skills
+                  Skills{" "}
+                  <span className="[color:#91a2a5] [font-weight:400]">
+                    (optional)
+                  </span>
                 </label>
                 <div className="opportunity-skill-entry [display:grid] [min-width:0] [grid-template-columns:minmax(0,_1fr)_auto] [align-items:center] [gap:8px] [grid-template-columns:minmax(0,_1fr)]">
                   <input
                     className="[width:100%] [min-width:0] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease] focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)]"
                     id="opportunity-skills"
+                    name="skillDraft"
                     type="text"
                     maxLength={40}
-                    placeholder="For example, React"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck="false"
+                    placeholder="Type a skill, e.g. React"
                     value={opportunitySkillDraft}
                     onChange={(event) => {
                       setOpportunitySkillDraft(event.target.value);
+                      setActiveSkillSuggestion(-1);
+                      setShowSkillSuggestions(true);
                       setFieldErrors((current) => ({
                         ...current,
                         skillsSought: undefined,
                       }));
                     }}
+                    onFocus={() =>
+                      setShowSkillSuggestions(
+                        Boolean(opportunitySkillDraft.trim()),
+                      )
+                    }
+                    onBlur={() => setShowSkillSuggestions(false)}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === ",") {
+                      if (
+                        event.key === "ArrowDown" &&
+                        skillSuggestions.length
+                      ) {
                         event.preventDefault();
-                        addOpportunitySkill();
+                        setShowSkillSuggestions(
+                          Boolean(event.target.value.trim()),
+                        );
+                        setActiveSkillSuggestion((current) =>
+                          Math.min(current + 1, skillSuggestions.length - 1),
+                        );
+                      } else if (
+                        event.key === "ArrowUp" &&
+                        skillSuggestions.length
+                      ) {
+                        event.preventDefault();
+                        setActiveSkillSuggestion((current) =>
+                          Math.max(current - 1, 0),
+                        );
+                      } else if (event.key === "Escape") {
+                        setShowSkillSuggestions(false);
+                      } else if (event.key === "Enter") {
+                        event.preventDefault();
+                        const exactSuggestion = skillSuggestions.find(
+                          (skill) =>
+                            skill.toLowerCase() ===
+                            opportunitySkillDraft.trim().toLowerCase(),
+                        );
+                        commitSkill(
+                          exactSuggestion ||
+                            (event.key === "Enter" &&
+                            showSkillSuggestions &&
+                            activeSkillSuggestion >= 0
+                              ? skillSuggestions[activeSkillSuggestion]
+                              : opportunitySkillDraft),
+                        );
                       }
                     }}
                     aria-invalid={Boolean(fieldErrors.skillsSought)}
                     aria-describedby={
                       fieldErrors.skillsSought
                         ? "opportunity-skills-error"
+                        : "opportunity-skills-help"
+                    }
+                    aria-autocomplete="list"
+                    aria-expanded={
+                      showSkillSuggestions && skillSuggestions.length > 0
+                    }
+                    aria-controls="opportunity-skill-suggestions"
+                    aria-activedescendant={
+                      showSkillSuggestions &&
+                      activeSkillSuggestion >= 0 &&
+                      skillSuggestions.length
+                        ? `opportunity-skill-suggestion-${activeSkillSuggestion}`
                         : undefined
                     }
                   />
-                  <Button
-                    variant="secondary"
-                    className="[white-space:nowrap] max-[480px]:[justify-self:start]"
-                    type="button"
-                    onClick={addOpportunitySkill}
-                  >
-                    Add skill
-                  </Button>
                 </div>
+                {showSkillSuggestions && skillSuggestions.length > 0 && (
+                  <ul
+                    className="[&::-webkit-scrollbar]:hidden [display:grid] [margin:0] [padding:4px] [border:1px_solid_#303a3e] [border-radius:12px] [background:#101512] [list-style:none] [scrollbar-width:none]"
+                    id="opportunity-skill-suggestions"
+                    role="listbox"
+                    aria-label="Common skills"
+                  >
+                    {skillSuggestions.map((skill, index) => (
+                      <li key={skill}>
+                        <button
+                          className="[display:block] [width:100%] [padding:9px_10px] [border:0] [border-radius:8px] [background:transparent] [color:#d9e1e2] [text-align:left] [cursor:pointer] hover:[background:#18231C] focus-visible:[outline:2px_solid_#48C97B]"
+                          id={`opportunity-skill-suggestion-${index}`}
+                          type="button"
+                          role="option"
+                          aria-selected={index === activeSkillSuggestion}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => commitSkill(skill)}
+                        >
+                          {skill}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p
+                  className="[margin:0] [color:#91a2a5] [font-size:12px] [line-height:1.4]"
+                  id="opportunity-skills-help"
+                >
+                  Press Enter to add a skill.
+                </p>
                 {opportunityForm.skillsSought.length > 0 && (
                   <ul
-                    className="opportunity-skill-tags [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
+                    className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-[13px] [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
                     aria-label="Skills needed"
                   >
                     {opportunityForm.skillsSought.map((skill) => (
@@ -1024,124 +1337,154 @@ function OpportunityComposer({
                 )}
               </div>
 
-              <div className="opportunity-metadata [margin-top:20px] [padding-top:18px] [border-top:1px_solid_#303a3e]">
-                <fieldset className="opportunity-categories [min-width:0] [margin:0_0_20px] [padding:0] [border:0]">
-                  <legend className="[margin-bottom:10px] [color:#d9e1e2] [font-size:14px] [font-weight:600]">
-                    Categories
-                  </legend>
-                  <div className="opportunity-category-options [display:flex] [flex-wrap:wrap] [gap:8px]">
-                    {opportunityCategoryOptions.map(([value, label]) => (
+              <fieldset
+                className="opportunity-experience [min-width:0] [margin:0] [padding:0] [border:0]"
+                aria-describedby={
+                  fieldErrors.experienceSought
+                    ? "opportunity-experience-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(fieldErrors.experienceSought)}
+              >
+                <legend className="[margin-bottom:10px] [color:#d9e1e2] [font-size:14px] [font-weight:600]">
+                  Experience
+                </legend>
+                <div className="[display:flex] [flex-wrap:wrap] [gap:8px]">
+                  {[["__any__", "Any"], ...experienceOptions].map(
+                    ([value, label]) => (
                       <label
-                        className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [gap:8px] [padding:7px_11px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px]"
+                        className="opportunity-choice-chip [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
                         key={value}
                       >
                         <input
-                          className="[width:15px] [height:15px] [margin:0] [accent-color:#55D188]"
-                          type="checkbox"
-                          name="categories"
+                          className="sr-only"
+                          type="radio"
+                          name="experienceSought"
                           value={value}
-                          checked={opportunityForm.categories.includes(value)}
+                          checked={opportunityForm.experienceSought === value}
                           onChange={handleOpportunityFormChange}
                         />
-                        <span>{label}</span>
+                        {label}
                       </label>
-                    ))}
-                  </div>
-                  {fieldErrors.categories && (
-                    <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
-                      {fieldErrors.categories}
-                    </span>
+                    ),
                   )}
-                </fieldset>
-                <div className="opportunity-metadata-fields [display:grid] [grid-template-columns:repeat(2,_minmax(0,_1fr))] [align-items:start] [gap:0_16px] [grid-template-columns:minmax(0,_1fr)]">
-                  <div className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] [display:grid] [gap:8px] [margin-bottom:18px] [min-width:0] [align-content:start] [margin-bottom:0]">
-                    <label
-                      className="[color:#d9e1e2] [font-size:14px] [font-weight:600] [min-height:20px] [line-height:20px]"
-                      htmlFor="opportunity-experience"
-                    >
-                      Experience sought
-                    </label>
-                    <select
-                      className="[display:block] [width:100%] [height:48px] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease] [padding:0_40px_0_14px] [appearance:none] [background-color:#141A16] [background-image:url(data:image/svg+xml,%3Csvg_xmlns='http://www.w3.org/2000/svg'_width='16'_height='16'_viewBox='0_0_16_16'_fill='none'%3E%3Cpath_d='m4_6_4_4_4-4'_stroke='%2391a2a5'_stroke-width='1.5'_stroke-linecap='round'_stroke-linejoin='round'/%3E%3C/svg%3E)] [background-position:right_14px_center] [background-repeat:no-repeat] [cursor:pointer] [line-height:1.2] focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)]"
-                      id="opportunity-experience"
-                      name="experienceSought"
-                      value={opportunityForm.experienceSought}
-                      onChange={handleOpportunityFormChange}
-                      aria-invalid={Boolean(fieldErrors.experienceSought)}
-                    >
-                      <option value="">Any experience level</option>
-                      {experienceOptions.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    {fieldErrors.experienceSought && (
-                      <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
-                        {fieldErrors.experienceSought}
-                      </span>
-                    )}
-                  </div>
-                  <div className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] [display:grid] [gap:8px] [margin-bottom:18px] [min-width:0] [align-content:start] [margin-bottom:0]">
-                    <label
-                      className="[color:#d9e1e2] [font-size:14px] [font-weight:600] [min-height:20px] [line-height:20px]"
-                      htmlFor="opportunity-city"
-                    >
-                      City (optional)
-                    </label>
-                    <input
-                      className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
-                      id="opportunity-city"
-                      name="city"
-                      type="text"
-                      maxLength={100}
-                      value={opportunityForm.city}
-                      onChange={handleOpportunityFormChange}
-                      aria-invalid={Boolean(fieldErrors.city)}
-                      placeholder="For local collaboration"
-                    />
-                    {fieldErrors.city && (
-                      <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
-                        {fieldErrors.city}
-                      </span>
-                    )}
-                  </div>
                 </div>
+                {fieldErrors.experienceSought && (
+                  <span
+                    className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                    id="opportunity-experience-error"
+                  >
+                    {fieldErrors.experienceSought}
+                  </span>
+                )}
+              </fieldset>
+              <div className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [display:grid] [align-content:start] [align-self:start] [gap:10px] [min-width:0] [margin:0] min-[601px]:[max-width:320px]">
+                <label
+                  className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
+                  htmlFor="opportunity-city"
+                >
+                  City{" "}
+                  <span className="[color:#91a2a5] [font-weight:400]">
+                    (optional)
+                  </span>
+                </label>
+                <input
+                  className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [height:40px] [min-height:40px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
+                  id="opportunity-city"
+                  name="city"
+                  type="text"
+                  maxLength={100}
+                  onChange={handleOpportunityFormChange}
+                  value={opportunityForm.city}
+                  aria-invalid={Boolean(fieldErrors.city)}
+                  placeholder="For local collaboration"
+                />
+                {fieldErrors.city && (
+                  <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                    {fieldErrors.city}
+                  </span>
+                )}
               </div>
             </section>
+
+            <section className="[min-width:0] [padding-top:20px]">
+              <fieldset
+                className="opportunity-categories [min-width:0] [margin:0] [padding:0] [border:0]"
+                aria-describedby={
+                  fieldErrors.categories
+                    ? "opportunity-categories-error"
+                    : undefined
+                }
+                aria-invalid={Boolean(fieldErrors.categories)}
+              >
+                <legend className="[margin-bottom:10px] [color:#d9e1e2] [font-size:14px] [font-weight:600]">
+                  Categories
+                </legend>
+                <div className="opportunity-category-options [display:flex] [flex-wrap:wrap] [gap:8px]">
+                  {opportunityCategoryOptions.map(([value, label]) => (
+                    <label
+                      className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [padding:7px_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
+                      key={value}
+                    >
+                      <input
+                        className="sr-only"
+                        type="checkbox"
+                        name="categories"
+                        value={value}
+                        checked={opportunityForm.categories.includes(value)}
+                        onChange={handleOpportunityFormChange}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                {fieldErrors.categories && (
+                  <span
+                    className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                    id="opportunity-categories-error"
+                  >
+                    {fieldErrors.categories}
+                  </span>
+                )}
+              </fieldset>
+            </section>
+          </div>
+          <ModalFooter className="[flex-direction:column] [align-items:stretch] [gap:12px]">
             {message && (
               <p
-                className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                className="form-message [display:flex] [align-items:flex-start] [gap:9px] [margin:0] [padding:10px_12px] [border:1px_solid_#743b3b] [border-radius:10px] [background:#2a1717] [color:#ffb4b4] [font-size:13px] [line-height:1.45]"
                 role="alert"
+                aria-live="assertive"
               >
+                <span aria-hidden="true">!</span>
                 {message}
               </p>
             )}
-          </div>
-          <ModalFooter className="[flex-wrap:wrap] [align-items:center]">
-            <Button
-              variant="primary"
-              className="w-auto! [min-width:150px] [min-height:46px] [margin:0] [padding-inline:16px] [flex:0_0_auto]"
-              type="submit"
-              disabled={isSubmitting}
-            >
-              {isSubmitting
-                ? editingOpportunityId
-                  ? "Saving..."
-                  : "Publishing..."
-                : editingOpportunityId
-                  ? "Save changes"
-                  : "Publish opportunity"}
-            </Button>
-            <Button
-              variant="secondary"
-              className="min-h-12 px-6 text-base"
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
+            <div className="[display:flex] [justify-content:flex-end] [flex-wrap:wrap] [gap:10px]">
+              <Button
+                variant="secondary"
+                className="min-h-12 px-6 text-base"
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                className="w-auto! [min-width:150px] [min-height:46px] [margin:0] [padding-inline:16px] [flex:0_0_auto]"
+                type="submit"
+                disabled={isSubmitting || !opportunityForm.description.trim()}
+              >
+                {isSubmitting
+                  ? editingOpportunityId
+                    ? "Saving..."
+                    : "Publishing..."
+                  : editingOpportunityId
+                    ? "Save changes"
+                    : "Publish opportunity"}
+              </Button>
+            </div>
           </ModalFooter>
         </form>
       </section>

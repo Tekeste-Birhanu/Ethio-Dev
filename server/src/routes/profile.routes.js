@@ -174,10 +174,15 @@ router.patch('/me', requireSameOrigin, authenticate, async (req, res) => {
       await syncUserSkills(transaction, req.auth.user.id, profile.skills)
       return transaction.user.findUnique({
         where: { id: req.auth.user.id },
-        select: publicProfileSelect,
+        select: {
+          ...publicProfileSelect,
+          passwordHash: true,
+        },
       })
     })
-    return res.json({ profile: toProfile(user) })
+    return res.json({
+      profile: { ...toProfile(user), hasPassword: Boolean(user?.passwordHash) },
+    })
   } catch (error) {
     if (error?.code === 'P2002') {
       return res.status(409).json({

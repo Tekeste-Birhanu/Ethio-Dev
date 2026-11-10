@@ -11,7 +11,7 @@ export const opportunityCategoryOptions = [
   ["DESKTOP", "Desktop"],
   ["DATA_AI", "Data/AI"],
   ["GAMES", "Games"],
-  ["DEVELOPER_TOOLS_OPEN_SOURCE", "Developer Tools/Open Source"],
+  ["DEVELOPER_TOOLS_OPEN_SOURCE", "Dev Tools"],
   ["HARDWARE_IOT", "Hardware/IoT"],
   ["OTHER", "Other"],
 ];

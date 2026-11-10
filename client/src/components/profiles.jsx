@@ -1,5 +1,190 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { FormField } from "./ui.jsx";
 import { experienceOptions } from "../constants.js";
+import { SKILL_CATALOG } from "../skillCatalog.js";
+
+function ProfileSkillsField({ values, onChange, error, prefix }) {
+  const [draft, setDraft] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const skills = values.skills
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+  const query = draft.trim().toLowerCase();
+  const suggestions = query
+    ? SKILL_CATALOG.filter(
+        (skill) =>
+          skill.toLowerCase().includes(query) &&
+          !skills.some((added) => added.toLowerCase() === skill.toLowerCase()),
+      )
+        .sort((first, second) => {
+          const firstStarts = first.toLowerCase().startsWith(query);
+          const secondStarts = second.toLowerCase().startsWith(query);
+          if (firstStarts !== secondStarts) return firstStarts ? -1 : 1;
+          return first.localeCompare(second);
+        })
+        .slice(0, 5)
+    : [];
+
+  function updateSkills(nextSkills) {
+    onChange({
+      target: { name: "skills", value: nextSkills.join(", ") },
+    });
+  }
+
+  function addSkill(skill = draft) {
+    const normalized = skill.trim();
+    if (!normalized) return;
+    if (!skills.some((existing) => existing.toLowerCase() === normalized.toLowerCase())) {
+      updateSkills([...skills, normalized]);
+    }
+    setDraft("");
+    setShowSuggestions(false);
+  }
+
+  return (
+    <FormField className="[position:relative]">
+      <label
+        className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
+        htmlFor={`${prefix}-skills`}
+      >
+        Skills <span className="[color:#91a2a5] [font-weight:400]">(optional)</span>
+      </label>
+      <div className="[position:relative] [min-width:0]">
+        <input
+          className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
+          id={`${prefix}-skills`}
+          name="skillDraft"
+          type="text"
+          maxLength={100}
+          autoComplete="off"
+          placeholder="Type a skill, e.g. React"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setShowSuggestions(true);
+          }}
+          onFocus={() => setShowSuggestions(Boolean(draft.trim()))}
+          onBlur={() => setShowSuggestions(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              const exact = suggestions.find(
+                (skill) => skill.toLowerCase() === query,
+              );
+              addSkill(exact || draft);
+            }
+          }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={
+            error ? `${prefix}-skills-error` : `${prefix}-skills-help`
+          }
+          aria-autocomplete="list"
+          aria-expanded={showSuggestions && suggestions.length > 0}
+          aria-controls={`${prefix}-skill-suggestions`}
+        />
+        {showSuggestions && suggestions.length > 0 && (
+          <ul
+            className="[position:absolute] [z-index:20] [top:100%] [right:0] [left:0] [&::-webkit-scrollbar]:hidden [display:grid] [max-height:200px] [overflow-y:auto] [margin:4px_0_0] [padding:4px] [border:1px_solid_#303a3e] [border-radius:12px] [background:#101512] [list-style:none] [scrollbar-width:none]"
+            id={`${prefix}-skill-suggestions`}
+            role="listbox"
+            aria-label="Common skills"
+          >
+            {suggestions.map((skill) => (
+              <li key={skill}>
+                <button
+                  className="[display:block] [width:100%] [padding:8px_10px] [border:0] [border-radius:8px] [background:transparent] [color:#d9e1e2] [text-align:left] [cursor:pointer] hover:[background:#18231C] focus-visible:[outline:2px_solid_#48C97B]"
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => addSkill(skill)}
+                >
+                  {skill}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p
+        className="[margin:0] [color:#91a2a5] [font-size:12px] [line-height:1.4]"
+        id={`${prefix}-skills-help`}
+      >
+        Press Enter to add a skill.
+      </p>
+      {skills.length > 0 && (
+        <ul
+          className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-[13px] [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:4px_0_0] [padding:0] [list-style:none]"
+          aria-label="Profile skills"
+        >
+          {skills.map((skill) => (
+            <li key={skill}>
+              <span>{skill}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${skill} skill`}
+                onClick={() =>
+                  updateSkills(skills.filter((item) => item !== skill))
+                }
+              >
+                &times;
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <span
+          className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+          id={`${prefix}-skills-error`}
+        >
+          {error}
+        </span>
+      )}
+    </FormField>
+  );
+}
+
+function ProfileExperienceField({ values, onChange, error, prefix }) {
+  return (
+    <fieldset
+      className="[min-width:0] [margin:0_0_18px] [padding:0] [border:0]"
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${prefix}-experience-error` : undefined}
+    >
+      <legend className="[margin-bottom:8px] [color:#d9e1e2] [font-size:14px] [font-weight:600]">
+        Experience
+      </legend>
+      <div className="[display:flex] [flex-wrap:wrap] [gap:4px]">
+        {experienceOptions.map(([value, label]) => (
+          <label
+            className="[&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_8px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
+            key={value}
+          >
+            <input
+              className="sr-only"
+              type="radio"
+              name="experience"
+              value={value}
+              checked={values.experience === value}
+              onChange={onChange}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <span
+          className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+          id={`${prefix}-experience-error`}
+        >
+          {error}
+        </span>
+      )}
+    </fieldset>
+  );
+}
 
 function OptionalProfileFields({
   values,
@@ -7,10 +192,33 @@ function OptionalProfileFields({
   errors,
   prefix,
   showOptionalLabels = true,
+  skillsAsTags = false,
+  experienceAsChips = false,
+  autoGrowBio = false,
 }) {
+  const bioRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!autoGrowBio || !bioRef.current) return;
+    const bio = bioRef.current;
+    const resizeBio = () => {
+      bio.style.height = "auto";
+      const maxHeight = window.matchMedia("(max-width: 800px)").matches
+        ? 160
+        : 240;
+      const contentHeight = bio.scrollHeight;
+      bio.style.height = `${Math.min(contentHeight, maxHeight)}px`;
+      bio.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
+    };
+
+    resizeBio();
+    window.addEventListener("resize", resizeBio);
+    return () => window.removeEventListener("resize", resizeBio);
+  }, [autoGrowBio, values.description]);
+
   return (
     <>
-      <FormField>
+      <FormField className="[align-content:start]">
         <label
           className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
           htmlFor={`${prefix}-city`}
@@ -23,7 +231,7 @@ function OptionalProfileFields({
           )}
         </label>
         <input
-          className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
+          className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [height:40px] [min-height:40px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
           id={`${prefix}-city`}
           name="city"
           type="text"
@@ -39,6 +247,14 @@ function OptionalProfileFields({
           </span>
         )}
       </FormField>
+      {experienceAsChips ? (
+        <ProfileExperienceField
+          values={values}
+          onChange={onChange}
+          error={errors.experience}
+          prefix={prefix}
+        />
+      ) : (
       <FormField>
         <label
           className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
@@ -81,6 +297,15 @@ function OptionalProfileFields({
           </span>
         )}
       </FormField>
+      )}
+      {skillsAsTags ? (
+        <ProfileSkillsField
+          values={values}
+          onChange={onChange}
+          error={errors.skills}
+          prefix={prefix}
+        />
+      ) : (
       <FormField>
         <label
           className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
@@ -108,6 +333,7 @@ function OptionalProfileFields({
           </span>
         )}
       </FormField>
+      )}
       <FormField>
         <label
           className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
@@ -121,7 +347,8 @@ function OptionalProfileFields({
           )}
         </label>
         <textarea
-          className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease] [min-height:92px] [padding:12px_14px] [resize:vertical]"
+          className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:92px] [padding:12px_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease] [resize:none] [overflow-y:hidden] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ref={bioRef}
           id={`${prefix}-description`}
           name="description"
           maxLength={2000}

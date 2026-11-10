@@ -44,6 +44,93 @@ const registrationFields = [
   },
 ];
 
+const authPromptContent = {
+  collabspaces: {
+    title: "Build together",
+    description:
+      "Create a workspace and team up with other developers on real projects.",
+    icon: "grid",
+  },
+  chat: {
+    title: "Start a conversation",
+    description: "Message developers and project owners directly.",
+    icon: "message",
+  },
+  save: {
+    title: "Keep it for later",
+    description: "Save opportunities and come back when you’re ready.",
+    icon: "bookmark",
+  },
+  comment: {
+    title: "Join the discussion",
+    description: "Ask questions and connect with the person who posted.",
+    icon: "message",
+  },
+  profile: {
+    title: "Show what you build",
+    description: "Create a profile so teams can find you and see your skills.",
+    icon: "profile",
+  },
+  notifications: {
+    title: "Stay in the loop",
+    description: "Get notified when someone replies or invites you to a project.",
+    icon: "bell",
+  },
+};
+
+function AuthPromptIcon({ name }) {
+  const commonProps = {
+    className: "size-6",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+    focusable: false,
+  };
+
+  if (name === "grid") {
+    return (
+      <svg {...commonProps}>
+        <rect x="3.5" y="4" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="4" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="13" width="7" height="7" rx="1.5" />
+      </svg>
+    );
+  }
+  if (name === "message") {
+    return (
+      <svg {...commonProps}>
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 2v-6A7.5 7.5 0 1 1 20 11.5Z" />
+        <path d="M8 11h8M8 14h5" />
+      </svg>
+    );
+  }
+  if (name === "bookmark") {
+    return (
+      <svg {...commonProps}>
+        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+      </svg>
+    );
+  }
+  if (name === "profile") {
+    return (
+      <svg {...commonProps}>
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...commonProps}>
+      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+    </svg>
+  );
+}
+
 function readDiscoverUrlState() {
   const params = new URLSearchParams(window.location.search);
   return {
@@ -280,6 +367,10 @@ function App() {
   const [isOpportunityComposerOpen, setIsOpportunityComposerOpen] =
     useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [authPromptType, setAuthPromptType] = useState("");
+  const authPromptCloseRef = useRef(null);
+  const authPromptReturnFocusRef = useRef(null);
+  const authPromptShouldRestoreFocusRef = useRef(true);
   const [activeCommentsOpportunity, setActiveCommentsOpportunity] =
     useState(null);
   const [pendingDeleteOpportunity, setPendingDeleteOpportunity] =
@@ -290,6 +381,65 @@ function App() {
     useState(null);
   const [isCompletingOpportunity, setIsCompletingOpportunity] = useState(false);
   const [completeOpportunityError, setCompleteOpportunityError] = useState("");
+
+  function openAuthPrompt(type) {
+    authPromptReturnFocusRef.current = document.activeElement;
+    authPromptShouldRestoreFocusRef.current = true;
+    setAuthPromptType(type);
+  }
+
+  function closeAuthPrompt(restoreFocus = true) {
+    authPromptShouldRestoreFocusRef.current = restoreFocus;
+    setAuthPromptType("");
+  }
+
+  useEffect(() => {
+    if (!authPromptType || user) return undefined;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusCloseButton = requestAnimationFrame(() => {
+      authPromptCloseRef.current?.focus();
+    });
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        authPromptShouldRestoreFocusRef.current = true;
+        setAuthPromptType("");
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = document.getElementById("join-prompt-dialog");
+      const focusableElements = dialog?.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusableElements?.length) return;
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      cancelAnimationFrame(focusCloseButton);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      if (authPromptShouldRestoreFocusRef.current) {
+        requestAnimationFrame(() => {
+          const returnFocusTarget = authPromptReturnFocusRef.current;
+          if (returnFocusTarget?.isConnected) returnFocusTarget.focus();
+        });
+      }
+    };
+  }, [authPromptType, user]);
 
   useEffect(() => {
     function dismissMenusOnClick(event) {
@@ -1210,7 +1360,9 @@ function App() {
             description,
             categories: opportunityForm.categories,
             skillsSought,
-            experienceSought: opportunityForm.experienceSought || null,
+            experienceSought: opportunityForm.experienceSought === "__any__"
+              ? null
+              : opportunityForm.experienceSought || null,
             city: opportunityForm.city.trim() || null,
           }),
         },
@@ -1219,7 +1371,9 @@ function App() {
       if (!response.ok) {
         setFieldErrors(result.error?.fields ?? {});
         setMessage(
-          result.error?.message ?? "Could not publish the opportunity.",
+          result.error?.code === "INVALID_ORIGIN"
+            ? "We couldn't verify this request. Refresh the page and try again."
+            : result.error?.message ?? "Could not publish the opportunity.",
         );
         return;
       }
@@ -1388,9 +1542,13 @@ function App() {
 
   async function handleSaveOpportunity(opportunity) {
     if (!user) {
-      setMode("login");
-      setMessage("Sign in to save opportunities.");
-      setPage("auth");
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        openAuthPrompt("save");
+      } else {
+        setMode("login");
+        setMessage("Sign in to save opportunities.");
+        setPage("auth");
+      }
       return;
     }
 
@@ -2062,6 +2220,17 @@ function App() {
       handleProfileFormChange,
       handleProfileSave,
       handleSaveOpportunity,
+      onAuthRequired: openAuthPrompt,
+      onSignIn: () => {
+        closeAuthPrompt(false);
+        setMode("login");
+        setPage("auth");
+      },
+      onRegister: () => {
+        closeAuthPrompt(false);
+        setMode("register");
+        setPage("auth");
+      },
       handleSendCollaborationRequest,
       handleShareOpportunity,
       handleSignOut,
@@ -2169,6 +2338,7 @@ function App() {
                 : "profile"
             }
             onNavigate={handleAppNavigation}
+            onAuthRequired={openAuthPrompt}
             onSignIn={() => {
               setMode("login");
               setPage("auth");
@@ -2178,6 +2348,7 @@ function App() {
               setPage("auth");
             }}
             onSignOut={handleSignOut}
+            onOpenOpportunityComposer={handleOpenOpportunityComposer}
           />
           {chatAlertToast && (
             <div
@@ -2425,6 +2596,81 @@ function App() {
               onClose={() => setActiveCommentsOpportunity(null)}
               onCommentCountChange={handleCommentCountChange}
             />
+          )}
+          {authPromptType && !user && authPromptContent[authPromptType] && (
+            <div
+              className="auth-join-overlay"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  closeAuthPrompt();
+                }
+              }}
+            >
+              <section
+                className="auth-join-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="join-prompt-title"
+                aria-describedby="join-prompt-reason"
+                id="join-prompt-dialog"
+              >
+                <button
+                  className="auth-join-close"
+                  ref={authPromptCloseRef}
+                  type="button"
+                  onClick={() => closeAuthPrompt()}
+                  aria-label="Close sign-in prompt"
+                >
+                  <svg
+                    className="[width:16px] [height:16px]"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="m4 4 8 8M12 4l-8 8" />
+                  </svg>
+                </button>
+                <div className="auth-join-icon">
+                  <AuthPromptIcon name={authPromptContent[authPromptType].icon} />
+                </div>
+                <h2 className="auth-join-title" id="join-prompt-title">
+                  {authPromptContent[authPromptType].title}
+                </h2>
+                <p className="auth-join-description" id="join-prompt-reason">
+                  {authPromptContent[authPromptType].description}
+                </p>
+                <Button
+                  variant="primary"
+                  className="auth-join-create"
+                  type="button"
+                  onClick={() => {
+                    closeAuthPrompt(false);
+                    setMode("register");
+                    setPage("auth");
+                  }}
+                >
+                  Create account
+                </Button>
+                <p className="auth-join-signin">
+                  Already have an account?{" "}
+                  <button
+                    className="auth-join-signin-link"
+                    type="button"
+                    onClick={() => {
+                      closeAuthPrompt(false);
+                      setMode("login");
+                      setPage("auth");
+                    }}
+                  >
+                    Sign in
+                  </button>
+                </p>
+              </section>
+            </div>
           )}
         </div>
       </main>

@@ -40,6 +40,49 @@
   box-sizing: border-box;
 }
 
+@media (max-width: 800px) {
+  .opportunity-composer-modal,
+  .edit-profile-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .edit-profile-modal .profile-edit-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile-tab[aria-pressed="true"] {
+  position: relative;
+  color: #58ce87;
+}
+
+.profile-tab[aria-pressed="true"]::after {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 56px;
+  height: 3px;
+  transform: translateX(-50%);
+  background: #55d188;
+  content: "";
+}
+
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -89,5 +132,160 @@ textarea {
   select[aria-invalid="true"],
   textarea[aria-invalid="true"] {
     @apply border-[#f27a7a];
+  }
+}
+
+input:autofill {
+  color: var(--color-ink);
+  background-color: var(--color-composer);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  box-shadow: 0 0 0 1000px var(--color-composer) inset;
+  transition: background-color 9999s ease-out;
+}
+
+.auth-join-overlay {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(2 6 4 / 72%);
+  backdrop-filter: blur(6px);
+  animation: auth-join-fade-in 180ms ease-out both;
+}
+
+.auth-join-dialog {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 32px 28px 24px;
+  border: 1px solid rgb(74 222 128 / 18%);
+  border-radius: 16px;
+  background: #151c18;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 38%), 0 0 32px rgb(74 222 128 / 8%);
+  text-align: center;
+  animation: auth-join-pop-in 180ms ease-out both;
+}
+
+.auth-join-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #b7c4c5;
+  cursor: pointer;
+}
+
+.auth-join-close:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.auth-join-close:focus-visible,
+.auth-join-signin-link:focus-visible {
+  outline: 2px solid #48c97b;
+  outline-offset: 3px;
+}
+
+.auth-join-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  place-items: center;
+  border: 1px solid rgb(74 222 128 / 18%);
+  border-radius: 50%;
+  background: rgb(74 222 128 / 12%);
+  color: #68d996;
+}
+
+.auth-join-title {
+  margin: 0 24px 8px;
+  color: #edf3f4;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.auth-join-description {
+  margin: 0 0 24px;
+  color: #aebbb4;
+  line-height: 1.5;
+}
+
+.auth-join-create {
+  width: 100%;
+  min-height: 46px;
+}
+
+.auth-join-signin {
+  margin: 16px 0 0;
+  color: #aebbb4;
+  font-size: 14px;
+}
+
+.auth-join-signin-link {
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: #68d996;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-join-signin-link:hover {
+  color: #a0f1d2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes auth-join-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes auth-join-pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes auth-join-sheet-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .auth-join-overlay {
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .auth-join-dialog {
+    width: 100%;
+    max-width: none;
+    padding: 30px 24px calc(24px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    animation: auth-join-sheet-in 180ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-join-overlay,
+  .auth-join-dialog {
+    animation: none;
   }
 }

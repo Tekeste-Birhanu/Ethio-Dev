@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui.jsx";
-
 const navigationItems = [
   { id: "discover", label: "Discover", icon: "discover", requiresAuth: false },
   { id: "chat", label: "Messages", icon: "chat", requiresAuth: true },
@@ -73,32 +72,15 @@ function NavigationIcon({ name }) {
   );
 }
 
-function LockIcon() {
-  return (
-    <svg
-      className="size-3.5 shrink-0"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="3" y="7" width="10" height="7" rx="1.5" />
-      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-    </svg>
-  );
-}
-
 function AppSidebar({
   user,
   activePage,
   onNavigate,
+  onAuthRequired,
   onSignIn,
   onRegister,
   onSignOut,
+  onOpenOpportunityComposer,
 }) {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
@@ -124,7 +106,7 @@ function AppSidebar({
 
   return (
     <aside
-      className="app-sidebar sticky top-0 flex h-dvh flex-col items-stretch border-r border-border bg-sidebar px-[18px] py-6 max-[1024px]:items-center max-[1024px]:px-2 max-[760px]:static max-[760px]:grid max-[760px]:h-auto max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:items-center max-[760px]:gap-x-3 max-[760px]:gap-y-2 max-[760px]:border-r-0 max-[760px]:border-b max-[760px]:border-border max-[760px]:px-4 max-[760px]:py-2 max-[760px]:has-[.app-account-menu]:border-b-0 max-[760px]:has-[.app-account-menu]:p-0 max-[420px]:px-[10px]"
+      className="app-sidebar sticky top-0 flex h-dvh flex-col items-stretch border-r border-border bg-sidebar px-[18px] py-6 max-[1024px]:items-center max-[1024px]:px-2 max-[760px]:static max-[760px]:grid max-[760px]:h-0 max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:items-center max-[760px]:gap-0 max-[760px]:border-r-0 max-[760px]:border-b-0 max-[760px]:p-0 max-[760px]:has-[.app-account-menu]:p-0 max-[420px]:px-0"
       aria-label="Main navigation"
     >
       <a
@@ -144,29 +126,48 @@ function AppSidebar({
           return (
             <button
               key={item.id}
-              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[13px] text-left font-semibold text-[#c0cece] transition-colors hover:bg-selected hover:text-navigation-active max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-1 max-[760px]:py-1 max-[760px]:text-[10px] max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#8b999b] opacity-60 hover:bg-transparent hover:text-[#8b999b]" : ""}`}
+              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[13px] text-left font-semibold text-[#c0cece] transition-colors hover:bg-selected hover:text-navigation-active max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-0 max-[760px]:py-1 max-[760px]:text-[10px] max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#8b999b] opacity-60 hover:bg-transparent hover:text-[#8b999b]" : ""}`}
               type="button"
-              onClick={() => onNavigate(item.id)}
+              onClick={() => {
+                if (isLocked) {
+                  onAuthRequired(item.id);
+                  return;
+                }
+                onNavigate(item.id);
+              }}
               aria-current={isActive ? "page" : undefined}
               aria-label={isLocked ? `${item.label}, sign in required` : item.label}
               title={isLocked ? `${item.label} — sign in required` : item.label}
             >
               <NavigationIcon name={item.icon} />
-              <span className="min-[761px]:max-[1024px]:sr-only">{item.label}</span>
-              {isLocked && (
-                <span className="ml-auto inline-flex items-center gap-1.5 text-[#7f8d90] max-[1024px]:absolute max-[1024px]:right-1 max-[1024px]:top-1 max-[1024px]:ml-0 max-[760px]:right-[calc(50%-18px)] max-[760px]:top-1.5">
-                  <LockIcon />
-                </span>
-              )}
+              <span className="min-[761px]:max-[1024px]:sr-only max-[760px]:whitespace-nowrap max-[760px]:text-[clamp(9px,2.8vw,10px)] max-[760px]:tracking-[-0.03em]">
+                {item.label}
+              </span>
             </button>
           );
         })}
       </nav>
+      {user && (
+        <div className="hidden min-[761px]:block">
+          <button
+            className="app-sidebar-post-button mx-auto mt-7 flex min-h-12 w-[calc(100%-24px)] cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-button px-3 font-bold text-[#f4fff7] hover:bg-button-hover min-[761px]:max-[1024px]:size-10 min-[761px]:max-[1024px]:min-h-10 min-[761px]:max-[1024px]:p-0"
+            type="button"
+            onClick={onOpenOpportunityComposer}
+            aria-label="Post opportunity"
+            title="Post opportunity"
+          >
+            <svg className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span className="min-[761px]:max-[1024px]:sr-only">Post opportunity</span>
+          </button>
+        </div>
+      )}
       {!user && (
-        <div className="app-auth-actions mt-6 grid gap-2.5 min-[761px]:max-[1024px]:mt-auto min-[761px]:max-[1024px]:w-full min-[761px]:max-[1024px]:[flex-direction:column] max-[760px]:m-0 max-[760px]:flex max-[760px]:items-center max-[760px]:gap-2 max-[760px]:[grid-area:account] max-[420px]:gap-[6px] [display:flex] [grid-area:account] [align-items:center] [gap:8px] [margin:0] [gap:6px]">
+        <div className="app-auth-actions mt-6 grid gap-2.5 min-[761px]:max-[1024px]:mt-auto min-[761px]:max-[1024px]:w-full max-[760px]:hidden">
           <Button
             variant="secondary"
-            className="min-[761px]:max-[1024px]:[width:40px] min-[761px]:max-[1024px]:[min-height:40px] min-[761px]:max-[1024px]:[padding:0] min-[761px]:max-[1024px]:[justify-content:center] max-[760px]:[flex:0_0_auto] max-[420px]:[min-height:38px] max-[420px]:[padding-inline:9px] max-[420px]:[font-size:12px]"
+            className="min-[1025px]:[height:48px] min-[1025px]:[min-height:48px] min-[1025px]:[justify-content:center] min-[761px]:max-[1024px]:[width:40px] min-[761px]:max-[1024px]:[min-height:40px] min-[761px]:max-[1024px]:[padding:0] min-[761px]:max-[1024px]:[justify-content:center]"
             type="button"
             onClick={onSignIn}
             aria-label="Sign in"
@@ -178,24 +179,25 @@ function AppSidebar({
             </svg>
             <span className="min-[761px]:max-[1024px]:sr-only">Sign in</span>
           </Button>
-          <button
-            className="app-post-button m-0 min-h-[46px] cursor-pointer rounded-xl border-0 bg-button px-[15px] font-bold text-[#f4fff7] hover:bg-button-hover min-[761px]:max-[1024px]:size-10 min-[761px]:max-[1024px]:min-h-10 min-[761px]:max-[1024px]:p-0 min-[761px]:max-[1024px]:grid min-[761px]:max-[1024px]:place-items-center max-[760px]:min-h-10 max-[760px]:px-[11px] max-[760px]:text-[13px] max-[420px]:min-h-[38px] max-[420px]:px-[10px] max-[420px]:text-xs"
+          <Button
+            variant="primary"
+            className="min-[1025px]:[height:48px] min-[1025px]:max-w-full min-[1025px]:[min-height:48px] min-[1025px]:[display:flex] min-[1025px]:[align-items:center] min-[1025px]:[justify-content:center] min-[761px]:max-[1024px]:[width:40px] min-[761px]:max-[1024px]:[height:40px] min-[761px]:max-[1024px]:[padding:0] min-[761px]:max-[1024px]:grid min-[761px]:max-[1024px]:[place-items:center]"
             type="button"
             onClick={onRegister}
-            aria-label="Create account"
-            title="Create account"
+            aria-label="Join"
+            title="Join"
           >
             <svg className="hidden size-5 min-[761px]:max-[1024px]:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="9" cy="8" r="4" />
               <path d="M3 21a6 6 0 0 1 12 0M19 8v6M16 11h6" />
             </svg>
-            <span className="min-[761px]:max-[1024px]:sr-only">Create account</span>
-          </button>
+            <span className="min-[761px]:max-[1024px]:sr-only">Join</span>
+          </Button>
         </div>
       )}
       {user && (
         <div
-          className="app-account-menu relative mt-auto w-full max-[1024px]:w-14 max-[760px]:hidden"
+          className="app-account-menu relative mt-auto w-full border-t border-[#252d31] pt-4 max-[1024px]:w-14 max-[760px]:hidden"
           ref={accountMenuRef}
         >
           <button
@@ -246,7 +248,7 @@ function AppSidebar({
   );
 }
 
-function ProfileOverflowMenu({ onSignOut, isSubmitting }) {
+function ProfileOverflowMenu({ onEditProfile, onPassword, hasPassword, onSignOut, isSubmitting }) {
   const menuRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -275,20 +277,46 @@ function ProfileOverflowMenu({ onSignOut, isSubmitting }) {
   return (
     <details
       ref={menuRef}
-      className="profile-overflow-menu group [&_summary::-webkit-details-marker]:hidden [&>summary:hover]:border-transparent [&>summary:hover]:bg-[#222b2f] [&>summary:hover]:text-ink [&[open]>summary]:border-transparent [&[open]>summary]:bg-[#222b2f] [&[open]>summary]:text-ink [position:relative] [z-index:2]"
+      className="profile-overflow-menu group [&_summary::-webkit-details-marker]:hidden [position:relative] [z-index:2]"
       onToggle={(event) => setIsOpen(event.currentTarget.open)}
     >
       <summary
-        className="[display:grid] [width:34px] [height:34px] [place-items:center] [border:1px_solid_transparent] [border-radius:50%] [color:#aebabb] [font-size:20px] [font-weight:700] [letter-spacing:1px] [line-height:1] [list-style:none] [cursor:pointer]"
-        aria-label="More profile actions"
+        className="[display:grid] [width:40px] [height:40px] [place-items:center] [color:#aebabb] [list-style:none] [cursor:pointer] hover:[color:#68D996] focus-visible:[outline:2px_solid_#9af1d0] focus-visible:[outline-offset:2px]"
+        aria-label="Account settings"
+        title="Account settings"
       >
-        ···
+        <svg className="[width:22px] [height:22px] [fill:none] [stroke:currentColor] [stroke-width:1.8] [stroke-linecap:round] [stroke-linejoin:round]" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.7 3.2 10.2 2h3.6l.5 1.2a8.5 8.5 0 0 1 1.8 1l1.3-.3 2.5 2.5-.3 1.3a8.5 8.5 0 0 1 1 1.8l1.2.5v3.6l-1.2.5a8.5 8.5 0 0 1-1 1.8l.3 1.3-2.5 2.5-1.3-.3a8.5 8.5 0 0 1-1.8 1l-.5 1.2h-3.6l-.5-1.2a8.5 8.5 0 0 1-1.8-1l-1.3.3-2.5-2.5.3-1.3a8.5 8.5 0 0 1-1-1.8L2.2 14v-3.6l1.2-.5a8.5 8.5 0 0 1 1-1.8l-.3-1.3 2.5-2.5 1.3.3a8.5 8.5 0 0 1 1.8-1Z" /><circle cx="12" cy="12" r="3.2" /></svg>
       </summary>
       <div
-        className="profile-overflow-menu-items [&>button:hover:not(:disabled)]:bg-[#222d31] [position:absolute] [top:calc(100%_+_6px)] [right:0] [display:grid] [min-width:150px] [padding:5px] [border:1px_solid_#303a3e] [border-radius:10px] [background:#171f23] [box-shadow:0_12px_28px_rgb(0_0_0_/_35%)]"
+        className="profile-overflow-menu-items [&>button:hover:not(:disabled)]:bg-[#222d31] [position:absolute] [top:calc(100%_+_8px)] [left:0] [display:grid] [gap:3px] [min-width:190px] [padding:7px] [border:1px_solid_#303a3e] [border-radius:10px] [background:#171f23] [box-shadow:0_12px_28px_rgb(0_0_0_/_35%)]"
         role="menu"
       >
         <button
+          className="[width:100%] [min-height:38px] [padding:8px_12px] [border:0] [border-radius:7px] [background:transparent] [color:#edf3f4] [text-align:left] [cursor:pointer]"
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            menuRef.current.open = false;
+            onEditProfile();
+          }}
+        >
+          Edit profile
+        </button>
+        {hasPassword && (
+          <button
+            className="[width:100%] [min-height:38px] [padding:8px_12px] [border:0] [border-radius:7px] [background:transparent] [color:#edf3f4] [text-align:left] [cursor:pointer]"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              menuRef.current.open = false;
+              onPassword();
+            }}
+          >
+            Change password
+          </button>
+        )}
+        <button
+          className="[width:100%] [min-height:38px] [margin-top:5px] [padding:10px_12px_6px] [border:0] [border-top:1px_solid_#303a3e] [border-radius:0_0_7px_7px] [background:transparent] [color:#edf3f4] [text-align:left] [cursor:pointer]"
           type="button"
           role="menuitem"
           onClick={() => {
