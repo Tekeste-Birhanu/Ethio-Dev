@@ -6,7 +6,7 @@ This document describes how developers move through EthioDev to discover opportu
 
 ## 2. Navigation map
 
-Primary destinations have stable URLs. Discover keeps its selected tab in the URL; search text stays transient and clears on reload.
+Primary destinations have canonical URLs. `/` redirects to `/discover`, and the legacy `/chat` path redirects to `/messages`. Discover keeps its selected tab in the URL; search text stays transient and clears on reload.
 
 ```text
 Public entry
@@ -19,24 +19,24 @@ Public entry
       └── Returning member sign-in → Discover
 
 Signed-in navigation
-  ├── Discover (Opportunities | Developers)
+  ├── Discover (`/discover`; Opportunities | Developers)
   │   └── Search → Results (Opportunities | Developers)
   │       └── Opportunity post expands inline; comments open in a dialog
-  ├── Chat → Private conversation list → Conversation history
-  ├── Collabspaces → Collabspace → Group chat / Taskboard / Members / Settings
-  ├── My profile
+  ├── Messages (`/messages`) → Private conversation list → Conversation history
+  +-- Collabspaces (`/collabspaces`) -> Collabspace (`/collabspaces/:id`) -> Chat / Tasks tabs -> Details drawer (space actions / Members view)
+  ├── My profile (`/profile`)
       ├── Profile card
       ├── Requests → Outgoing requests and invitations
       ├── My Opportunities → Opportunity post / owner controls
       ├── Saved → Private saved opportunities
       ├── Edit profile
       └── Settings → Change password (password accounts only)
-  └── Notifications → Incoming request or invitation → Review context → Accept / Decline
+  └── Notifications (`/notifications`) → Incoming request or invitation → Review context → Accept / Decline
 
 Collabspaces → Create Collabspace → New standalone space
 ```
 
-Discover is one page with Opportunities and Developers tabs. Signed-in members can post from the desktop sidebar or from a mobile floating action button shown above the bottom navigation on the Opportunities tab. Search stays inline, and only the active tab is stored in the URL (for example `/?tab=developers`); search text clears on reload. Switching between Discover and Profile updates the path; browser back and forward restore the previous destination and Discover tab. Messages remains visibly accessible as a primary destination. The owner's profile has Requests, My Opportunities, and Saved tabs; Requests and Saved are private. Other visitors see the public profile and My Opportunities only.
+Discover is one page with Opportunities and Developers tabs. Signed-in members can post from the desktop sidebar or from a mobile floating action button shown above the bottom navigation on the Opportunities tab. Search stays inline, and only the active tab is stored in the URL (for example `/discover?tab=developers`); search text clears on reload. Switching between Discover and Profile updates the path; browser back and forward restore the previous destination and Discover tab. Messages remains visibly accessible as a primary destination. The owner's profile has Requests, My Opportunities, and Saved tabs; Requests and Saved are private. Other visitors see the public profile and My Opportunities only. Unknown paths show a not-found page with a link back to Discover.
 
 Requests are organized by direction. The Requests tab lists requests and invitations the member has sent in one chronological list. Each item identifies the recipient, related opportunity or Collabspace, and status. Pending items can be withdrawn; resolved items remain as history without further actions. Notifications is one chronological list of incoming collaboration requests, invitations, and acceptance alerts, with unread items clearly indicated. Incoming collaboration requests remain in Notifications after acceptance or decline and show their outcome; opening one shows its request context without response actions. Requests and invitations open their review context; acceptance alerts open the relevant chat or Collabspace. Incoming private messages use a small temporary toast in Chat and do not appear in the Notifications list. Comments do not create notifications.
 
@@ -101,14 +101,14 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 - **Entry point:** Collabspaces list or accepted invitation
 - **Preconditions / access:** The developer is an accepted member. Direct addition after acceptance of a collaboration request takes effect immediately; a separately invited developer joins only after accepting the invitation.
 - **Steps:**
-  1. Open the Collabspace. Its tabs are Group chat, Taskboard, Members, and Settings; Group chat opens by default. Members contains the roster, access controls, and an Add members action for the Owner or an Admin. That action searches developers and sends a Collabspace invitation to the selected person; the recipient must accept before joining. Settings contains space-level actions.
+  1. Find a Collabspace in the list using the name search, and open it. Its Chat and Tasks tabs are available, with Chat selected by default. Open the details drawer to set the per-member mute preference, invite a developer, view members, or rename the space if Owner/Admin. The Members view contains the roster and role-based access controls; invitees must accept before joining.
   2. Use the persisted, live group chat to communicate with the team. Unread group messages are counted per member in the Collabspaces list; reading the conversation clears messages through the last one shown. Group messages do not create notifications.
   3. Open the shared taskboard and view milestones and tasks with To do, In progress, and Done statuses.
   4. An owner or admin creates, edits, and deletes milestones; creates and edits tasks, optionally sets due dates, and assigns one member to each task. Adding a task from a status column makes it inherit that milestone and status. An admin may assign a task to themselves. Deleting a milestone requires confirmation; if it contains tasks, the warning states how many tasks will also be permanently deleted.
   5. An assignee updates the status of their own task by moving it between columns. Other current members see saved task changes live, and the task counts beside the status headings update.
-  6. In Members, the owner appoints or removes admins. Owners and admins can search for and invite developers from Add members; the invitation does not add membership until accepted. Owners and admins manage regular member access; only the owner changes admin privileges. A member can also leave. New members enter through an accepted collaboration request or invitation, not direct addition.
-  7. In Settings, the owner can rename the Collabspace. The new name appears for all members.
-  8. The owner can permanently delete the Collabspace from Settings after confirming that everyone loses access and all group chat and task history is removed.
+  6. In the Members view, Owners can manage any non-owner role. Admins can promote or demote regular members and remove them, but cannot manage the Owner or other Admins. A member can also leave. New members enter through an accepted collaboration request or invitation, not direct addition.
+  7. From the details drawer, an Owner or Admin can rename the Collabspace. The new name appears for all members.
+  8. The owner can permanently delete the Collabspace from the details drawer after typing its name to confirm, once they have reviewed the warning that everyone loses access and all group chat and task history is removed.
   9. When someone leaves or is removed, access ends and their open tasks become unassigned. Other members retain the team history.
 - **Success outcome:** The team coordinates in one group conversation and tracks shared work on its taskboard.
 - **Failure and recovery:** A non-member or removed member who opens a stale Collabspace link is told the space is unavailable to them and returned to an accessible destination. A deleted Collabspace is unavailable to every member and cannot be restored.
@@ -141,7 +141,7 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 
 ## 4. Screen and route inventory
 
-Discover uses `/`; a public developer profile uses `/profile/:username`; the signed-in member's profile uses `/profile`; and a shared opportunity uses `/opportunities/:id`.
+Discover uses `/discover` (`/` redirects there); Messages uses `/messages` (`/chat` redirects there while preserving its conversation query); a public developer profile uses `/profile/:username`; the signed-in member's profile uses `/profile`; Collabspaces use `/collabspaces` and `/collabspaces/:id`; Notifications uses `/notifications`; and a shared opportunity uses `/opportunities/:id`. Unknown paths show a not-found page.
 
 | Screen / destination           | Purpose                                                                                                                                                          | Who can access it                                                          | Related journeys       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------- |
@@ -157,7 +157,7 @@ Discover uses `/`; a public developer profile uses `/profile/:username`; the sig
 | Own profile — Saved            | Revisit and unsave saved opportunities, ordered by most recent save                                                                                              | Profile owner only                                                         | J-01, J-05             |
 | Profile settings               | Change password for password-based accounts                                                                                                                      | Signed-in member; password change only for password-based accounts         | J-06                   |
 | Request / invitation review    | Review the sender's profile and request context, then take the actions available for that request type                                                           | Signed-in recipient                                                        | J-01, J-02, J-03, J-04 |
-| Chat                           | Review incoming profile chat requests, view private conversations and message history, and see per-chat unread counts                                               | Signed-in member; requests are recipient-only and conversations participant-only | J-03              |
+| Messages (`/messages`)         | Review incoming profile chat requests, view private conversations and message history, and see per-chat unread counts                                               | Signed-in member; requests are recipient-only and conversations participant-only | J-03              |
 | Collabspaces                   | Create, view, and open standalone Collabspaces                                                                                                                    | Signed-in member                                                           | J-01, J-02, J-04       |
 | Collabspace                    | Use group chat, membership controls, and taskboard                                                                                                               | Current members                                                             | J-02, J-04             |
 | Notifications                  | Review incoming collaboration requests/invitations and acceptance alerts in one chronological list; unread items are indicated and each item opens its relevant context | Signed-in member | J-01, J-02, J-03, J-04 |
@@ -171,7 +171,7 @@ Discover uses `/`; a public developer profile uses `/profile/:username`; the sig
 - **Request status:** Outgoing items appear in one chronological Requests list. Pending items can be withdrawn; resolved items remain visible as history without extra actions. Accepted requests notify the sender and lead to the resulting chat or membership. Declined items show Declined in Requests without notifying the sender. A withdrawn request disappears from the recipient's incoming list without a notification.
 - **Error:** Show a concise explanation and a retry or correction path. Preserve form content when a recoverable publish, comment, message, request, or task action fails.
 - **Unauthorized / unavailable:** When signed out, allow public browsing and route the user to sign-in (email/username and password or Google) when they begin a protected action, then return them to the intended context. If content was deleted or access was removed, explain that it is unavailable and provide a safe return destination.
-- **Destructive action:** Deleting a private chat requires a warning that it removes the conversation for both participants and ends that chat. Deleting an opportunity requires confirmation and explains that it is removed from discovery; standalone Collabspaces are unaffected. Deleting a Collabspace requires Owner confirmation that all members lose access and all group chat and task history is permanently removed.
+- **Destructive action:** Deleting a private chat requires a warning that it removes the conversation for both participants and ends that chat. Deleting an opportunity requires confirmation and explains that it is removed from discovery; standalone Collabspaces are unaffected. Deleting a Collabspace requires the Owner to type its name after reviewing the warning that all members lose access and all group chat and task history is permanently removed.
 - **Interrupted:** If a request or message submission has an uncertain result after interruption, show the current server state before allowing a retry so users do not accidentally duplicate the action.
 
 ## 6. Flow rules
@@ -183,7 +183,7 @@ Discover uses `/`; a public developer profile uses `/profile/:username`; the sig
 - Acceptance notifies the sender. Decline sends no notification; the sender sees the declined status in Requests. Withdrawal removes the incoming item silently.
 - Any sender can withdraw an outgoing pending request or invitation from Requests. A new request after withdrawal creates a new Requests row. Declined chat requests may be sent again as new rows; declined collaboration requests and declined invitations cannot be repeated.
 - Accepting a collaboration request into a private chat opens the chat immediately and does not add the applicant to a Collabspace. Accepting into a Collabspace selects one the owner owns or administers. If none is available, the owner creates one first, then selects it and accepts the request; creating the space alone leaves the request pending. A separate private-chat or Collabspace invitation requires recipient acceptance.
-- The Chat destination contains private conversations only. Each active private conversation has a `/chat?conversation=:id` link; opening it loads the chat only for one of its two participants. Clicking Chat navigation returns to `/chat`. Collabspace group chat is accessed from inside its Collabspace. Joining a Collabspace does not remove an existing private conversation.
+- The Messages destination contains private conversations only. Each active private conversation has a `/messages?conversation=:id` link; opening it loads the chat only for one of its two participants. Clicking Messages navigation returns to `/messages`. The legacy `/chat?conversation=:id` path redirects to the matching Messages URL. Collabspace group chat is accessed from inside its Collabspace. Joining a Collabspace does not remove an existing private conversation.
 - A member's unread count belongs to its individual chat list item. Muting a chat suppresses its message alerts while unread counts continue to change.
 - A member can view public profiles and opportunities without signing in. Protected actions require authentication; collaboration requests also require a completed profile.
 - The member edits profile details from their own Profile destination. Settings contains password change for password-based accounts; email changes are unavailable in the MVP.

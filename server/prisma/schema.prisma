@@ -216,6 +216,7 @@ model Membership {
   joinedAt    DateTime         @default(now())
   endedAt     DateTime?
   lastReadAt  DateTime?
+  mutedAt     DateTime?
   workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user        User             @relation(fields: [userId], references: [id], onDelete: Restrict)
 

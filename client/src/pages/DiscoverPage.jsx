@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Button } from "../components/ui.jsx";
 
 import { DeveloperCard } from "../components/profiles.jsx";
@@ -27,6 +28,7 @@ export default function DiscoverPage(props) {
     handleLoadMoreOpportunities,
     handleOpenOpportunityComposer,
     handleSaveOpportunity,
+    isCheckingSession,
     onAuthRequired,
     onSignIn,
     onRegister,
@@ -75,6 +77,9 @@ export default function DiscoverPage(props) {
     writeDiscoverUrlState,
   } = props;
 
+  const discoverSearchLabel =
+    discoverTab === "developers" ? "Search developers" : "Search opportunities";
+
   const onOpportunitySave = handleSaveOpportunity;
   const onOpportunityComments = user
     ? setActiveCommentsOpportunity
@@ -86,13 +91,69 @@ export default function DiscoverPage(props) {
         }
       };
 
+  const mobileHeaderRef = useRef(null);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    const header = mobileHeaderRef.current;
+    if (!header) return;
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastScrollY.current && y > 8) {
+        header.style.transform = "translateY(-100%)";
+      } else {
+        header.style.transform = "translateY(0)";
+      }
+      lastScrollY.current = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <section
-      className="discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]"
+      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[84px]" : "max-[760px]:pt-4"}`}
       aria-label={sharedOpportunityId ? undefined : "Discover"}
       aria-labelledby={sharedOpportunityId ? "discover-heading" : undefined}
     >
-      {!user && (
+      {user && (
+        <div
+          ref={mobileHeaderRef}
+          className="fixed inset-x-0 top-0 z-30 hidden items-center justify-between border-b border-[#263338] bg-[rgb(16_22_25_/_96%)] px-4 py-3 shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)] backdrop-blur-xl transition-transform duration-200 max-[760px]:flex"
+        >
+          <a
+            className="app-wordmark text-[22px] font-extrabold tracking-[-0.04em] text-ink no-underline"
+            href="/"
+            aria-label="EthioDev home"
+            onClick={(event) => {
+              event.preventDefault();
+              handleAppNavigation("discover");
+            }}
+          >
+            Ethio<span className="text-[#68D996]">Dev</span>
+          </a>
+          <button
+            className="grid size-11 place-items-center rounded-full border-0 bg-transparent text-[#c0cece] hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            type="button"
+            aria-label="Notifications"
+            onClick={() => handleAppNavigation("notifications")}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-[21px]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {!user && !isCheckingSession && (
         <div className="discover-auth-header [display:none] [align-items:center] [justify-content:space-between] [gap:12px] [margin-bottom:16px] max-[760px]:[display:flex] max-[760px]:sticky max-[760px]:top-0 max-[760px]:z-20 max-[760px]:-mx-4 max-[760px]:-mt-4 max-[760px]:mb-4 max-[760px]:border-b max-[760px]:border-[#263338] max-[760px]:bg-[#101719] max-[760px]:px-4 max-[760px]:py-3 max-[760px]:shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)]">
           <a
             className="app-wordmark [font-size:22px] [font-weight:800] [letter-spacing:-0.04em] [color:#edf3f4] [text-decoration:none]"
@@ -150,7 +211,7 @@ export default function DiscoverPage(props) {
         {!sharedOpportunityId && (
           <label className="discover-search min-w-0 flex-1">
             <span className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]">
-              Search
+              {discoverSearchLabel}
             </span>
             <span className="relative block">
               <svg
@@ -200,7 +261,7 @@ export default function DiscoverPage(props) {
                   }
                   setDiscoverQuery(value);
                 }}
-                placeholder="Search"
+                placeholder={discoverSearchLabel}
                 maxLength={100}
               />
             </span>

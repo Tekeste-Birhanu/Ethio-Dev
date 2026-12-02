@@ -1,9 +1,57 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button, ConfirmDialog } from "../components/ui.jsx";
+import {
+  Drawer,
+  DrawerAction,
+  DrawerAvatar,
+} from "../components/drawer.jsx";
 
 const MESSAGE_MENU_WIDTH = 144;
-const MESSAGE_MENU_HEIGHT = 88;
+const MESSAGE_MENU_HEIGHT = 124; // Copy + Edit + Delete (3 rows × ~36px + padding)
+const MESSAGE_BUBBLE_MAX_WIDTH = "max-w-[min(75%,36rem)]";
+const MESSAGE_NEAR_BOTTOM_THRESHOLD = 120;
+const DETAILS_PANEL_STORAGE_KEY = "chat:detailsPanelOpen";
+const DETAILS_PANEL_DOCK_MIN_WIDTH = 1025;
+
+function isDetailsPanelDocked() {
+  return window.innerWidth >= DETAILS_PANEL_DOCK_MIN_WIDTH;
+}
+
+function readStoredDetailsPanelOpen() {
+  try {
+    return window.localStorage.getItem(DETAILS_PANEL_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredDetailsPanelOpen(open) {
+  try {
+    window.localStorage.setItem(
+      DETAILS_PANEL_STORAGE_KEY,
+      open ? "true" : "false",
+    );
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+function getInitialConversationDetailsOpen() {
+  try {
+    if (typeof window === "undefined") return false;
+    if (!isDetailsPanelDocked()) return false;
+    return readStoredDetailsPanelOpen();
+  } catch {
+    return false;
+  }
+}
 
 function formatMessageTime(value) {
   return new Date(value).toLocaleString([], {
@@ -83,6 +131,18 @@ function getMessageMenuPosition(trigger) {
   return { top, left };
 }
 
+function getMenuPositionFromPoint(x, y) {
+  const viewportHeight = window.innerHeight;
+  const viewportWidth = window.innerWidth;
+  const opensUp = viewportHeight - y < MESSAGE_MENU_HEIGHT + 8;
+  const top = opensUp
+    ? Math.max(8, y - MESSAGE_MENU_HEIGHT - 4)
+    : Math.min(y + 4, viewportHeight - MESSAGE_MENU_HEIGHT - 8);
+  const maxLeft = Math.max(8, viewportWidth - MESSAGE_MENU_WIDTH - 8);
+  const left = Math.min(Math.max(8, x - MESSAGE_MENU_WIDTH / 2), maxLeft);
+  return { top, left };
+}
+
 function renderMessageContent(content) {
   return content.split(/(https?:\/\/[^\s]+)/g).map((part, index) => {
     if (!/^https?:\/\//i.test(part)) return part;
@@ -114,6 +174,17 @@ function mergeMessages(current, incoming) {
   );
 }
 
+function isMessageListNearBottom(element) {
+  return Boolean(
+    element &&
+      Math.abs(element.scrollTop) <= MESSAGE_NEAR_BOTTOM_THRESHOLD,
+  );
+}
+
+function scrollMessageListToBottom(element) {
+  if (element) element.scrollTop = 0;
+}
+
 export default function ChatPage({
   user,
   requestedConversationId,
@@ -127,12 +198,14 @@ export default function ChatPage({
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
-  const [isConversationDetailsOpen, setIsConversationDetailsOpen] =
-    useState(false);
+  const [isConversationDetailsOpen, setIsConversationDetailsOpen] = useState(
+    getInitialConversationDetailsOpen,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [messagesError, setMessagesError] = useState("");
+  const [showNewMessages, setShowNewMessages] = useState(false);
   const [olderMessagesError, setOlderMessagesError] = useState("");
   const [actionId, setActionId] = useState("");
   const [isDeletingConversation, setIsDeletingConversation] = useState(false);
@@ -161,6 +234,8 @@ export default function ChatPage({
   const [pendingMessages, setPendingMessages] = useState([]);
   const messageLoadId = useRef(0);
   const invitationNoticeRef = useRef(null);
+  const messageListRef = useRef(null);
+  const scrollToBottomAfterRenderRef = useRef(false);
   const messageMenuRef = useRef(null);
   const messageMenuTriggerRef = useRef(null);
   const previousRequestedConversationId = useRef(requestedConversationId);
@@ -170,6 +245,18 @@ export default function ChatPage({
   selectedConversationRef.current = selectedConversation;
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
+  const conversationDetailsOpenRef = useRef(isConversationDetailsOpen);
+  conversationDetailsOpenRef.current = isConversationDetailsOpen;
+
+  useLayoutEffect(() => {
+    if (!scrollToBottomAfterRenderRef.current) return undefined;
+    scrollToBottomAfterRenderRef.current = false;
+    window.requestAnimationFrame(() => {
+      scrollMessageListToBottom(messageListRef.current);
+      setShowNewMessages(false);
+    });
+    return undefined;
+  }, [messages, pendingMessages, selectedConversation?.id, isLoadingMessages]);
 
   useEffect(() => {
     if (message === "Invitation sent.") {
@@ -190,14 +277,38 @@ export default function ChatPage({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [collabspaceInviteOpen, collabspaceInviteSubmitting]);
 
+  const setConversationDetailsOpen = useCallback((next) => {
+    const current = conversationDetailsOpenRef.current;
+    const resolved = typeof next === "function" ? next(current) : next;
+    conversationDetailsOpenRef.current = resolved;
+    setIsConversationDetailsOpen(resolved);
+    if (isDetailsPanelDocked()) writeStoredDetailsPanelOpen(resolved);
+  }, []);
+
+  useEffect(() => {
+    const applyDockedDetailsPanel = () => {
+      const next = isDetailsPanelDocked()
+        ? readStoredDetailsPanelOpen()
+        : false;
+      conversationDetailsOpenRef.current = next;
+      setIsConversationDetailsOpen(next);
+    };
+    window.addEventListener("resize", applyDockedDetailsPanel);
+    return () => window.removeEventListener("resize", applyDockedDetailsPanel);
+  }, []);
+
   useEffect(() => {
     if (!isConversationDetailsOpen || collabspaceInviteOpen) return undefined;
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") setIsConversationDetailsOpen(false);
+      if (event.key === "Escape") setConversationDetailsOpen(false);
     };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [collabspaceInviteOpen, isConversationDetailsOpen]);
+  }, [
+    collabspaceInviteOpen,
+    isConversationDetailsOpen,
+    setConversationDetailsOpen,
+  ]);
 
   const openMessageMenuId = openMessageMenu?.message.id ?? null;
   useEffect(() => {
@@ -249,17 +360,25 @@ export default function ChatPage({
     setPendingMessages(nextMessages);
   }
 
-  function toggleMessageMenu(chatMessage, event) {
+  function toggleMessageMenu(chatMessage, event, isOwn = false) {
     if (openMessageMenu?.message.id === chatMessage.id) {
       setOpenMessageMenu(null);
       return;
     }
-    const trigger = event.currentTarget;
-    messageMenuTriggerRef.current = trigger;
-    setOpenMessageMenu({
-      message: chatMessage,
-      ...getMessageMenuPosition(trigger),
-    });
+    // Support both a DOM event (button click) and a {clientX, clientY} point (long-press / right-click)
+    let position;
+    if (event?.currentTarget?.getBoundingClientRect) {
+      const trigger = event.currentTarget;
+      messageMenuTriggerRef.current = trigger;
+      position = getMessageMenuPosition(trigger);
+    } else {
+      messageMenuTriggerRef.current = null;
+      position = getMenuPositionFromPoint(
+        event?.clientX ?? 0,
+        event?.clientY ?? 0,
+      );
+    }
+    setOpenMessageMenu({ message: chatMessage, isOwn, ...position });
   }
 
   const loadChatData = useCallback(async () => {
@@ -328,9 +447,10 @@ export default function ChatPage({
     async (conversation) => {
       onConversationUrlChange?.(conversation.id);
       setOpenMessageMenu(null);
-      setIsConversationDetailsOpen(false);
       const loadId = ++messageLoadId.current;
       setSelectedConversation(conversation);
+      scrollToBottomAfterRenderRef.current = true;
+      setShowNewMessages(false);
       setSelectedRequest(null);
       setMessages([]);
       setMessagesHaveMore(false);
@@ -348,6 +468,7 @@ export default function ChatPage({
             result.error?.message ?? "Could not load conversation messages.",
           );
         if (messageLoadId.current !== loadId) return;
+        scrollToBottomAfterRenderRef.current = true;
         setMessages(result.messages ?? []);
         setMessagesHaveMore(Boolean(result.hasMore));
         await markReadThrough(conversation.id, result.messages?.at(-1)?.id);
@@ -485,6 +606,11 @@ export default function ChatPage({
           .catch(() => {});
       }
       if (active?.id === chatMessage.conversationId) {
+        const shouldFollow =
+          chatMessage.senderId === user.id ||
+          isMessageListNearBottom(messageListRef.current);
+        if (shouldFollow) scrollToBottomAfterRenderRef.current = true;
+        else setShowNewMessages(true);
         setMessages((current) =>
           current.some((item) => item.id === chatMessage.id)
             ? current
@@ -811,6 +937,8 @@ export default function ChatPage({
       createdAt: new Date().toISOString(),
     };
     updatePendingMessages((current) => [...current, pending]);
+    scrollToBottomAfterRenderRef.current = true;
+    setShowNewMessages(false);
     try {
       socket.send(JSON.stringify({ type: "message.send", ...pending }));
       setDraft("");
@@ -922,7 +1050,6 @@ export default function ChatPage({
     messageLoadId.current += 1;
     setSelectedConversation(null);
     setSelectedRequest(null);
-    setIsConversationDetailsOpen(false);
     setMessages([]);
     setMessagesHaveMore(false);
     setMessagesError("");
@@ -1061,7 +1188,6 @@ export default function ChatPage({
       if (selectedConversationRef.current?.id === conversation.id) {
         messageLoadId.current += 1;
         setSelectedConversation(null);
-        setIsConversationDetailsOpen(false);
         onConversationUrlChange?.("");
         setMessages([]);
         setMessagesHaveMore(false);
@@ -1090,7 +1216,6 @@ export default function ChatPage({
     messageLoadId.current += 1;
     setOpenMessageMenu(null);
     setSelectedConversation(null);
-    setIsConversationDetailsOpen(false);
     onConversationUrlChange?.("");
     setSelectedRequest(request);
     setMessages([]);
@@ -1123,7 +1248,7 @@ export default function ChatPage({
 
   return (
     <section
-      className="mx-0 h-[100dvh] min-h-0 w-full max-w-none min-w-0 p-0 max-[760px]:h-[calc(100dvh-68px-env(safe-area-inset-bottom))]"
+      className="mx-0 h-full min-h-0 w-full max-w-none min-w-0 p-0 max-[760px]:h-[calc(100dvh-68px-env(safe-area-inset-bottom))]"
       aria-label="Chat"
     >
       <ConfirmDialog confirmation={confirmation} onClose={closeConfirmation} />
@@ -1142,32 +1267,49 @@ export default function ChatPage({
             aria-label="Message actions"
           >
             <button
-              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-ink hover:bg-[#222d31] disabled:opacity-50"
+              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-ink hover:bg-[#222d31]"
               type="button"
-              disabled={Boolean(messageActionId)}
               onClick={() => {
                 const chatMessage = openMessageMenu.message;
                 setOpenMessageMenu(null);
-                setEditingMessageId(chatMessage.id);
-                setEditingDraft(chatMessage.content);
+                navigator.clipboard
+                  ?.writeText(chatMessage.content)
+                  .catch(() => {});
               }}
             >
-              Edit
+              Copy
             </button>
-            <button
-              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-[#ff9ba3] hover:bg-[#222d31] disabled:opacity-50"
-              type="button"
-              disabled={Boolean(messageActionId)}
-              onClick={() => {
-                const chatMessage = openMessageMenu.message;
-                setOpenMessageMenu(null);
-                requestDeleteMessage(chatMessage);
-              }}
-            >
-              {messageActionId === openMessageMenu.message.id
-                ? "Deleting..."
-                : "Delete"}
-            </button>
+            {openMessageMenu.isOwn && (
+              <button
+                className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-ink hover:bg-[#222d31] disabled:opacity-50"
+                type="button"
+                disabled={Boolean(messageActionId)}
+                onClick={() => {
+                  const chatMessage = openMessageMenu.message;
+                  setOpenMessageMenu(null);
+                  setEditingMessageId(chatMessage.id);
+                  setEditingDraft(chatMessage.content);
+                }}
+              >
+                Edit
+              </button>
+            )}
+            {openMessageMenu.isOwn && (
+              <button
+                className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-[#ff9ba3] hover:bg-[#222d31] disabled:opacity-50"
+                type="button"
+                disabled={Boolean(messageActionId)}
+                onClick={() => {
+                  const chatMessage = openMessageMenu.message;
+                  setOpenMessageMenu(null);
+                  requestDeleteMessage(chatMessage);
+                }}
+              >
+                {messageActionId === openMessageMenu.message.id
+                  ? "Deleting..."
+                  : "Delete"}
+              </button>
+            )}
           </div>,
           document.body,
         )}
@@ -1192,14 +1334,14 @@ export default function ChatPage({
             </div>
           </div>
         ) : (
-          <div className="grid h-full grid-cols-[310px_minmax(0,_1fr)] overflow-hidden border-y border-[#252d31] bg-surface max-[900px]:grid-cols-1 max-[760px]:h-full max-[760px]:border-x-0 max-[760px]:border-t-0">
+          <div className="grid h-full grid-cols-[310px_minmax(0,_1fr)] overflow-hidden border-y border-[#252d31] bg-surface max-[900px]:grid-cols-1 max-[760px]:h-full max-[760px]:border-x-0 max-[760px]:border-t-0 max-[760px]:border-b-0">
             <aside
-              className={`${panelClass} overflow-y-auto border-r border-[#252d31] bg-surface max-[900px]:border-r-0 ${hasSelectedChatItem ? "max-[900px]:hidden" : "max-[900px]:bg-transparent"}`}
+              className={`${panelClass} overflow-x-hidden overflow-y-auto border-r border-[#252d31] bg-surface max-[900px]:border-r-0 ${hasSelectedChatItem ? "max-[900px]:hidden" : "max-[900px]:bg-transparent"}`}
               aria-label="Chats and incoming requests"
             >
               <div className="px-4 py-4">
                 <label className="sr-only" htmlFor="conversation-search">
-                  Search
+                  Search chat
                 </label>
                 <div className="relative">
                   <svg
@@ -1224,7 +1366,7 @@ export default function ChatPage({
                     onChange={(event) =>
                       setConversationSearch(event.target.value)
                     }
-                    placeholder="Search"
+                    placeholder="Search chat"
                   />
                 </div>
               </div>
@@ -1233,15 +1375,15 @@ export default function ChatPage({
                   Loading conversations...
                 </p>
               ) : visibleConversations.length > 0 ? (
-                <ul className="m-2 grid list-none gap-1 p-0">
+                <ul className="m-2 grid min-w-0 list-none gap-1 overflow-x-hidden p-0">
                   {visibleConversations.map((conversation) => (
                     <li
-                      className={`relative rounded-xl transition-colors ${selectedConversation?.id === conversation.id ? "bg-selected" : ""}`}
+                      className={`relative min-w-0 rounded-xl transition-colors ${selectedConversation?.id === conversation.id ? "bg-selected" : ""}`}
                       key={conversation.id}
                     >
                       <button
                         type="button"
-                        className="flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[#182023] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#48C97B]"
+                        className="flex w-full min-w-0 items-center gap-2 rounded-xl px-3 py-3 text-left hover:bg-[#182023] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#48C97B]"
                         onClick={() => openConversation(conversation)}
                         aria-current={
                           selectedConversation?.id === conversation.id
@@ -1259,7 +1401,7 @@ export default function ChatPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex min-w-0 items-center justify-between gap-2">
-                            <span className="truncate font-medium text-ink">
+                            <span className="min-w-0 truncate font-medium text-ink">
                               {conversation.participant.name}
                             </span>
                             {conversation.lastMessage && (
@@ -1273,7 +1415,7 @@ export default function ChatPage({
                               </time>
                             )}
                           </span>
-                          <span className="mt-1 block truncate text-xs text-[#aebabb]">
+                          <span className="mt-1 block min-w-0 truncate text-xs text-[#aebabb]">
                             {conversation.lastMessage
                               ? `${conversation.lastMessage.senderId === user?.id ? "You: " : ""}${conversation.lastMessage.content}`
                               : `@${conversation.participant.username}`}
@@ -1281,7 +1423,7 @@ export default function ChatPage({
                         </span>
                         {conversation.unreadCount > 0 && (
                           <span
-                            className="grid min-w-6 place-items-center rounded-full bg-[#68D996] px-2 py-1 text-xs font-bold text-[#0b1113]"
+                            className="grid min-w-6 shrink-0 place-items-center rounded-full bg-[#68D996] px-2 py-1 text-xs font-bold text-[#0b1113]"
                             aria-label={`${conversation.unreadCount} unread messages`}
                           >
                             {conversation.unreadCount}
@@ -1355,17 +1497,17 @@ export default function ChatPage({
             </aside>
 
             <div
-              className={`relative h-full min-w-0 overflow-hidden ${!hasSelectedChatItem ? "max-[900px]:hidden" : ""}`}
+              className={`relative flex h-full min-w-0 overflow-hidden ${!hasSelectedChatItem ? "max-[900px]:hidden" : ""}`}
             >
               <section
-                className={`${panelClass} flex min-w-0 flex-col overflow-hidden bg-chat`}
+                className={`${panelClass} flex min-w-0 flex-1 flex-col overflow-hidden bg-chat [--chat-pane-px:1rem] min-[761px]:[--chat-pane-px:1.5rem]`}
                 aria-label="Private conversation"
               >
                 {selectedRequest ? (
                   <>
                     <header className="flex items-center gap-3 border-b border-[#252d31] bg-chat-header px-5 py-4">
                       <button
-                        className="hidden size-10 shrink-0 place-items-center rounded-full text-[#68D996] hover:bg-[#20292d] max-[900px]:inline-grid"
+                        className="hidden size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-[900px]:inline-grid"
                         type="button"
                         onClick={closeConversation}
                         aria-label="Back to chats"
@@ -1380,7 +1522,7 @@ export default function ChatPage({
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <path d="M19 12H5m0 0 7 7m-7-7 7-7" />
+                          <path d="m15 18-6-6 6-6" />
                         </svg>
                       </button>
                       <span
@@ -1443,70 +1585,72 @@ export default function ChatPage({
                   </>
                 ) : selectedConversation ? (
                   <>
-                    <header className="relative border-b border-[#252d31] bg-chat-header">
-                      <div className="relative ml-4 flex w-[calc(100%-16px)] max-w-[720px] items-center gap-3 py-4 pr-3 min-[761px]:mx-auto min-[761px]:w-[calc(100%-64px)]">
-                        <button
-                          className="hidden size-10 shrink-0 place-items-center rounded-full text-[#68D996] hover:bg-[#20292d] max-[900px]:inline-grid"
-                          type="button"
-                          onClick={closeConversation}
-                          aria-label="Back to chats"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            className="size-6"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M19 12H5m0 0 7 7m-7-7 7-7" />
-                          </svg>
-                        </button>
-                        <span
-                          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996] min-[1025px]:absolute min-[1025px]:-left-[56px]"
+                    <header className="flex items-center gap-3 border-b border-[#252d31] bg-chat-header px-[var(--chat-pane-px)] py-4">
+                      <button
+                        className="hidden size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-[900px]:inline-grid"
+                        type="button"
+                        onClick={closeConversation}
+                        aria-label="Back to chats"
+                      >
+                        <svg
                           aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          className="size-6"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         >
-                          {selectedConversation.participant.name
-                            .slice(0, 1)
-                            .toUpperCase()}
-                        </span>
-                        <div className="min-w-0">
-                          <h2 className="m-0 truncate text-base font-semibold text-ink">
-                            {selectedConversation.participant.name}
-                          </h2>
-                          <a
-                            className="text-sm text-[#aebabb] hover:text-[#68D996]"
-                            href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
-                          >
-                            @{selectedConversation.participant.username}
-                          </a>
-                        </div>
+                          <path d="m15 18-6-6 6-6" />
+                        </svg>
+                      </button>
+                      <span
+                        className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
+                        aria-hidden="true"
+                      >
+                        {selectedConversation.participant.name
+                          .slice(0, 1)
+                          .toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="m-0 truncate text-base font-semibold text-ink">
+                          {selectedConversation.participant.name}
+                        </h2>
+                        <a
+                          className="text-sm text-[#aebabb] hover:text-[#68D996]"
+                          href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
+                        >
+                          @{selectedConversation.participant.username}
+                        </a>
                       </div>
                       <button
-                        className={`absolute right-7 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-[#aebabb] hover:bg-[#20292d] hover:text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B] max-[760px]:right-4 ${showConversationDetails ? "bg-[#20292d] text-ink" : ""}`}
+                        className={`ml-auto grid size-10 shrink-0 place-items-center rounded-full outline-none hover:bg-[#20292d] hover:text-ink focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#48C97B] ${showConversationDetails ? "bg-[#20292d] text-[#68D996]" : "text-[#aebabb]"}`}
                         type="button"
-                        aria-label="Conversation details"
+                        title="Conversation info"
+                        aria-label="Conversation info"
                         aria-expanded={showConversationDetails}
                         aria-controls="conversation-details-panel"
                         onClick={() =>
-                          setIsConversationDetailsOpen((current) => !current)
+                          setConversationDetailsOpen((current) => !current)
                         }
                       >
                         <svg
                           aria-hidden="true"
                           viewBox="0 0 24 24"
                           className="size-5"
-                          fill="currentColor"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         >
-                          <circle cx="5" cy="12" r="1.7" />
-                          <circle cx="12" cy="12" r="1.7" />
-                          <circle cx="19" cy="12" r="1.7" />
+                          <rect x="3.5" y="4" width="17" height="16" rx="2" />
+                          <path d="M15 4v16" />
                         </svg>
                       </button>
                     </header>
-                    <div className="ml-4 flex w-[calc(100%-16px)] max-w-[720px] min-h-0 flex-1 flex-col overflow-hidden py-5 pl-0 pr-3 min-[761px]:mx-auto min-[761px]:w-[calc(100%-64px)]">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--chat-pane-px)] pt-5 pb-0">
                       {message && message !== "Invitation sent." && (
                         <p
                           className="self-center text-sm text-[#aebabb]"
@@ -1525,7 +1669,12 @@ export default function ChatPage({
                       )}
                       <div
                         key={selectedConversation.id}
-                        className="[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex min-h-0 flex-1 flex-col-reverse gap-3 overflow-y-auto"
+                        ref={messageListRef}
+                        onScroll={(event) => {
+                          if (isMessageListNearBottom(event.currentTarget))
+                            setShowNewMessages(false);
+                        }}
+                        className="chat-message-list [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex min-h-0 flex-1 flex-col-reverse overflow-y-auto"
                         aria-live="polite"
                         aria-label="Conversation messages"
                       >
@@ -1580,8 +1729,11 @@ export default function ChatPage({
                                 messageIndex,
                                 conversationMessages,
                               ) => {
+                                // In flex-col-reverse: index 0 = newest (bottom), index+1 = older (above)
                                 const olderMessage =
                                   conversationMessages[messageIndex + 1];
+                                const newerMessage =
+                                  conversationMessages[messageIndex - 1];
                                 const startsNewDay =
                                   !olderMessage ||
                                   getMessageDateKey(olderMessage.createdAt) !==
@@ -1591,9 +1743,64 @@ export default function ChatPage({
                                   selectedConversation.participant.id;
                                 const isEditing =
                                   editingMessageId === chatMessage.id;
+                                // 5-min gap rule for grouping
+                                const timeDiffOlder = olderMessage
+                                  ? new Date(chatMessage.createdAt) -
+                                    new Date(olderMessage.createdAt)
+                                  : Infinity;
+                                const timeDiffNewer = newerMessage
+                                  ? new Date(newerMessage.createdAt) -
+                                    new Date(chatMessage.createdAt)
+                                  : Infinity;
+                                // isLastInGroup = this is the bottom-most of its group (newest → shown at bottom in reversed list)
+                                const isLastInGroup =
+                                  messageIndex === 0 ||
+                                  newerMessage?.senderId !==
+                                    chatMessage.senderId ||
+                                  getMessageDateKey(
+                                    newerMessage?.createdAt ?? "",
+                                  ) !==
+                                    getMessageDateKey(chatMessage.createdAt) ||
+                                  timeDiffNewer > 5 * 60 * 1000;
+                                // Long-press / right-click handlers
+                                const longPressTimer = { current: null };
+                                const touchMoved = { current: false };
+                                const handleTouchStart = (e) => {
+                                  touchMoved.current = false;
+                                  const touch = e.touches[0];
+                                  longPressTimer.current = window.setTimeout(
+                                    () => {
+                                      if (!touchMoved.current && chatMessage.id)
+                                        toggleMessageMenu(
+                                          chatMessage,
+                                          {
+                                            clientX: touch.clientX,
+                                            clientY: touch.clientY,
+                                          },
+                                          isOwnMessage,
+                                        );
+                                    },
+                                    400,
+                                  );
+                                };
+                                const handleTouchMove = () => {
+                                  touchMoved.current = true;
+                                  window.clearTimeout(longPressTimer.current);
+                                };
+                                const handleTouchEnd = () =>
+                                  window.clearTimeout(longPressTimer.current);
+                                const handleContextMenu = (e) => {
+                                  if (!chatMessage.id) return;
+                                  e.preventDefault();
+                                  toggleMessageMenu(
+                                    chatMessage,
+                                    { clientX: e.clientX, clientY: e.clientY },
+                                    isOwnMessage,
+                                  );
+                                };
                                 return (
                                   <div
-                                    className="flex w-full flex-col"
+                                    className={`flex w-full flex-col ${startsNewDay ? "mt-2" : isOwnMessage !== (conversationMessages[messageIndex + 1]?.senderId !== selectedConversation.participant.id) || timeDiffOlder > 5 * 60 * 1000 ? "mt-3" : "mt-0.5"}`}
                                     key={
                                       chatMessage.id ??
                                       chatMessage.clientMessageId
@@ -1615,10 +1822,14 @@ export default function ChatPage({
                                       </div>
                                     )}
                                     <div
-                                      className={`flex ${isEditing ? "w-full max-w-[600px]" : "max-w-[80%]"} flex-col ${isOwnMessage ? "self-end items-end" : "self-start items-start"}`}
+                                      className={`group relative flex ${isEditing ? "w-full max-w-[600px]" : `w-fit ${MESSAGE_BUBBLE_MAX_WIDTH}`} flex-col ${isOwnMessage ? "self-end items-end" : "self-start items-start"} ${openMessageMenu?.message.id === chatMessage.id ? "brightness-75 transition-[filter]" : ""}`}
+                                      onTouchStart={handleTouchStart}
+                                      onTouchMove={handleTouchMove}
+                                      onTouchEnd={handleTouchEnd}
+                                      onContextMenu={handleContextMenu}
                                     >
                                       <article
-                                        className={`relative w-full rounded-2xl ${isEditing ? "border border-[#354044] bg-composer p-4 text-ink" : `px-4 py-3 ${isOwnMessage ? "bg-sent-message text-ink" : "bg-message text-ink"}`}`}
+                                        className={`relative w-full rounded-2xl ${isEditing ? "" : isOwnMessage ? "outgoing-message-bubble" : "incoming-message-bubble"} ${isEditing ? "border border-[#354044] bg-composer p-4 text-ink" : `px-4 py-3 pr-10 ${isOwnMessage ? "bg-sent-message text-ink" : "bg-message text-ink"}`}`}
                                       >
                                         {isEditing ? (
                                           <div className="w-full">
@@ -1668,57 +1879,12 @@ export default function ChatPage({
                                             </div>
                                           </div>
                                         ) : (
-                                          <p
-                                            className={`m-0 whitespace-pre-wrap break-words text-sm ${isOwnMessage && chatMessage.id ? "pr-7" : ""}`}
-                                          >
+                                          <p className="m-0 whitespace-pre-wrap break-words text-sm">
                                             {renderMessageContent(
                                               chatMessage.content,
                                             )}
                                           </p>
                                         )}
-                                        {isOwnMessage &&
-                                          chatMessage.id &&
-                                          !isEditing && (
-                                            <button
-                                              className="absolute right-2 top-1 z-20 grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[#b6c5c6] hover:bg-white/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B]"
-                                              type="button"
-                                              aria-label="Message actions"
-                                              aria-haspopup="true"
-                                              aria-expanded={
-                                                openMessageMenu?.message.id ===
-                                                chatMessage.id
-                                              }
-                                              onClick={(event) =>
-                                                toggleMessageMenu(
-                                                  chatMessage,
-                                                  event,
-                                                )
-                                              }
-                                            >
-                                              <svg
-                                                aria-hidden="true"
-                                                viewBox="0 0 24 24"
-                                                className="size-4"
-                                                fill="currentColor"
-                                              >
-                                                <circle
-                                                  cx="5"
-                                                  cy="12"
-                                                  r="1.7"
-                                                />
-                                                <circle
-                                                  cx="12"
-                                                  cy="12"
-                                                  r="1.7"
-                                                />
-                                                <circle
-                                                  cx="19"
-                                                  cy="12"
-                                                  r="1.7"
-                                                />
-                                              </svg>
-                                            </button>
-                                          )}
                                         {chatMessage.clientMessageId &&
                                           !chatMessage.id &&
                                           socketStatus === "connected" && (
@@ -1732,18 +1898,43 @@ export default function ChatPage({
                                               Retry safely
                                             </button>
                                           )}
+                                        {(isLastInGroup || isEditing) && (
+                                          <time
+                                            className="mt-1 block text-right text-[11px] text-[#91a2a5]"
+                                            dateTime={chatMessage.createdAt}
+                                          >
+                                            {chatMessage.clientMessageId &&
+                                            !chatMessage.id
+                                              ? socketStatus === "connected"
+                                                ? "Sending…"
+                                                : "Waiting for connection…"
+                                              : `${formatMessageClockTime(chatMessage.createdAt)}${chatMessage.editedAt ? " · edited" : ""}`}
+                                          </time>
+                                        )}
                                       </article>
-                                      <time
-                                        className={`mt-1 text-[11px] text-[#91a2a5] ${isOwnMessage ? "self-end text-right" : "self-start text-left"}`}
-                                        dateTime={chatMessage.createdAt}
-                                      >
-                                        {chatMessage.clientMessageId &&
-                                        !chatMessage.id
-                                          ? socketStatus === "connected"
-                                            ? "Sending…"
-                                            : "Waiting for connection…"
-                                          : `${formatMessageClockTime(chatMessage.createdAt)}${chatMessage.editedAt ? " · edited" : ""}`}
-                                      </time>
+                                      {chatMessage.id && !isEditing && (
+                                        <button
+                                          ref={(element) => {
+                                            if (openMessageMenu?.message.id === chatMessage.id)
+                                              messageMenuTriggerRef.current = element;
+                                          }}
+                                          className="absolute right-2 top-1 z-10 grid size-6 place-items-center rounded-md bg-transparent text-muted transition-colors hover:bg-black/10 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                          type="button"
+                                          aria-label="More message actions"
+                                          aria-haspopup="true"
+                                          aria-expanded={openMessageMenu?.message.id === chatMessage.id}
+                                          aria-controls="chat-message-actions-menu"
+                                          onClick={(event) =>
+                                            toggleMessageMenu(chatMessage, event, isOwnMessage)
+                                          }
+                                        >
+                                          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
+                                            <circle cx="5" cy="12" r="1.8" />
+                                            <circle cx="12" cy="12" r="1.8" />
+                                            <circle cx="19" cy="12" r="1.8" />
+                                          </svg>
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -1768,7 +1959,7 @@ export default function ChatPage({
                             collabspaceInviteConversation?.id && (
                             <p
                               ref={invitationNoticeRef}
-                              className="m-0 max-w-[80%] self-end rounded-2xl bg-sent-message px-4 py-3 text-sm text-ink"
+                              className="outgoing-message-bubble m-0 max-w-[80%] self-end rounded-2xl bg-sent-message px-4 py-3 text-sm text-ink"
                               role="status"
                             >
                               {message}
@@ -1803,7 +1994,19 @@ export default function ChatPage({
                         )}
                       </div>
                     </div>
-                    <div className="ml-4 w-[calc(100%-16px)] max-w-[720px] py-4 pl-0 pr-3 min-[761px]:mx-auto min-[761px]:w-[calc(100%-64px)]">
+                    <div className="px-[var(--chat-pane-px)] py-2">
+                      {showNewMessages && (
+                        <button
+                          className="mx-auto mb-2 block rounded-full border border-[#354044] bg-composer px-4 py-2 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B]"
+                          type="button"
+                          onClick={() => {
+                            scrollMessageListToBottom(messageListRef.current);
+                            setShowNewMessages(false);
+                          }}
+                        >
+                          New messages
+                        </button>
+                      )}
                       {socketError && (
                         <p
                           className="mb-3 text-sm text-[#f2bd79]"
@@ -1944,7 +2147,7 @@ export default function ChatPage({
                                           : (matches[0]?.id ?? ""),
                                       );
                                     }}
-                                    placeholder="Search by space name"
+                                    placeholder="Search spaces"
                                   />
                                   <div
                                     className="grid max-h-56 gap-1 overflow-y-auto"
@@ -2064,125 +2267,101 @@ export default function ChatPage({
                 )}
               </section>
               {selectedConversation && (
-                <div
-                  className={`absolute inset-0 z-30 ${showConversationDetails ? "flex" : "hidden"} justify-end`}
+                <Drawer
+                  id="conversation-details-panel"
+                  open={showConversationDetails}
+                  className="w-[380px] max-w-[380px] max-[900px]:absolute max-[900px]:inset-y-0 max-[900px]:right-0 max-[900px]:z-30 max-[900px]:max-w-[min(100vw,380px)] max-[900px]:shadow-2xl"
+                  label={`Details for ${selectedConversation.participant.name}`}
+                  closeLabel="Close conversation details"
+                  onClose={() => setConversationDetailsOpen(false)}
                 >
-                  <button
-                    className="absolute inset-0 cursor-default border-0 bg-black/25"
-                    type="button"
-                    aria-label="Dismiss conversation details"
-                    onClick={() => setIsConversationDetailsOpen(false)}
-                  />
-                  <aside
-                    id="conversation-details-panel"
-                    className={`${panelClass} relative z-10 flex w-[360px] max-w-full shrink-0 flex-col overflow-y-auto border-l border-[#252d31] bg-surface shadow-2xl`}
-                    aria-label={`Details for ${selectedConversation.participant.name}`}
-                  >
-                    <header className="flex items-center justify-end px-4 py-3">
-                      <button
-                        className="grid size-9 place-items-center rounded-full text-[#aebabb] hover:bg-[#222d31] hover:text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B]"
-                        type="button"
-                        aria-label="Close conversation details"
-                        onClick={() => setIsConversationDetailsOpen(false)}
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        >
-                          <path d="m18 6-12 12M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </header>
-                    <div className="grid justify-items-center gap-3 px-5 pb-6 text-center">
-                      <span
-                        className="grid size-16 place-items-center rounded-full bg-[#24322f] text-xl font-semibold text-[#68D996]"
-                        aria-hidden="true"
-                      >
-                        {selectedConversation.participant.name
-                          .slice(0, 1)
-                          .toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <h2 className="m-0 truncate text-lg font-semibold text-ink">
-                          {selectedConversation.participant.name}
-                        </h2>
-                        <a
-                          className="text-sm text-[#aebabb] hover:text-[#68D996]"
-                          href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
-                        >
-                          @{selectedConversation.participant.username}
-                        </a>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 px-4">
+                  <div className="grid justify-items-center gap-3 px-5 pb-6 text-center">
+                    <DrawerAvatar
+                      name={selectedConversation.participant.name}
+                    />
+                    <div className="min-w-0">
+                      <h2 className="m-0 truncate text-lg font-semibold text-ink">
+                        {selectedConversation.participant.name}
+                      </h2>
                       <a
-                        className="grid min-h-[72px] place-items-center content-center gap-1 rounded-xl border border-[#303a3e] text-sm font-medium text-ink hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-[#48C97B]"
+                        className="text-sm text-[#aebabb] hover:text-[#68D996]"
                         href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
                       >
+                        @{selectedConversation.participant.username}
+                      </a>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 px-4">
+                    <DrawerAction
+                      as="a"
+                      className="min-h-[72px]"
+                      href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
+                      icon={
                         <svg
                           aria-hidden="true"
                           viewBox="0 0 24 24"
-                          className="size-5 text-[#aebabb]"
+                          className="size-5 text-muted"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="1.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
                           <circle cx="12" cy="8" r="4" />
                           <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
                         </svg>
-                        Profile
-                      </a>
-                      <button
-                        className="grid min-h-[64px] place-items-center content-center gap-1 rounded-xl border border-[#303a3e] bg-transparent text-sm font-medium text-ink hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-[#48C97B] disabled:cursor-wait disabled:opacity-60"
-                        type="button"
-                        disabled={isUpdatingMute || isDeletingConversation}
-                        onClick={() => toggleConversationMute()}
-                      >
+                      }
+                    >
+                      Profile
+                    </DrawerAction>
+                    <DrawerAction
+                      type="button"
+                      disabled={isUpdatingMute || isDeletingConversation}
+                      onClick={() => toggleConversationMute()}
+                      icon={
                         <svg
                           aria-hidden="true"
                           viewBox="0 0 24 24"
-                          className="size-5 text-[#aebabb]"
+                          className="size-5 text-muted"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="1.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
                           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
                           <path d="M10 21h4" />
+                          {selectedConversation.isMuted && (
+                            <path d="m4 4 16 16" />
+                          )}
                         </svg>
-                        {isUpdatingMute
-                          ? "Updating..."
-                          : selectedConversation.isMuted
-                            ? "Unmute"
-                            : "Mute"}
-                      </button>
-                      <button
-                        className="col-span-2 grid min-h-[72px] place-items-center content-center gap-1 rounded-xl border border-[#303a3e] bg-transparent text-sm font-medium text-ink hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-[#48C97B] disabled:cursor-wait disabled:opacity-60"
-                        type="button"
-                        disabled={
-                          collabspaceInviteLoading ||
-                          collabspaceInviteSubmitting ||
-                          isDeletingConversation
-                        }
-                        onClick={() =>
-                          openCollabspaceInvite(selectedConversation)
-                        }
-                      >
+                      }
+                    >
+                      {isUpdatingMute
+                        ? "Updating..."
+                        : selectedConversation.isMuted
+                          ? "Unmute"
+                          : "Mute"}
+                    </DrawerAction>
+                    <DrawerAction
+                      wide
+                      type="button"
+                      disabled={
+                        collabspaceInviteLoading ||
+                        collabspaceInviteSubmitting ||
+                        isDeletingConversation
+                      }
+                      onClick={() =>
+                        openCollabspaceInvite(selectedConversation)
+                      }
+                      icon={
                         <svg
                           aria-hidden="true"
                           viewBox="0 0 24 24"
-                          className="size-5 text-[#aebabb]"
+                          className="size-5 text-muted"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="1.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
@@ -2190,21 +2369,22 @@ export default function ChatPage({
                           <circle cx="9" cy="7" r="4" />
                           <path d="M19 8v6m-3-3h6" />
                         </svg>
-                        Invite to Collabspace
-                      </button>
-                    </div>
-                    <div className="mt-6 border-t border-[#252d31] px-4 py-4">
-                      <button
-                        className="min-h-11 w-full rounded-lg bg-transparent px-2 text-left text-sm font-medium text-[#ff9ba3] hover:bg-[#222d31] focus-visible:outline-2 focus-visible:outline-[#48C97B] disabled:cursor-wait disabled:opacity-60"
-                        type="button"
-                        disabled={isDeletingConversation}
-                        onClick={() => requestDeleteConversation()}
-                      >
-                        {isDeletingConversation ? "Deleting..." : "Delete chat"}
-                      </button>
-                    </div>
-                  </aside>
-                </div>
+                      }
+                    >
+                      Invite to Collabspace
+                    </DrawerAction>
+                  </div>
+                  <div className="mt-6 border-t border-[#252d31] px-4 py-4">
+                    <button
+                      className="min-h-11 w-full rounded-lg bg-transparent px-2 text-left text-sm font-medium text-[#ff9ba3] hover:bg-[#222d31] focus-visible:outline-2 focus-visible:outline-[#48C97B] disabled:cursor-wait disabled:opacity-60"
+                      type="button"
+                      disabled={isDeletingConversation}
+                      onClick={() => requestDeleteConversation()}
+                    >
+                      {isDeletingConversation ? "Deleting..." : "Delete chat"}
+                    </button>
+                  </div>
+                </Drawer>
               )}
             </div>
           </div>

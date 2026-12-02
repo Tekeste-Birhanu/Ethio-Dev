@@ -23,9 +23,6 @@ Read the documents that apply to the task; do not assume every document or capab
 
 - Inspect existing code and configuration before proposing or implementing changes.
 - Work on one well-defined task at a time. Avoid unrelated refactors.
-- Follow the task order in `docs/TASKS.md`; complete each milestone as one coherent feature and make one Git commit for that milestone.
-- Use `main` directly for M1, M9, and M10. For M2–M8, use one branch per milestone and merge its single milestone commit into `main`.
-- Use Prettier for formatting and ESLint for JavaScript code checks. Follow the established JavaScript and React naming conventions in the codebase.
 - Follow established patterns and architecture unless there is a clear reason to change them.
 - Prefer simple, readable solutions over unnecessary abstractions or dependencies.
 - Do not invent product behavior when requirements are unclear. Flag the ambiguity and ask for a decision when it materially affects scope, data, security, or user experience.
@@ -66,3 +63,5 @@ If a check cannot be run, state why. Do not treat an unrun check as a pass. If t
 ## 7. Project-specific constraints
 
 Add only instructions that the agent must follow for this particular project and that are not already clear from the code, configuration, or documentation. Examples include restrictions on dependencies, files or modules that must not be changed, and required compatibility constraints.
+
+- Use Prettier for formatting and ESLint for JavaScript code checks. Follow the established JavaScript and React naming conventions in the codebase.

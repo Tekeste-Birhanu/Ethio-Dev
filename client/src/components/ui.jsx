@@ -66,6 +66,12 @@ export function ModalCloseButton({
 }
 export function ConfirmDialog({ confirmation, onClose }) {
   const [confirmingConfirmation, setConfirmingConfirmation] = useState(null);
+  const [confirmationInput, setConfirmationInput] = useState({
+    confirmation: null,
+    text: "",
+  });
+  const confirmationText =
+    confirmationInput.confirmation === confirmation ? confirmationInput.text : "";
   const isConfirming = confirmation != null && confirmingConfirmation === confirmation;
   const cancelRef = useRef(null);
 
@@ -83,6 +89,12 @@ export function ConfirmDialog({ confirmation, onClose }) {
 
   async function confirm() {
     if (isConfirming) return;
+    if (
+      confirmation.requiredText &&
+      confirmationText !== confirmation.requiredText
+    ) {
+      return;
+    }
     setConfirmingConfirmation(confirmation);
     try {
       await confirmation.onConfirm();
@@ -107,11 +119,27 @@ export function ConfirmDialog({ confirmation, onClose }) {
       >
         <h2 className="m-0 text-lg font-bold text-ink" id="confirmation-title">{confirmation.title}</h2>
         <p className="mb-0 mt-3 whitespace-pre-line text-sm leading-6 text-muted" id="confirmation-description">{confirmation.description}</p>
+        {confirmation.requiredText && (
+          <label className="mt-4 grid gap-2 text-sm text-muted">
+            <span>Type {confirmation.requiredText} to confirm</span>
+            <input
+              autoComplete="off"
+              className="min-h-11 rounded-xl border border-[#39464a] bg-composer px-3 text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/20"
+              value={confirmationText}
+              onChange={(event) =>
+                setConfirmationInput({
+                  confirmation,
+                  text: event.target.value,
+                })
+              }
+            />
+          </label>
+        )}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button ref={cancelRef} className="min-h-[42px] cursor-pointer rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink hover:border-[#59696c] hover:bg-[#222d31] disabled:cursor-wait disabled:opacity-70" type="button" disabled={isConfirming} onClick={onClose}>
             Cancel
           </button>
-          <Button variant="danger" type="button" disabled={isConfirming} onClick={confirm}>
+          <Button variant="danger" type="button" disabled={isConfirming || Boolean(confirmation.requiredText && confirmationText !== confirmation.requiredText)} onClick={confirm}>
             {isConfirming ? "Working…" : confirmation.confirmLabel ?? "Confirm"}
           </Button>
         </div>

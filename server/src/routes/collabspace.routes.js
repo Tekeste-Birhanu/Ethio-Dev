@@ -97,15 +97,37 @@ router.get('/', authenticate, async (req, res) => {
         id: true,
         name: true,
         memberships: {
-          where: { userId: req.auth.user.id },
-          select: { status: true, role: true, joinedAt: true, endedAt: true, lastReadAt: true },
+          where: { status: 'ACTIVE' },
+          select: {
+            status: true,
+            role: true,
+            joinedAt: true,
+            endedAt: true,
+            lastReadAt: true,
+            mutedAt: true,
+            user: { select: { id: true, name: true, username: true } },
+          },
         },
-        conversation: { select: { id: true } },
+        conversation: {
+          select: {
+            id: true,
+            messages: {
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: { createdAt: true },
+            },
+          },
+        },
+        milestones: {
+          select: {
+            _count: { select: { tasks: true } },
+          },
+        },
       },
     })
 
     const accessibleSpaces = await Promise.all(collabspaces.map(async (space) => {
-      const ownMembership = space.memberships[0]
+      const ownMembership = space.memberships.find((membership) => membership.user.id === req.auth.user.id)
       const unreadCount = !space.conversation
         ? 0
         : await prisma.message.count({
@@ -115,8 +137,17 @@ router.get('/', authenticate, async (req, res) => {
             createdAt: { gt: readFromDate(ownMembership) },
           },
         })
-      const { memberships, conversation, ...record } = space
-      return { ...record, role: ownMembership.role, unreadCount }
+      const { memberships, conversation, milestones, ...record } = space
+      return {
+        ...record,
+        role: ownMembership.role,
+        isMuted: Boolean(ownMembership.mutedAt),
+        unreadCount,
+        memberCount: memberships.length,
+        members: memberships.map(({ user }) => user),
+        taskCount: milestones.reduce((count, milestone) => count + milestone._count.tasks, 0),
+        lastActivityAt: conversation?.messages[0]?.createdAt ?? null,
+      }
     }))
 
     return res.json({ collabspaces: accessibleSpaces })
@@ -150,7 +181,13 @@ router.get('/:id', authenticate, async (req, res) => {
             status: true,
             joinedAt: true,
             endedAt: true,
+            mutedAt: true,
             user: { select: { id: true, name: true, username: true } },
+          },
+        },
+        milestones: {
+          select: {
+            tasks: { select: { status: true } },
           },
         },
         conversation: { select: { id: true } },
@@ -163,10 +200,29 @@ router.get('/:id', authenticate, async (req, res) => {
       })
     }
 
+    const { milestones, ...collabspaceData } = collabspace
+    const totalTasks = milestones.reduce(
+      (count, milestone) => count + milestone.tasks.length,
+      0,
+    )
+    const completedMilestones = milestones.filter(
+      (milestone) =>
+        milestone.tasks.length > 0 &&
+        milestone.tasks.every((task) => task.status === 'DONE'),
+    ).length
+    const ownMembership = collabspace.memberships.find(
+      (membership) => membership.user.id === req.auth.user.id,
+    )
+
     return res.json({
       collabspace: {
-        ...collabspace,
-        memberships: collabspace.memberships,
+        ...collabspaceData,
+        isMuted: Boolean(ownMembership?.mutedAt),
+        stats: {
+          milestoneCount: milestones.length,
+          totalTasks,
+          completedMilestones,
+        },
       },
     })
   } catch {
@@ -643,7 +699,7 @@ export function createRenameCollabspaceHandler(database) {
           where: {
             id: req.params.id,
             memberships: {
-              some: { userId: req.auth.user.id, role: 'OWNER', status: 'ACTIVE' },
+              some: { userId: req.auth.user.id, role: { in: ['OWNER', 'ADMIN'] }, status: 'ACTIVE' },
             },
           },
           data: { name },
@@ -673,6 +729,30 @@ export function createRenameCollabspaceHandler(database) {
 
 router.patch('/:id', requireSameOrigin, authenticate, createRenameCollabspaceHandler(prisma))
 
+router.patch('/:id/mute', requireSameOrigin, authenticate, async (req, res) => {
+  if (typeof req.body?.muted !== 'boolean') {
+    return res.status(400).json({ error: { code: 'INVALID_MUTE_STATE', message: 'Choose whether to mute this Collabspace.' } })
+  }
+
+  try {
+    const result = await prisma.membership.updateMany({
+      where: {
+        workspaceId: req.params.id,
+        userId: req.auth.user.id,
+        status: 'ACTIVE',
+      },
+      data: { mutedAt: req.body.muted ? new Date() : null },
+    })
+    if (result.count !== 1) {
+      return res.status(404).json({ error: { code: 'COLLABSPACE_NOT_FOUND', message: 'This Collabspace could not be found.' } })
+    }
+    return res.json({ muted: req.body.muted })
+  } catch {
+    console.error('Collabspace mute state could not be updated')
+    return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Could not update mute settings.' } })
+  }
+})
+
 router.patch('/:id/members/:userId/role', requireSameOrigin, authenticate, async (req, res) => {
   const role = req.body?.role
   if (!['ADMIN', 'MEMBER'].includes(role)) {
@@ -693,7 +773,8 @@ router.patch('/:id/members/:userId/role', requireSameOrigin, authenticate, async
       if (!workspace) return null
       const actor = workspace.memberships.find((membership) => membership.userId === req.auth.user.id)
       const target = workspace.memberships.find((membership) => membership.userId === req.params.userId)
-      if (actor?.role !== 'OWNER' || !target || target.role === 'OWNER') return null
+      if (!['OWNER', 'ADMIN'].includes(actor?.role) || !target || target.role === 'OWNER') return null
+      if (actor.role === 'ADMIN' && target.role !== 'MEMBER') return null
       return transaction.membership.update({
         where: { id: target.id },
         data: { role },

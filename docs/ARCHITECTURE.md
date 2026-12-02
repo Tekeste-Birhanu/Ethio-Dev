@@ -15,10 +15,10 @@
 | Frontend | React, JavaScript, Tailwind CSS v4 | Located in `client/`; component styling uses Tailwind utilities in JSX, with shared controls and modal pieces in `src/components/ui.jsx`. `src/index.css` imports Tailwind and defines shared theme tokens and base styles. Deployed as a static site. |
 | Backend | Node.js, Express, JavaScript | Located in `server/`; modular monolith with REST, real-time chat, and taskboard events on the same application. |
 | API | REST over HTTP | JSON requests and responses for ordinary application operations. |
-| Real-time | WebSocket connection hosted by Express | Used for live chat and taskboard updates; library remains an implementation choice. Changes are persisted in PostgreSQL before they are broadcast. |
+| Real-time | WebSocket connection hosted by Express using `ws` | Used for live chat and taskboard updates. Changes are persisted in PostgreSQL before they are broadcast. |
 | Database / ORM | PostgreSQL, Prisma | PostgreSQL is the source of truth for application data. Prisma schema and migrations describe database changes. |
 | Authentication | Password credentials, Google OAuth, and server-managed sessions | Express supports email/username and password sign-in as well as Google OAuth. Both issue the same application session: an opaque session identifier in an HttpOnly cookie, with session records in PostgreSQL. Store only secure password hashes, never plaintext passwords. |
-| Hosting / deployment | Cloudflare Pages, Render, Neon | Free-tier portfolio/demo deployment. Frontend and API use separate services; cookie and cross-origin configuration remains open (see Section 9). |
+| Hosting / deployment | Cloudflare Pages, Render, Neon | Free-tier portfolio/demo deployment. Frontend and API use separate services; cookie and cross-origin configuration remains open (see Section 10). |
 | File storage | None for MVP | Chat supports text and links. Attachments and R2 are excluded. |
 | Testing | Tooling undecided | Add automated coverage for authorization, validation, and important multi-record workflows. |
 
@@ -90,6 +90,7 @@ This is an initial boundary proposal for the new application. Add folders when i
 - **ADR-06 - Free portfolio deployment:** Use Cloudflare Pages, Render, and Neon for the initial public demo. Design for service sleep, restarts, and WebSocket reconnects; do not treat the free deployment as a production reliability commitment.
 - **ADR-07 - Standalone Collabspaces:** Collabspaces are independent of opportunities. A signed-in member creates one from the Collabspaces page; the creator becomes Owner. Opportunity ownership grants no implicit space membership or control. Collaboration-request acceptance chooses a space the opportunity owner owns or administers; if they have none, they create one first and then accept the request into it.
 - **ADR-08 - WebSocket library:** Use the `ws` library on the existing Express HTTP server for authenticated chat delivery. REST remains the source of truth for conversation history and unread state; the server persists each message before broadcasting it. The browser reconnects and reconciles uncertain sends using a per-sender client message ID.
+- **Testing decision:** Test-tool selection is deferred until the project adds a configured test suite.
 
 ## 7. Data and integration flow
 
@@ -119,21 +120,22 @@ Task creation and status changes use REST so Express can validate permissions an
 
 Express identifies the member from the session, loads the relevant opportunity/Collabspace context, checks current role or membership, validates the requested change, and persists it. Removed or former members must fail authorization on subsequent requests and socket events even if they still have a stale client screen open.
 
-## 8. Cross-cutting requirements
+## 8. Security
 
 - **Authentication and authorization:** Authentication is shared by REST and WebSocket transports. Enforce all owner, admin, member, assignee, and public-access rules in Express. Hiding a client control is not authorization. Recheck membership for each protected operation; do not rely only on a connection-time role for long-lived sockets.
 - **Validation and data integrity:** Treat all client input as untrusted. Validate at the HTTP and WebSocket boundaries. Use PostgreSQL uniqueness, foreign-key, and check constraints where they express durable invariants; use transactions for coupled updates. Keep field and entity definitions in `SCHEMA.md`.
-- **Errors and logging:** Return predictable errors without stack traces or secrets. Log operational context such as request ID and operation, but do not log passwords, password hashes, OAuth tokens, cookies, session IDs, message content, or private email unnecessarily.
 - **Configuration and secrets:** Read environment-specific configuration from environment variables. Keep a safe `.env.example` in sync with the application. Use separate OAuth credentials and database credentials for local, preview, and production environments where practical.
-- **Cookies and cross-origin requests:** Configure credentialed requests only for the intended frontend origin. Use secure cookie settings in production and protect state-changing requests against CSRF. Final cookie/CORS deployment arrangement is open in Section 9.
+- **Cookies and cross-origin requests:** Configure credentialed requests only for the intended frontend origin. Use secure cookie settings in production and protect state-changing requests against CSRF. Final cookie/CORS deployment arrangement is open in Section 10.
+
+## 9. Cross-cutting requirements
+
+- **Errors and logging:** Return predictable errors without stack traces or secrets. Log operational context such as request ID and operation, but do not log passwords, password hashes, OAuth tokens, cookies, session IDs, message content, or private email unnecessarily.
 - **Migrations and recovery:** Commit versioned Prisma migrations. Apply migrations as a deliberate deployment step and keep a recovery/backup path for any database containing data that matters.
 - **Real-time reliability:** Treat WebSocket delivery as interruptible. Persist messages and task changes before emitting, make clients reconnect, and reload missed chat or taskboard state through REST. Do not keep essential message, task, or membership state only in server memory.
 - **No speculative infrastructure:** The MVP has no separate job queue, cache, microservices, or attachment service. Add these only when a requirement or measured need justifies them.
 
-## 9. Open technical questions
+## 10. Open technical questions
 
 - **Question:** How should the Pages frontend and Render API share the session cookie across their deployment origins?
   - **Impact:** OAuth callback configuration, cookie `SameSite`/`Secure` settings, CORS, CSRF protection, and whether to add a custom domain or same-origin proxy.
   - **Blocking:** Resolve and verify before implementing production sign-in against the deployed frontend/API. Local development can proceed with a documented local cookie/CORS setup.
-
-- **Decision:** The WebSocket library is `ws` (ADR-08). Test-tool selection is deferred until the project adds a configured test suite.

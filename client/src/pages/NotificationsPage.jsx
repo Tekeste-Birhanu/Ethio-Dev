@@ -282,10 +282,33 @@ export default function NotificationsPage({ handleAppNavigation }) {
 
   return (
     <main className="app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
-      <div className="mx-auto w-full max-w-[1120px] min-w-0">
-        <header className="mb-4 flex flex-wrap items-center justify-end gap-3">
+      <header className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              className="hidden max-[760px]:grid size-11 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-[#151C18] text-ink hover:bg-[#222d31]"
+              type="button"
+              aria-label="Back"
+              onClick={() => handleAppNavigation("discover")}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <h1 className="m-0 text-xl font-bold tracking-[-0.02em] text-ink">
+              Notifications
+            </h1>
+          </div>
           <button
-            className="grid size-10 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-[#151C18] text-ink hover:bg-[#222d31] disabled:cursor-wait disabled:opacity-70"
+            className="grid size-11 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-[#151C18] text-ink hover:bg-[#222d31] disabled:cursor-wait disabled:opacity-70"
             type="button"
             onClick={() => {
               setIsLoading(true);
@@ -300,7 +323,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
             }
           >
             <svg
-              className={`size-4 ${isLoading ? "animate-spin" : ""}`}
+              className={`size-[18px] ${isLoading ? "animate-spin" : ""}`}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -815,7 +838,6 @@ export default function NotificationsPage({ handleAppNavigation }) {
             </section>
           </div>
         )}
-      </div>
     </main>
   );
 }

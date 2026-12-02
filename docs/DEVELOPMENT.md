@@ -49,6 +49,8 @@ In the second terminal, start the server:
 npm.cmd --prefix server run dev
 ```
 
+The server dev command runs without a file watcher. Restart it manually after changing server source files; Prisma client generation will not trigger a competing server restart.
+
 Vite prints the client URL, normally `http://localhost:5173`. The server listens on `http://localhost:3000`; its health endpoint is `/api/health`.
 
 Use `npm.cmd` in PowerShell if the `npm` command is blocked by the local script execution policy.

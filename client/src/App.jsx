@@ -139,22 +139,59 @@ function readDiscoverUrlState() {
   };
 }
 
+const APP_PATHS = {
+  discover: "/discover",
+  messages: "/messages",
+  collabspaces: "/collabspaces",
+  profile: "/profile",
+  notifications: "/notifications",
+  opportunities: "/opportunities",
+};
+
+const LEGACY_APP_PATHS = new Map([
+  ["/", APP_PATHS.discover],
+  ["/chat", APP_PATHS.messages],
+]);
+
+function getCanonicalAppPath(pathname) {
+  const normalizedPathname = pathname.replace(/\/+$/, "") || "/";
+  return LEGACY_APP_PATHS.get(normalizedPathname) ?? normalizedPathname;
+}
+
+function normalizeAppPath() {
+  const pathname = window.location.pathname;
+  const canonicalPath = getCanonicalAppPath(pathname);
+
+  if (window.location.pathname !== canonicalPath) {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${canonicalPath}${window.location.search}${window.location.hash}`,
+    );
+  }
+
+}
+
 function readAppRoute() {
-  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  const pathname = getCanonicalAppPath(window.location.pathname);
   const chatConversationId = new URLSearchParams(window.location.search).get("conversation") ?? "";
   const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
   const opportunityMatch = pathname.match(/^\/opportunities\/([^/]+)$/);
   const collabspaceMatch = pathname.match(/^\/collabspaces(?:\/([^/]+))?$/);
 
-  if (pathname === "/profile") {
+  if (pathname === APP_PATHS.discover) {
+    return { page: "discover", publicUsername: "", sharedOpportunityId: "" };
+  }
+
+  if (pathname === APP_PATHS.profile) {
     return { page: "profile", publicUsername: "", sharedOpportunityId: "" };
   }
 
-  if (pathname === "/chat") {
+  if (pathname === APP_PATHS.messages) {
     return { page: "chat", publicUsername: "", sharedOpportunityId: "", chatConversationId };
   }
 
-  if (pathname === "/notifications") {
+  if (pathname === APP_PATHS.notifications) {
     return { page: "notifications", publicUsername: "", sharedOpportunityId: "" };
   }
 
@@ -167,7 +204,7 @@ function readAppRoute() {
         collabspaceId: collabspaceMatch[1] ? decodeURIComponent(collabspaceMatch[1]) : "",
       };
     } catch {
-      return { page: "collabspaces", publicUsername: "", sharedOpportunityId: "", collabspaceId: "" };
+      return { page: "not-found", publicUsername: "", sharedOpportunityId: "" };
     }
   }
 
@@ -179,7 +216,7 @@ function readAppRoute() {
         sharedOpportunityId: "",
       };
     } catch {
-      return { page: "discover", publicUsername: "", sharedOpportunityId: "" };
+      return { page: "not-found", publicUsername: "", sharedOpportunityId: "" };
     }
   }
 
@@ -191,11 +228,11 @@ function readAppRoute() {
         sharedOpportunityId: decodeURIComponent(opportunityMatch[1]),
       };
     } catch {
-      return { page: "discover", publicUsername: "", sharedOpportunityId: "" };
+      return { page: "not-found", publicUsername: "", sharedOpportunityId: "" };
     }
   }
 
-  return { page: "discover", publicUsername: "", sharedOpportunityId: "" };
+  return { page: "not-found", publicUsername: "", sharedOpportunityId: "" };
 }
 
 function writeDiscoverUrlState(tab, historyMethod = "replaceState", pathname) {
@@ -232,6 +269,24 @@ const emptyDiscoverFilters = {
   city: "",
   experience: "",
 };
+
+// Retries once after a short delay if the first attempt is a network failure or
+// returns an empty body (which happens when the dev server proxies a request
+// before Express has finished starting up).
+async function fetchWithRetry(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+    // Vite proxy returns an HTML error page or empty body when the backend is
+    // not yet ready. Treat a non-JSON content-type as a transient failure.
+    const ct = response.headers.get("content-type") ?? "";
+    if (!ct.includes("application/json") && !response.ok) throw new Error("not ready");
+  } catch {
+    await new Promise((resolve) => window.setTimeout(resolve, 400));
+    response = await fetch(url, options);
+  }
+  return response;
+}
 
 function App() {
   const [initialRoute] = useState(readAppRoute);
@@ -353,7 +408,7 @@ function App() {
   const seenChatAlerts = useRef(new Set());
   const updateChatConversationUrl = useCallback((conversationId, historyMethod = "pushState") => {
     const url = new URL(window.location.href);
-    url.pathname = "/chat";
+    url.pathname = APP_PATHS.messages;
     url.search = "";
     url.hash = "";
     if (conversationId) url.searchParams.set("conversation", conversationId);
@@ -536,6 +591,10 @@ function App() {
   }, [user?.id, isCheckingSession]);
 
   useEffect(() => {
+    normalizeAppPath();
+  }, []);
+
+  useEffect(() => {
     writeDiscoverUrlState(initialDiscoverUrl.tab);
   }, [initialDiscoverUrl.tab]);
 
@@ -705,6 +764,7 @@ function App() {
 
   useEffect(() => {
     const syncAppStateFromUrl = () => {
+      normalizeAppPath();
       const route = readAppRoute();
       const nextState = readDiscoverUrlState();
       setPage(route.page);
@@ -778,7 +838,7 @@ function App() {
       debouncedDiscoverQuery,
       debouncedDiscoverFilters,
     );
-    fetch(`/api/opportunities${params.size ? `?${params.toString()}` : ""}`)
+    fetchWithRetry(`/api/opportunities${params.size ? `?${params.toString()}` : ""}`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok)
@@ -830,7 +890,7 @@ function App() {
       debouncedDiscoverQuery,
       debouncedDiscoverFilters,
     );
-    fetch(`/api/profiles${params.size ? `?${params.toString()}` : ""}`)
+    fetchWithRetry(`/api/profiles${params.size ? `?${params.toString()}` : ""}`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok)
@@ -1028,15 +1088,20 @@ function App() {
       let response;
       try {
         response = await fetch(`/api/auth/${endpoint}`, requestOptions);
-      } catch (error) {
-        if (isRegistration) throw error;
-
-        await new Promise((resolve) => window.setTimeout(resolve, 350));
-        try {
-          const existingSession = await fetch("/api/auth/me");
-          if (existingSession.ok) response = existingSession;
-        } catch {
-          // The retry below will surface a connection error if the server is still unavailable.
+        // If the proxy returned a non-JSON body (backend not ready yet), retry once.
+        const ct = response.headers.get("content-type") ?? "";
+        if (!ct.includes("application/json")) throw new Error("not ready");
+      } catch {
+        // Network failure or non-JSON response — wait briefly then retry.
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        if (!isRegistration) {
+          // For login, also check if a session already exists (e.g. double-submit).
+          try {
+            const existingSession = await fetch("/api/auth/me");
+            if (existingSession.ok) { response = existingSession; }
+          } catch {
+            // ignore; fall through to retry
+          }
         }
         if (!response) response = await fetch(`/api/auth/${endpoint}`, requestOptions);
       }
@@ -1781,7 +1846,7 @@ function App() {
 
   async function handleShareOpportunity(opportunity) {
     const url = new URL(
-      `/opportunities/${encodeURIComponent(opportunity.id)}`,
+      `${APP_PATHS.opportunities}/${encodeURIComponent(opportunity.id)}`,
       window.location.origin,
     ).toString();
     if (navigator.share) {
@@ -1861,7 +1926,7 @@ function App() {
       setPage("collabspaces");
       const path = collabspaceId
         ? `/collabspaces/${encodeURIComponent(collabspaceId)}`
-        : "/collabspaces";
+        : APP_PATHS.collabspaces;
       if (`${window.location.pathname}${window.location.search}` !== path) {
         window.history.pushState(window.history.state, "", path);
       }
@@ -1878,8 +1943,8 @@ function App() {
       setPublicUsername("");
       setSharedOpportunityId("");
       setPage("notifications");
-      if (window.location.pathname !== "/notifications") {
-        window.history.pushState(window.history.state, "", "/notifications");
+      if (window.location.pathname !== APP_PATHS.notifications) {
+        window.history.pushState(window.history.state, "", APP_PATHS.notifications);
       }
       return;
     }
@@ -1896,8 +1961,8 @@ function App() {
       setRequestedChatConversationId(chatConversationId);
       setPage("chat");
       const chatPath = chatConversationId
-        ? `/chat?conversation=${encodeURIComponent(chatConversationId)}`
-        : "/chat";
+        ? `${APP_PATHS.messages}?conversation=${encodeURIComponent(chatConversationId)}`
+        : APP_PATHS.messages;
       if (`${window.location.pathname}${window.location.search}` !== chatPath) {
         window.history.pushState(window.history.state, "", chatPath);
       }
@@ -1915,7 +1980,7 @@ function App() {
       const alreadyOnOwnProfile =
         page === "profile" &&
         !publicUsername &&
-        window.location.pathname === "/profile";
+        window.location.pathname === APP_PATHS.profile;
       if (alreadyOnOwnProfile) return;
 
       setProfileData(null);
@@ -1927,8 +1992,8 @@ function App() {
       setSharedOpportunityId("");
       setSharedOpportunity(null);
       setPage("profile");
-      if (window.location.pathname !== "/profile") {
-        window.history.pushState(window.history.state, "", "/profile");
+      if (window.location.pathname !== APP_PATHS.profile) {
+        window.history.pushState(window.history.state, "", APP_PATHS.profile);
       }
       return;
     }
@@ -1938,7 +2003,7 @@ function App() {
         page === "discover" &&
         !publicUsername &&
         !sharedOpportunityId &&
-        window.location.pathname === "/";
+        window.location.pathname === APP_PATHS.discover;
       setPublicUsername("");
       setSharedOpportunityId("");
       setSharedOpportunity(null);
@@ -1963,7 +2028,7 @@ function App() {
       writeDiscoverUrlState(
         discoverTab,
         alreadyAtDiscover ? "replaceState" : "pushState",
-        "/",
+        APP_PATHS.discover,
       );
     }
   }
@@ -2173,7 +2238,7 @@ function App() {
     );
   }
 
-  if (user || publicUsername || page === "discover") {
+  if (user || publicUsername || page === "discover" || page === "not-found") {
     const isOwnProfile = Boolean(
       user && (!publicUsername || user.username === profileData?.username),
     );
@@ -2188,6 +2253,7 @@ function App() {
       Boolean(user?.username && !user.profileDetailsPromptPending);
     const isLoadingProfile = needsProfile && !profileData && !profileLoadFailed;
     const pageProps = {
+      isCheckingSession,
       activeDiscoverFilterCount,
       addOpportunitySkill,
       areDiscoverFiltersOpen,
@@ -2318,9 +2384,12 @@ function App() {
       writeDiscoverUrlState,
     };
 
+    const lockViewportHeight =
+      page === "chat" || (page === "collabspaces" && requestedCollabspaceId);
+
     return (
-      <main className="profile-page min-h-dvh bg-page p-0">
-        <div className="app-shell grid min-h-dvh min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)]">
+      <main className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
+        <div className={`app-shell grid min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
           <AppSidebar
             user={user}
             activePage={
@@ -2335,7 +2404,11 @@ function App() {
               (page === "create-opportunity" &&
                 opportunityReturnPage === "discover")
                 ? "discover"
-                : "profile"
+                : page === "profile" ||
+                    (page === "create-opportunity" &&
+                      opportunityReturnPage === "profile")
+                  ? "profile"
+                  : null
             }
             onNavigate={handleAppNavigation}
             onAuthRequired={openAuthPrompt}
@@ -2413,8 +2486,27 @@ function App() {
             />
           ) : page === "notifications" ? (
             <NotificationsPage handleAppNavigation={handleAppNavigation} />
-          ) : (
+          ) : page === "profile" || page === "public-profile" ? (
             <ProfilePage {...pageProps} />
+          ) : (
+            <section
+              className="grid min-h-dvh min-w-0 content-center justify-items-center gap-3 px-6 text-center"
+              aria-labelledby="not-found-title"
+            >
+              <h1 className="m-0 text-2xl font-semibold text-ink" id="not-found-title">
+                Page not found
+              </h1>
+              <p className="m-0 max-w-md text-sm text-muted">
+                This page doesn’t exist or may have moved.
+              </p>
+              <Button
+                className="mt-2 w-auto"
+                type="button"
+                onClick={() => handleAppNavigation("discover")}
+              >
+                Go to Discover
+              </Button>
+            </section>
           )}
           {page === "discover" && pendingDeleteOpportunity && (
             <div

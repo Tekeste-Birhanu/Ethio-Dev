@@ -8,9 +8,11 @@
 - **Normalization:** Keep the relational model in third normal form (3NF). Store each fact once, use separate rows for multi-valued attributes and many-to-many relationships, and derive counts or display summaries from their source rows instead of storing duplicates.
 - **Modeling scope:** This document defines the main product records and the small supporting records needed for authentication, membership, saved posts, notifications, and unread state. Prisma model syntax and exact ID types are implementation details.
 
-## 2. Main entities
+## 2. Entities
 
-### User
+### Core entities
+
+#### User
 
 - **Purpose:** Authentication identity and public developer profile.
 - **Fields:** `id`; private, unique `email`; nullable unique `username` until Google profile setup is complete; `name`; nullable `passwordHash`; nullable unique `googleSubject`; optional `city`, `experience`, and `description`; `profileDetailsPromptPending` (default false); `createdAt`; `updatedAt`. Skills relate through `UserSkill` to reusable `Skill` records.
@@ -18,35 +20,35 @@
 - **Sensitive data:** Email and password hash are private. Store only a secure password hash; never store plaintext passwords or OAuth tokens.
 - **Related requirements:** F-01, F-02.
 
-### Opportunity
+#### Opportunity
 
 - **Purpose:** Public, title-free collaboration post and record of the resulting project.
 - **Fields:** `id`; `ownerId`; required `description`; optional `experienceSought` and `city`; `status`; `commentsEnabled` (default true); `createdAt`; `updatedAt`; nullable `deletedAt`.
 - **Constraints:** One owner per opportunity; a user may own many. Categories and sought skills are stored in related rows, not as lists on Opportunity. Optional city gives local collaboration context. The supported status transitions are Open, Paused, and Completed; Completed is terminal. Deleted posts are hidden from public lists and stable URLs; separately created Collabspaces are unaffected.
 - **Related requirements:** F-03–F-07, F-10–F-12, F-18.
 
-### Collabspace (`Workspace` in the data model)
+#### Collabspace (`Workspace` in the data model)
 
 - **Purpose:** Named standalone team space with membership, group chat, and taskboard.
 - **Fields:** `id`; `name`; `createdAt`.
-- **Constraints:** Created from the Collabspaces page by a signed-in member, who becomes Owner. It has no Opportunity relationship. Only its active Owner can rename it or permanently delete it; names are trimmed and limited to 1–100 characters. Deletion removes its memberships, group chat, and task history after confirmation.
+- **Constraints:** Created from the Collabspaces page by a signed-in member, who becomes Owner. It has no Opportunity relationship. Active Owners and Admins can rename it; only its active Owner can permanently delete it. Names are trimmed and limited to 1–100 characters. Deletion removes its memberships, group chat, and task history after confirmation.
 - **Related requirements:** F-12, F-13, F-18, F-19.
 
-### Membership
+#### Membership
 
 - **Purpose:** User's role and access state in a Collabspace.
-- **Fields:** `id`; `workspaceId`; `userId`; `role` (Owner, Admin, Member); `status` (Active, Left, Removed); `joinedAt`; nullable `endedAt` and `lastReadAt`.
-- **Constraints:** A user has one membership record per Collabspace; its status records whether access is active, ended by leaving, or ended by removal, and the row is retained when access ends. The creating member has an active Owner membership and admin permissions. Only the Owner changes admin roles; admins manage regular members. The Owner cannot leave their own space.
+- **Fields:** `id`; `workspaceId`; `userId`; `role` (Owner, Admin, Member); `status` (Active, Left, Removed); `joinedAt`; nullable `endedAt`, `lastReadAt`, and `mutedAt`.
+- **Constraints:** A user has one membership record per Collabspace; its status records whether access is active, ended by leaving, or ended by removal, and the row is retained when access ends. `mutedAt` stores the member's per-Collabspace mute preference. The creating member has an active Owner membership and admin permissions. Owners manage all non-owner memberships. Admins can change regular members between Member and Admin or remove them, but cannot manage the Owner or another Admin; after promotion, only the Owner can manage that member. The Owner cannot leave their own space.
 - **Related requirements:** F-13, F-16, F-18.
 
-### Request
+#### Request
 
 - **Purpose:** One record for collaboration requests, profile chat requests, and owner invitations.
 - **Fields:** `id`; `senderId`; `recipientId`; `type` (CollaborationRequest, ChatRequest, ChatInvitation, CollabspaceInvitation); `status` (Pending, Accepted, Declined, Withdrawn, Canceled); optional `opportunityId`; optional `workspaceId` for a Collabspace invitation or accepted collaboration request; optional `message`; `createdAt`; `updatedAt`; nullable `resolvedAt`.
 - **Constraints:** Collaboration requests reference their opportunity. Chat requests have no opportunity or Collabspace destination and no message. Chat invitations require their opportunity context; Collabspace invitations require their `workspaceId` destination and are independent of opportunity posts. A requester can have only one pending collaboration request per opportunity; Express checks this in a transaction and a PostgreSQL partial unique index prevents concurrent duplicates. Accepted or declined collaboration requests cannot be repeated; a withdrawn request may be sent again. An accepted Collabspace-routed collaboration request retains its destination `workspaceId`; private-chat acceptance retains a null destination and opens the pair's active private conversation. Deleting a Collabspace cancels its pending invitations, sets its optional request destination reference to null, and retains resolved request history. Private-chat invitations use an opportunity as their recruiting context and destination pair; Collabspace invitations use their workspace and recipient as their destination. Partial unique indexes prevent duplicate pending or previously declined invitations for those destinations. Invitees gain access only after acceptance. Only the intended recipient accepts or declines; the sender may withdraw while pending. Keep resolved rows as history. A declined invitation cannot be repeated for that recipient and destination. A declined chat request may be sent again. Withdrawal allows a new request or invitation. Prevent duplicate pending requests to the same user pair, regardless of which user sent the request; enforce cross-record lifecycle rules in trusted server logic and transactions.
 - **Related requirements:** F-07–F-09, F-17, F-18.
 
-### Conversation
+#### Conversation
 
 - **Purpose:** Private chat between two users or group chat for one Collabspace.
 - **Fields:** `id`; `type` (Private or Collabspace); optional unique `workspaceId` (required for Collabspace conversations); `createdAt`; nullable `endedAt`.
@@ -55,7 +57,7 @@
 
 The initial M5 migration creates the private-conversation and message tables. `workspaceId` is reserved for the Collabspace conversation relationship introduced in M6; M5 creates private conversations only. The server must create exactly two distinct participant rows in a transaction and permit access only to those participants. `lastReadAt` supports per-conversation unread counts, while `mutedAt` supports later notification behavior.
 
-### Milestone and Task
+#### Milestone and Task
 
 - **Purpose:** Milestones organize a Collabspace's tasks; tasks track assigned work.
 - **Milestone fields:** `id`; `workspaceId`; `name` (up to 100 characters); `position`; `createdAt`; `updatedAt`.
@@ -64,14 +66,14 @@ The initial M5 migration creates the private-conversation and message tables. `w
 - **Invitation history:** Deleting a Collabspace cancels its pending invitations before removing the space. Resolved invitation records remain as history with a null `workspaceId`; pending Collabspace invitations must always reference an existing space.
 - **Related requirements:** F-13, F-16, F-18.
 
-### Message
+#### Message
 
 - **Purpose:** Persisted text or link sent to a private or Collabspace conversation.
 - **Fields:** `id`; `conversationId`; `senderId`; optional `clientMessageId` (unique per sender for safe retry); `content`; `createdAt`; nullable `editedAt`.
 - **Constraints:** Content is text or a link up to 5,000 characters; attachments are out of scope. A sender may edit or delete their own message. Collabspace admins may delete group messages. Deleting a private conversation removes its messages. Persist before broadcasting over WebSocket.
 - **Related requirements:** F-14, F-15, F-17.
 
-### Skill and opportunity category
+#### Skill and opportunity category
 
 - **Purpose:** Provide reusable skill names and controlled opportunity categories for profile and opportunity filtering.
 - **Skill fields:** `id`; `name`.
@@ -79,7 +81,7 @@ The initial M5 migration creates the private-conversation and message tables. `w
 - **Constraints:** Skill names are unique case-insensitively. The same Skill record can be associated with many users and opportunities. Categories use only Web, Mobile, Desktop, Data/AI, Games, Developer Tools/Open Source, Hardware/IoT, and Other.
 - **Related requirements:** F-02, F-04, F-05.
 
-## 3. Supporting records
+### Supporting records
 
 These records support the main entities without changing their ownership model:
 
@@ -93,7 +95,7 @@ These records support the main entities without changing their ownership model:
 - **Notification:** `id`, `recipientId`, `type`, optional `requestId` / `messageId`, `createdAt`, and nullable `readAt`. Chat-request and collaboration-request acceptance alerts link uniquely to their request; private-message alerts link uniquely to their message. The source check requires the matching source reference and disallows the other. Collabspace group messages and comments do not create notifications. A muted private chat suppresses its message alerts but not its unread count.
 - **Session:** `id` (store a hash of the opaque session identifier), `userId`, `createdAt`, and `expiresAt`. Session values are private authentication data and are not exposed to the client beyond the secure HttpOnly cookie.
 
-## 4. Relationships
+## 3. Relationships
 
 | Entity | Relationship | Entity | Rules |
 |---|---|---|---|
@@ -117,7 +119,7 @@ These records support the main entities without changing their ownership model:
 | User | Many-to-many through SavedOpportunity | Opportunity | Each user can save an opportunity once. |
 | User | One-to-many | Notification / Session | Each record has one recipient or owner. |
 
-## 5. Integrity and business invariants
+## 4. Integrity and business invariants
 
 - **INV-01 — Opportunity ownership:** Each opportunity has exactly one owner. Only that owner controls its content, comments setting, status, and deletion.
 - **INV-02 — Standalone Collabspaces:** A Collabspace has no required Opportunity link. Opportunity ownership grants no membership or control over any Collabspace.
@@ -132,7 +134,7 @@ Association tables use their relationship columns as composite keys or unique ke
 
 Enforce durable uniqueness and foreign-key rules in PostgreSQL where possible. Enforce multi-record permission and lifecycle rules in Express transactions, and recheck them for REST and WebSocket actions. The exact participant-count, active-pair, and request-transition invariants require trusted transactional validation in addition to database constraints.
 
-## 6. Indexes and query needs
+## 5. Indexes and query needs
 
 | Data / query pattern | Index or constraint | Reason |
 |---|---|---|
@@ -149,7 +151,7 @@ Enforce durable uniqueness and foreign-key rules in PostgreSQL where possible. E
 
 Add search-specific indexes only after choosing the search implementation and confirming query needs.
 
-## 7. Access and data lifecycle
+## 6. Access and data lifecycle
 
 - **Ownership / boundaries:** Opportunity owner controls opportunity data. Collabspace membership controls space data. Conversation participants control private chat data. Notification and saved-post records are private to their user.
 - **Read / write permissions:** Public visitors can read public profiles and non-deleted opportunities. Protected actions require authentication. Enforce all role and membership checks in Express, including WebSocket actions.
@@ -157,12 +159,12 @@ Add search-specific indexes only after choosing the search implementation and co
 - **Privacy:** Email is authentication-only. Password hashes, session identifiers, and OAuth secrets remain private. Saved posts and notifications are visible only to their owner.
 - **Audit history:** Keep resolved Request rows for the Requests history. No separate general audit log is required by the current MVP scope.
 
-## 8. Migrations and seed data
+## 7. Migrations and seed data
 
 - **Migration approach:** Version database changes with Prisma migrations committed alongside the application changes. Apply migrations deliberately to each environment.
 - **Seed data:** Use fictional development/demo users and content only; keep seed credentials separate from deployed user accounts.
 - **Recovery:** Back up data that matters before applying production migrations. Never rewrite an applied migration to change existing data.
 
-## 9. Open schema questions
+## 8. Open schema questions
 
 - No product-level schema questions currently block the initial model. Exact Prisma ID strategy, enum representation, case-insensitive username implementation, and search indexes can be selected during implementation without changing the product relationships above.

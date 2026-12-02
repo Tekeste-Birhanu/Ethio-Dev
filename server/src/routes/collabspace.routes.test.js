@@ -521,7 +521,7 @@ test('concurrent Collabspace changes return a retryable conflict', async () => {
   assert.equal(response.body.error.code, 'COLLABSPACE_CHANGED')
 })
 
-test('renaming a Collabspace trims the name and is restricted to its active Owner', async () => {
+test('renaming a Collabspace trims the name and is restricted to active Owners and Admins', async () => {
   let query
   let transactionOptions
   const database = {
@@ -548,7 +548,7 @@ test('renaming a Collabspace trims the name and is restricted to its active Owne
   assert.deepEqual(response.body, { collabspace: { id: 'space-1', name: 'Study team' } })
   assert.deepEqual(query.where.memberships.some, {
     userId: 'owner-1',
-    role: 'OWNER',
+    role: { in: ['OWNER', 'ADMIN'] },
     status: 'ACTIVE',
   })
   assert.deepEqual(query.data, { name: 'Study team' })
@@ -575,7 +575,7 @@ test('renaming a Collabspace rejects blank or oversized names', async () => {
   assert.equal(transactionStarted, false)
 })
 
-test('non-owners cannot rename a Collabspace', async () => {
+test('regular members cannot rename a Collabspace', async () => {
   const database = {
     async $transaction(callback) {
       return callback({ workspace: { async updateMany() { return { count: 0 } } } })
@@ -584,7 +584,7 @@ test('non-owners cannot rename a Collabspace', async () => {
   const response = createResponse()
 
   await createRenameCollabspaceHandler(database)(
-    { params: { id: 'space-1' }, auth: { user: { id: 'admin-1' } }, body: { name: 'New name' } },
+    { params: { id: 'space-1' }, auth: { user: { id: 'member-1' } }, body: { name: 'New name' } },
     response,
   )
 

@@ -15,6 +15,7 @@ const navigationItems = [
     label: "Notifications",
     icon: "notifications",
     requiresAuth: true,
+    mobileHidden: true,
   },
 ];
 
@@ -111,7 +112,7 @@ function AppSidebar({
     >
       <a
         className="app-wordmark mb-[38px] ml-[10px] mt-0.5 text-[22px] font-extrabold tracking-[-0.04em] text-ink no-underline max-[1024px]:hidden"
-        href="/"
+        href="/discover"
         onClick={(event) => {
           event.preventDefault();
           onNavigate("discover");
@@ -126,7 +127,7 @@ function AppSidebar({
           return (
             <button
               key={item.id}
-              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[13px] text-left font-semibold text-[#c0cece] transition-colors hover:bg-selected hover:text-navigation-active max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-0 max-[760px]:py-1 max-[760px]:text-[10px] max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#8b999b] opacity-60 hover:bg-transparent hover:text-[#8b999b]" : ""}`}
+              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[13px] text-left font-semibold text-[#c0cece] transition-colors hover:bg-selected hover:text-navigation-active max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-0 max-[760px]:py-1 max-[760px]:text-[10px] max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#8b999b] opacity-60 hover:bg-transparent hover:text-[#8b999b]" : ""}${item.mobileHidden ? " max-[760px]:hidden" : ""}`}
               type="button"
               onClick={() => {
                 if (isLocked) {
