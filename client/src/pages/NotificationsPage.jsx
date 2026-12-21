@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
 
 function formatRequestDate(value) {
   return new Date(value).toLocaleString([], {
@@ -15,8 +16,9 @@ export default function NotificationsPage({ handleAppNavigation }) {
   const [invitations, setInvitations] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadErrors, setLoadErrors] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
+  const [retryingSources, setRetryingSources] = useState({});
   const [actionRequestId, setActionRequestId] = useState("");
   const [actionError, setActionError] = useState({
     requestId: "",
@@ -32,6 +34,56 @@ export default function NotificationsPage({ handleAppNavigation }) {
   const [spaceName, setSpaceName] = useState("");
   const [spaceCreationError, setSpaceCreationError] = useState("");
   const [isCreatingSpace, setIsCreatingSpace] = useState(false);
+
+  async function retryNotificationSource(sourceKey) {
+    if (retryingSources[sourceKey]) return;
+    const sources = {
+      requests: {
+        url: "/api/opportunities/requests/incoming",
+        property: "requests",
+        fallback: "Could not load incoming requests. Try again.",
+        setValue: setRequests,
+      },
+      invitations: {
+        url: "/api/invitations/incoming",
+        property: "invitations",
+        fallback: "Could not load incoming invitations. Try again.",
+        setValue: setInvitations,
+      },
+      alerts: {
+        url: "/api/chat/notifications",
+        property: "notifications",
+        fallback: "Could not load chat notifications. Try again.",
+        setValue: setAlerts,
+      },
+    };
+    const source = sources[sourceKey];
+    if (!source) return;
+    setRetryingSources((current) => ({ ...current, [sourceKey]: true }));
+    try {
+      const response = await fetch(source.url);
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(source.fallback);
+      }
+      if (!response.ok) throw new Error(result.error?.message ?? source.fallback);
+      source.setValue(Array.isArray(result[source.property]) ? result[source.property] : []);
+      setLoadErrors((current) => {
+        const next = { ...current };
+        delete next[sourceKey];
+        return next;
+      });
+    } catch (loadError) {
+      setLoadErrors((current) => ({
+        ...current,
+        [sourceKey]: loadError.message || "Could not reach the server. Try again.",
+      }));
+    } finally {
+      setRetryingSources((current) => ({ ...current, [sourceKey]: false }));
+    }
+  }
 
   async function resolveRequest(requestId, status, destination) {
     if (actionRequestId) return;
@@ -205,47 +257,56 @@ export default function NotificationsPage({ handleAppNavigation }) {
 
   useEffect(() => {
     let isCurrent = true;
-    Promise.all([
-      fetch("/api/opportunities/requests/incoming"),
-      fetch("/api/invitations/incoming"),
-      fetch("/api/chat/notifications"),
-    ])
-      .then(async ([requestResponse, invitationResponse, alertResponse]) => {
-        const [requestResult, invitationResult, alertResult] =
-          await Promise.all([
-            requestResponse.json(),
-            invitationResponse.json(),
-            alertResponse.json(),
-          ]);
-        if (!requestResponse.ok)
-          throw new Error(
-            requestResult.error?.message ?? "Could not load incoming requests.",
-          );
-        if (!invitationResponse.ok)
-          throw new Error(
-            invitationResult.error?.message ??
-              "Could not load incoming invitations.",
-          );
-        if (!alertResponse.ok)
-          throw new Error(
-            alertResult.error?.message ?? "Could not load notifications.",
-          );
-        if (isCurrent) {
-          setRequests(requestResult.requests ?? []);
-          setInvitations(invitationResult.invitations ?? []);
-          setAlerts(alertResult.notifications ?? []);
-          setError("");
-        }
-      })
-      .catch((loadError) => {
-        if (isCurrent)
-          setError(
+    const sources = [
+      {
+        key: "requests",
+        url: "/api/opportunities/requests/incoming",
+        property: "requests",
+        fallback: "Could not load incoming requests. Try again.",
+        setValue: setRequests,
+      },
+      {
+        key: "invitations",
+        url: "/api/invitations/incoming",
+        property: "invitations",
+        fallback: "Could not load incoming invitations. Try again.",
+        setValue: setInvitations,
+      },
+      {
+        key: "alerts",
+        url: "/api/chat/notifications",
+        property: "notifications",
+        fallback: "Could not load chat notifications. Try again.",
+        setValue: setAlerts,
+      },
+    ];
+    Promise.all(
+      sources.map(async (source) => {
+        try {
+          const response = await fetch(source.url);
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error(source.fallback);
+          }
+          if (!response.ok) {
+            throw new Error(result.error?.message ?? source.fallback);
+          }
+          if (isCurrent) source.setValue(Array.isArray(result[source.property]) ? result[source.property] : []);
+          return [source.key, ""];
+        } catch (loadError) {
+          return [
+            source.key,
             loadError.message || "Could not reach the server. Try again.",
-          );
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
-      });
+          ];
+        }
+      }),
+    ).then((results) => {
+      if (!isCurrent) return;
+      setLoadErrors(Object.fromEntries(results.filter(([, message]) => message)));
+      setIsLoading(false);
+    });
     return () => {
       isCurrent = false;
     };
@@ -341,33 +402,36 @@ export default function NotificationsPage({ handleAppNavigation }) {
         <section className="grid gap-3" aria-label="Notifications">
           {isLoading ? (
             <p
-              className="rounded-2xl border border-[#252d31] bg-[#101512] p-7 text-center text-muted"
+              className="rounded-2xl border border-[#252d31] bg-[#101512] p-6 text-center text-muted"
               role="status"
             >
               Loading notifications…
             </p>
-          ) : error ? (
-            <div className="grid justify-items-center gap-3 rounded-2xl border border-[#252d31] bg-[#101512] p-7 text-center">
-              <p className="m-0 text-[#ffaaaa]" role="alert">
-                {error}
-              </p>
-              <button
-                className="min-h-10 cursor-pointer rounded-lg border border-[#303a3e] bg-[#151C18] px-3 text-sm font-semibold text-ink hover:bg-[#222d31]"
-                type="button"
-                onClick={() => {
-                  setIsLoading(true);
-                  setReloadKey((key) => key + 1);
-                }}
-              >
-                Try again
-              </button>
-            </div>
-          ) : incomingItems.length === 0 ? (
-            <p className="rounded-2xl border border-[#252d31] bg-[#101512] p-7 text-center text-muted">
+          ) : incomingItems.length === 0 && Object.keys(loadErrors).length === 0 ? (
+            <p className="rounded-2xl border border-[#252d31] bg-[#101512] p-6 text-center text-muted">
               You’re all caught up.
             </p>
           ) : (
-            incomingItems.map((request) =>
+            <>
+              {Object.entries(loadErrors).map(([source, sourceError]) => (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#51343a] bg-[#171214] p-4"
+                  key={source}
+                >
+                  <p className="m-0 text-sm text-[#ffb6be]" role="alert">
+                    {sourceError}
+                  </p>
+                  <button
+                    className="min-h-11 cursor-pointer rounded-lg border border-[#51343a] bg-transparent px-3 text-sm font-semibold text-ink hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-focus"
+                    type="button"
+                    onClick={() => retryNotificationSource(source)}
+                    disabled={Boolean(retryingSources[source])}
+                  >
+                    {retryingSources[source] ? "Retrying…" : "Retry"}
+                  </button>
+                </div>
+              ))}
+              {incomingItems.map((request) =>
               request.itemType === "ALERT" ? (
                 <article
                   className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${request.readAt ? "border-[#252d31] bg-[#101512]" : "border-[#28634f] bg-[#14211d]"}`}
@@ -523,12 +587,13 @@ export default function NotificationsPage({ handleAppNavigation }) {
                   </button>
                 </article>
               ),
-            )
+              )}
+            </>
           )}
         </section>
         {activeRequest && (
           <div
-            className="fixed inset-0 z-[80] grid place-items-center bg-black/45 p-4 max-[520px]:items-end max-[520px]:p-0"
+            className={modalBackdropClass}
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setActiveRequestId("");
@@ -537,7 +602,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
             }}
           >
             <section
-              className="grid max-h-[calc(100dvh-2rem)] w-full max-w-2xl gap-4 overflow-y-auto rounded-2xl border border-[#354044] bg-[#101512] p-5 shadow-2xl max-[520px]:max-h-[90dvh] max-[520px]:gap-3 max-[520px]:rounded-b-none max-[520px]:p-4"
+              className={`${modalWidePanelClass} ${modalBodyClass} grid gap-4`}
               role="dialog"
               aria-modal="true"
               aria-labelledby="collaboration-request-title"

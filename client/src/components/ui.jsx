@@ -1,12 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
+
+export const modalBackdropClass =
+  "fixed inset-0 z-[80] grid place-items-center overflow-auto bg-[rgb(3_8_10_/_78%)] p-4";
+export const modalSheetBackdropClass = `${modalBackdropClass} max-[600px]:items-stretch max-[600px]:p-0`;
+export const modalPanelClass =
+  "flex max-h-[min(88dvh,_820px)] w-[min(100%,_560px)] flex-col overflow-hidden rounded-[18px] border border-[#303a3e] bg-[#151c18] shadow-[0_24px_80px_rgb(0_0_0_/_45%)]";
+export const modalCompactPanelClass = `${modalPanelClass} w-[min(100%,_420px)]`;
+export const modalWidePanelClass = `${modalPanelClass} w-[min(100%,_760px)]`;
+export const modalBodyClass =
+  "min-h-0 flex-1 overflow-auto overscroll-contain p-4";
+export const modalHeaderClass =
+  "flex flex-none items-center justify-between gap-3 border-b border-[#252d31] px-4 py-3";
+export const modalFooterClass =
+  "flex flex-none justify-end gap-2 border-t border-[#252d31] bg-[#151c18] px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]";
 
 const buttonVariants = {
   primary:
     "min-h-12 w-full cursor-pointer rounded-xl border-0 bg-button px-4 font-bold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:bg-button-hover hover:enabled:-translate-y-px focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70",
   secondary:
-    "inline-flex min-h-[42px] cursor-pointer items-center rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink no-underline hover:border-[#59696c] hover:bg-[#222d31]",
+    "inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink no-underline hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60",
   danger:
-    "min-h-[42px] cursor-pointer rounded-[10px] border border-[#923e48] bg-[#8f303c] px-4 font-[inherit] font-semibold text-[#fff5f5] hover:enabled:border-[#b84b58] hover:enabled:bg-[#a83b48] disabled:cursor-wait disabled:opacity-70",
+    "min-h-11 cursor-pointer rounded-[10px] border border-[#923e48] bg-[#8f303c] px-4 font-[inherit] font-semibold text-[#fff5f5] hover:enabled:border-[#b84b58] hover:enabled:bg-[#a83b48] focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60",
 };
 
 export function Button({ variant = "secondary", className = "", ...props }) {
@@ -30,7 +45,7 @@ export function FormField({ className = "", ...props }) {
 export function ModalHeader({ className = "", children }) {
   return (
     <header
-      className={`flex flex-none items-center justify-between gap-4 border-b border-[#252d31] px-4 py-[15px] ${className}`.trim()}
+      className={`${modalHeaderClass} ${className}`.trim()}
     >
       {children}
     </header>
@@ -40,7 +55,7 @@ export function ModalHeader({ className = "", children }) {
 export function ModalFooter({ className = "", children }) {
   return (
     <footer
-      className={`flex flex-none justify-end gap-2 border-t border-[#252d31] bg-surface px-4 py-3 pb-[calc(14px+env(safe-area-inset-bottom))] ${className}`.trim()}
+      className={`${modalFooterClass} ${className}`.trim()}
     >
       {children}
     </footer>
@@ -55,7 +70,7 @@ export function ModalCloseButton({
 }) {
   return (
     <button
-      className={`grid size-[38px] flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-[25px] leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60 ${className}`.trim()}
+      className={`grid size-11 flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-[25px] leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60 ${className}`.trim()}
       type="button"
       aria-label={label}
       {...props}
@@ -64,8 +79,10 @@ export function ModalCloseButton({
     </button>
   );
 }
+
 export function ConfirmDialog({ confirmation, onClose }) {
   const [confirmingConfirmation, setConfirmingConfirmation] = useState(null);
+  const [confirmationError, setConfirmationError] = useState("");
   const [confirmationInput, setConfirmationInput] = useState({
     confirmation: null,
     text: "",
@@ -74,16 +91,16 @@ export function ConfirmDialog({ confirmation, onClose }) {
     confirmationInput.confirmation === confirmation ? confirmationInput.text : "";
   const isConfirming = confirmation != null && confirmingConfirmation === confirmation;
   const cancelRef = useRef(null);
+  const dialogRef = useRef(null);
+  const isConfirmingRef = useRef(false);
 
-  useEffect(() => {
-    if (!confirmation) return undefined;
-    cancelRef.current?.focus();
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !isConfirming) onClose();
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [confirmation, isConfirming, onClose]);
+  useDialogA11y(dialogRef, {
+    open: Boolean(confirmation),
+    onClose: () => {
+      if (!isConfirmingRef.current) onClose();
+    },
+    initialFocusRef: cancelRef,
+  });
 
   if (!confirmation) return null;
 
@@ -96,22 +113,31 @@ export function ConfirmDialog({ confirmation, onClose }) {
       return;
     }
     setConfirmingConfirmation(confirmation);
+    isConfirmingRef.current = true;
+    setConfirmationError("");
     try {
       await confirmation.onConfirm();
-    } finally {
       onClose();
+    } catch (error) {
+      setConfirmationError(
+        error?.message || "Could not complete this action. Try again.",
+      );
+    } finally {
+      isConfirmingRef.current = false;
+      setConfirmingConfirmation(null);
     }
   }
 
   return (
     <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-black/70 p-4"
+      className={modalBackdropClass}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isConfirming) onClose();
       }}
     >
       <section
-        className="w-full max-w-lg rounded-2xl border border-[#354044] bg-[#101512] p-5 shadow-[0_24px_72px_rgb(0_0_0_/_55%)] sm:p-6"
+        ref={dialogRef}
+        className={`${modalCompactPanelClass} p-4`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirmation-title"
@@ -134,6 +160,11 @@ export function ConfirmDialog({ confirmation, onClose }) {
               }
             />
           </label>
+        )}
+        {confirmationError && (
+          <p className="mb-0 mt-4 text-sm text-[#ffaaaa]" role="alert">
+            {confirmationError}
+          </p>
         )}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button ref={cancelRef} className="min-h-[42px] cursor-pointer rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink hover:border-[#59696c] hover:bg-[#222d31] disabled:cursor-wait disabled:opacity-70" type="button" disabled={isConfirming} onClick={onClose}>

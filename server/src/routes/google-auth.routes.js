@@ -5,6 +5,8 @@ import { prisma } from '../lib/prisma.js'
 import {
   appendCookies,
   createSession,
+  findSession,
+  readSessionId,
   setSessionCookie,
 } from '../lib/session.js'
 import { authenticate } from '../middleware/authenticate.js'
@@ -131,7 +133,9 @@ router.get('/', async (_req, res) => {
 })
 
 router.get('/callback', async (req, res) => {
-  if (req.query.error) return failOAuth(res, 'cancelled')
+  if (req.query.error) {
+    return failOAuth(res, 'cancelled')
+  }
 
   const state = typeof req.query.state === 'string' ? req.query.state : ''
   const code = typeof req.query.code === 'string' ? req.query.code : ''
@@ -156,7 +160,9 @@ router.get('/callback', async (req, res) => {
       codeVerifier,
       redirect_uri: redirectUri,
     })
-    if (!tokens.id_token) return failOAuth(res)
+    if (!tokens.id_token) {
+      return failOAuth(res)
+    }
 
     stage = 'verify_identity_token'
     const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: clientId })

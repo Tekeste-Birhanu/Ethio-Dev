@@ -17,6 +17,7 @@ Public entry
       ├── Email/password registration (Full name, Username, Email, Password) → Sign in → Optional profile details (can skip) → Discover
       ├── Google sign-in (first time) → Create account with verified Google identity → Choose username → Optional profile details (can skip) → Discover
       └── Returning member sign-in → Discover
+          └── Forgot password → Reset email → Open one-time link → Choose a new password → Sign in
 
 Signed-in navigation
   ├── Discover (`/discover`; Opportunities | Developers)
@@ -24,13 +25,12 @@ Signed-in navigation
   │       └── Opportunity post expands inline; comments open in a dialog
   ├── Messages (`/messages`) → Private conversation list → Conversation history
   +-- Collabspaces (`/collabspaces`) -> Collabspace (`/collabspaces/:id`) -> Chat / Tasks tabs -> Details drawer (space actions / Members view)
-  ├── My profile (`/profile`)
+  ├── My profile (`/profile`, also opened by selecting the signed-in identity at the bottom of the sidebar)
       ├── Profile card
       ├── Requests → Outgoing requests and invitations
       ├── My Opportunities → Opportunity post / owner controls
       ├── Saved → Private saved opportunities
-      ├── Edit profile
-      └── Settings → Change password (password accounts only)
+      └── Settings → Account / Password / Sign out
   └── Notifications (`/notifications`) → Incoming request or invitation → Review context → Accept / Decline
 
 Collabspaces → Create Collabspace → New standalone space
@@ -131,11 +131,12 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 ### J-06 — Manage profile and password settings
 
 - **Actor / role:** Signed-in member
-- **Entry point:** Own Profile → Edit profile or Settings
+- **Entry point:** Select the signed-in identity at the bottom of the sidebar to open its Settings / Sign out menu. Choose Settings to open Account; the primary Profile destination opens the member's own profile. Sign out is also available as a separated final action in desktop Settings navigation and in the compact mobile Settings menu.
 - **Steps:**
-  1. Edit profile details from the own profile page: name, username, city, experience, skills, and description.
-  2. In Settings, members whose account has a password credential can change their password. Accounts without one do not show a password-change action.
-- **Success outcome:** Profile changes are saved, and members with a password credential can update it in Settings.
+  1. Select Settings from the member's own profile to open Settings → Account, where they can edit name, username, city, experience, skills, and description.
+  2. Settings → Password lets members with a password credential change it. Signed-in Google-only members can set a password in their current session; Google sign-in remains available.
+  3. Sign out is available in the sidebar account menu and as a separated final action in Settings navigation.
+- **Success outcome:** Profile changes are saved, members can add or change a password according to their linked sign-in methods, and they can sign out from either account entry point.
 - **Scope note:** Email changes are not available in the MVP.
 - **Related requirements:** F-01
 
@@ -155,7 +156,7 @@ Discover uses `/discover` (`/` redirects there); Messages uses `/messages` (`/ch
 | Own profile — Requests         | Track outgoing requests and invitations in one chronological list; withdraw pending items and review resolved history                                            | Profile owner only                                                         | J-01, J-02, J-03, J-04 |
 | Own profile — My Opportunities | View and manage the owner's opportunity posts across all statuses                                                                                                | Everyone can view; owner can manage                                        | J-02, J-05             |
 | Own profile — Saved            | Revisit and unsave saved opportunities, ordered by most recent save                                                                                              | Profile owner only                                                         | J-01, J-05             |
-| Profile settings               | Change password for password-based accounts                                                                                                                      | Signed-in member; password change only for password-based accounts         | J-06                   |
+| Profile settings               | Change an existing password or set a password for a signed-in Google-only account                                                                              | Signed-in member; current session required to add a password               | J-06                   |
 | Request / invitation review    | Review the sender's profile and request context, then take the actions available for that request type                                                           | Signed-in recipient                                                        | J-01, J-02, J-03, J-04 |
 | Messages (`/messages`)         | Review incoming profile chat requests, view private conversations and message history, and see per-chat unread counts                                               | Signed-in member; requests are recipient-only and conversations participant-only | J-03              |
 | Collabspaces                   | Create, view, and open standalone Collabspaces                                                                                                                    | Signed-in member                                                           | J-01, J-02, J-04       |
@@ -186,7 +187,7 @@ Discover uses `/discover` (`/` redirects there); Messages uses `/messages` (`/ch
 - The Messages destination contains private conversations only. Each active private conversation has a `/messages?conversation=:id` link; opening it loads the chat only for one of its two participants. Clicking Messages navigation returns to `/messages`. The legacy `/chat?conversation=:id` path redirects to the matching Messages URL. Collabspace group chat is accessed from inside its Collabspace. Joining a Collabspace does not remove an existing private conversation.
 - A member's unread count belongs to its individual chat list item. Muting a chat suppresses its message alerts while unread counts continue to change.
 - A member can view public profiles and opportunities without signing in. Protected actions require authentication; collaboration requests also require a completed profile.
-- The member edits profile details from their own Profile destination. Settings contains password change for password-based accounts; email changes are unavailable in the MVP.
+- The member opens Settings from the sidebar account menu. Settings → Account contains profile editing; Settings → Password contains password change or setup. Sign out is available in the account menu and as a separated final Settings navigation action on desktop and mobile. On mobile, the Settings-labeled hamburger opens a side drawer; choosing a section closes it. Email changes are unavailable in the MVP.
 - Opportunity statuses govern available actions: Open accepts new requests/invitations; Paused stops new ones but allows pending requests to be reviewed; Completed closes pending requests/invitations, remains visible in Discover, and cannot be reopened. Completing requires confirmation. My Opportunities shows the owner's posts across all statuses.
 - Leaving or being removed from a Collabspace ends access immediately. The Owner remains in their own Collabspace. Deleting a Collabspace permanently removes it and its group chat and task history for everyone.
 - Deleting an opportunity cancels its pending requests and opportunity-related invitations. It does not change any standalone Collabspace. Existing private chats remain available unless a participant deletes the chat.

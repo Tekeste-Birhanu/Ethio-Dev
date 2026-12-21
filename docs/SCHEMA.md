@@ -20,6 +20,20 @@
 - **Sensitive data:** Email and password hash are private. Store only a secure password hash; never store plaintext passwords or OAuth tokens.
 - **Related requirements:** F-01, F-02.
 
+#### PasswordResetToken
+
+- **Purpose:** Short-lived authorization to replace a password after a user proves access to their account email.
+- **Fields:** `id`; `userId`; SHA-256 `tokenHash`; `createdAt`; `expiresAt`.
+- **Constraints:** One outstanding reset token per user. The raw random token is sent only in the email link and is never stored. Tokens expire after 30 minutes and are deleted after successful use; issuing a new link replaces the prior token. A password reset revokes all sessions in the same transaction.
+- **Related requirements:** F-01.
+
+#### PasswordResetThrottle
+
+- **Purpose:** Shared counters for password reset request limits across API instances.
+- **Fields:** `id` (SHA-256 hash of the limit scope); `count`; `startedAt`.
+- **Constraints:** Counters contain no raw email address or IP. Requests are limited to three per email/IP pair and three per IP in a 15-minute fixed window. Expired rows are removed during reset requests.
+- **Related requirements:** F-01.
+
 #### Opportunity
 
 - **Purpose:** Public, title-free collaboration post and record of the resulting project.

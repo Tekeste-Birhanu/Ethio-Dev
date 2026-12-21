@@ -2,310 +2,378 @@
 
 ## How to use this plan
 
-- Work on one task at a time, in order, unless a dependency requires otherwise.
-- Each task should produce a useful, understandable increment. Explain what it builds and why before starting it.
-- Complete each milestone as one coherent feature.
-- Mark a task complete only after its acceptance criteria and applicable verification are satisfied.
-- After finishing a task, state the next task.
+- Group related tasks under milestone headings. Use milestones for meaningful project phases or outcomes; omit them when they do not help organize the work.
+- Give each task a stable ID and concise title.
+- Put actionable steps and completion checks in each task's checklist. Mark an item `[x]` only after it is complete and verified where applicable; a task is complete when all its checklist items are checked.
+- Implement tasks in dependency order, not simply top to bottom when dependencies differ. Note dependencies only when they help explain ordering.
+- Before coding, review relevant requirements and design documents under `docs/`, along with applicable repository instructions.
+- If implementation changes a requirement, data model, architecture decision, or other documented behavior, update the relevant source document.
 
-## Status
-
-- **Done** — acceptance criteria met and verified.
-- **In progress** — currently being implemented.
-- **Not started** — work has not begun.
-
-## Milestone overview
-
-| Milestone                                  | Outcome                                                  | Depends on     | Status      |
-| ------------------------------------------ | -------------------------------------------------------- | -------------- | ----------- |
-| M1. Project setup and requirements         | A documented, runnable foundation                        | —              | Done        |
-| M2. Accounts and developer profiles        | Users can register, sign in, and maintain profiles       | M1             | Done        |
-| M3. Opportunity posts                      | Users can publish and manage collaboration opportunities | M2             | Done        |
-| M4. Discover and search                    | Users can browse opportunities and developers            | M3             | Done        |
-| M5. Private chat                           | Accepted chat requests create one-to-one conversations   | M2             | Done        |
-| M6. Collabspaces and group chat            | Members create independent spaces for group conversation | M3, M5         | Done        |
-| M7. Collaboration requests and invitations | Owners can review requests and invite developers         | M3, M4, M5, M6 | Done        |
-| M8. Shared taskboard                       | Members coordinate work with tasks and assignees         | M6             | Done        |
-| M9. Release readiness                      | Core flows are polished and ready for release            | M1-M8          | In progress |
-| M10. Production and deployment             | The app is deployed and operational                      | M9             | Not started |
-
-## M1 — Project setup and requirements
+## M1 — Foundation and product definition
 
 **Outcome:** Establish the project foundation and turn approved product and technical decisions into a clear implementation starting point.
 
-### T-01 — Review and align product requirements
+### 1.1 — Review and align product requirements
 
-- [x] Check the approved PRD against the agreed product scope and resolve known terminology or flow conflicts.
+- [x] Check the approved PRD against the agreed product scope.
+- [x] Resolve known terminology or flow conflicts.
 
-### T-02 — Define the application flow
+### 1.2 — Define the application flow
 
 - [x] Document the main routes, navigation, and user journeys.
 
-### T-03 — Choose the technical architecture
+### 1.3 — Choose the technical architecture
 
-- [x] Record the client/server split, API approach, authentication approach, database, and deployment direction.
+- [x] Record the client/server split and API approach.
+- [x] Record the authentication approach and database.
+- [x] Record the deployment direction.
 
-### T-04 — Define the initial data schema
+### 1.4 — Define the initial data schema
 
 - [x] Document the main entities, relationships, constraints, and normalization approach.
 
-### T-05 — Plan milestones and implementation tasks
+### 1.5 — Plan milestones and implementation tasks
 
 - [x] Organize the build into milestones with small, ordered tasks.
 
-### T-06 — Establish repository conventions
+### 1.6 — Establish repository conventions
 
-- [x] Use the documented `client/`, `server/`, and `docs/` layout; follow JavaScript and React naming conventions; use Prettier for formatting and ESLint for code checks. Work on `main` for M1, M9, and M10.
+- [x] Use the documented `client/`, `server/`, and `docs/` layout.
+- [x] Follow JavaScript and React naming conventions.
+- [x] Use Prettier for formatting and ESLint for code checks.
+- [x] Follow the repository's branch conventions.
 
-### T-07 — Create the client and server project skeletons
+### 1.7 — Create the client and server project skeletons
 
 - [x] Set up the React/Tailwind client and JavaScript/Express server in the agreed repository structure.
 
-### T-08 — Add local development configuration
+### 1.8 — Add local development configuration
 
 - [x] Add environment examples and the minimum instructions needed to install and run the app locally.
 
-## M2 — Accounts and developer profiles
+## M2 — Accounts and opportunities
 
-**Outcome:** Users can create accounts, authenticate, and present a complete developer profile.
+**Outcome:** Users can manage developer profiles and publish collaboration opportunities.
 
-### T-09 — Set up the PostgreSQL and Prisma connection
+### 2.1 — Set up the PostgreSQL and Prisma connection
 
-- [x] Configure the server's database connection and migration workflow.
+- [x] Configure the server's database connection.
+- [x] Configure the migration workflow.
 
-### T-10 — Implement email and password registration
+### 2.2 — Implement email and password registration
 
-- [x] Validate credentials, hash passwords securely, and enforce unique email and username values.
+- [x] Validate registration credentials.
+- [x] Hash passwords securely.
+- [x] Enforce unique email and username values.
 
-### T-11 — Implement sign-in and session handling
+### 2.3 — Implement sign-in and session handling
 
 - [x] Add secure cookie-based authentication and sign-out.
 
-### T-12 — Add Google OAuth sign-in
+### 2.4 — Add Google OAuth sign-in
 
-- [x] Support Google authentication and route first-time users to required profile setup.
+- [x] Support Google authentication.
+- [x] Route first-time users to required profile setup.
 
-### T-13 — Complete a new user's profile
+### 2.5 — Complete a new user's profile
 
-- [x] Keep registration focused on required account fields, then invite signed-in new members to add optional profile details or skip for now.
+- [x] Keep registration focused on required account fields.
+- [x] Invite signed-in new members to add optional profile details or skip for now.
 
-### T-14 — Build profile viewing and editing
+### 2.6 — Build profile viewing and editing
 
-- [x] Show public profile information while keeping email private; let users edit their profile and change their password where supported.
+- [x] Show public profile information while keeping email private.
+- [x] Let users edit their profile.
+- [x] Let users change their password where supported.
 
-## M3 — Opportunity posts
+### 2.6a — Add the dedicated Settings page
 
-**Outcome:** A signed-in developer can publish and manage a public post seeking collaborators.
+- [x] Provide Account and Password sections at `/settings`, with section state reflected in the URL.
+- [x] Make the sidebar identity open a Settings / Sign out menu, keep Profile as a separate destination, and provide mobile Sign out access.
+- [ ] Verify direct routing, section changes, profile/password forms, responsive layout, and sign-out availability.
 
-### T-15 — Create the opportunity data model and API
+### 2.7 — Add email password recovery
 
-- [x] Support the approved post fields, categories, skills, experience, optional collaboration city, and lifecycle status.
+- [x] Add expiring single-use reset links delivered through Brevo, with account-enumeration protection and session revocation after reset.
+- [x] Add the request and reset screens, API contracts, schema migration, configuration guidance, and coverage for token and throttling behavior.
 
-### T-16 — Build the create-opportunity composer
+### 2.8 — Let Google members add a password
 
-- [x] Require only a description; keep skill tags and other metadata visible and optional.
+- [x] Allow a signed-in Google-only member to set a password from the current authenticated session without another Google sign-in.
+- [x] Add route-level coverage for password setup and mismatched confirmation.
+- [ ] Verify the complete password setup flow in the browser.
 
-### T-17 — Build opportunity cards
+### 2.9 — Create the opportunity data model and API
+
+- [x] Support the approved post fields, categories, and skills.
+- [x] Support experience and optional collaboration city.
+- [x] Support opportunity lifecycle status.
+
+### 2.10 — Build the create-opportunity composer
+
+- [x] Require only a description to publish an opportunity.
+- [x] Keep skill tags and other metadata visible and optional.
+
+### 2.11 — Build opportunity cards
 
 - [x] Display the post text and key matching information in the social feed style.
 
-### T-18 — Add long-post expansion
+### 2.12 — Add long-post expansion
 
 - [x] Let users expand and collapse long post text inline.
 
-### T-19 — Add opportunity editing and deletion
+### 2.13 — Add opportunity editing and deletion
 
-- [x] Allow only the owner to edit or delete their opportunity, with a confirmation before deletion.
+- [x] Allow only the owner to edit or delete their opportunity.
+- [x] Confirm before deleting an opportunity.
 
-### T-20 — Add opportunity comments
+### 2.14 — Add opportunity comments
 
-- [x] Let signed-in members add flat comments; let authors edit or delete their comments, let opportunity owners delete comments, and let owners turn comments on or off.
+- [x] Let signed-in members add flat comments.
+- [x] Let comment authors edit or delete their comments.
+- [x] Let opportunity owners delete comments and turn comments on or off.
 
-### T-21 — Add save and share actions
+### 2.15 — Add save and share actions
 
-- [x] Let signed-in users save and revisit private saved opportunities, and let anyone share a stable link that opens the original post.
+- [x] Let signed-in users save and revisit their private saved opportunities.
+- [x] Let anyone share a stable link that opens the original post.
 
-## M4 — Discover and search
+## M3 — Discovery and collaboration
 
-**Outcome:** Users can discover opportunities and developers through one Discover area.
+**Outcome:** Users can discover people and opportunities, communicate privately, and coordinate collaboration requests and invitations.
 
-### T-22 — Build the opportunity feed
+### 3.1 — Build the opportunity feed
 
-- [x] Show public opportunities with pagination or incremental loading and sensible empty/loading/error states.
+- [x] Show public opportunities with pagination or incremental loading.
+- [x] Provide sensible empty, loading, and error states.
 
-### T-23 — Build developer discovery and profiles
+### 3.2 — Build developer discovery and profiles
 
-- [x] Show developer cards with useful profile details, link to each public profile, and show that developer’s opportunity posts there.
+- [x] Show developer cards with useful profile details.
+- [x] Link each card to the developer's public profile.
+- [x] Show that developer's opportunity posts on their profile.
 
-### T-24 — Add search across opportunities and developers
+### 3.3 — Add search across opportunities and developers
 
-- [x] Search post text, owner and developer names/usernames, skills, and city from the active Discover tab.
+- [x] Search post text and owner/developer names or usernames from the active Discover tab.
+- [x] Search skills and city from the active Discover tab.
 
-### T-25 — Add relevant filters
+### 3.4 — Add relevant filters
 
-- [x] Filter the active Discover tab using supported fields such as skill, city, and experience.
+- [x] Filter the active Discover tab by skill.
+- [x] Filter the active Discover tab by city and experience.
 
-## M3/M4 follow-up — Opportunity lifecycle
+### 3.5 — Add minimal opportunity lifecycle controls
 
-### T-25a — Add minimal opportunity lifecycle controls
+- [x] Let owners pause an opportunity.
+- [x] Let owners resume a paused opportunity.
+- [x] Let owners complete an opportunity after confirmation.
+- [x] Show completed posts in Discover.
 
-- [x] Let owners pause, resume a paused opportunity, or complete it after confirmation; show completed posts in Discover.
-
-## M5 — Private chat
-
-**Outcome:** Users can request a private conversation and communicate after the recipient accepts.
-
-### T-26 — Create private chat and message records
+### 3.6 — Create private chat and message records
 
 - [x] Model a two-person conversation and its message history.
 
-### T-27 — Add request-chat action and incoming request handling
+### 3.7 — Add request-chat action and incoming request handling
 
-- [x] Let a user request a chat; the recipient can accept or decline. Declining sends no notification to the requester.
+- [x] Let a user request a private chat.
+- [x] Let the recipient accept or decline the request.
+- [x] Send no notification to the requester when a chat request is declined.
 
-### T-28 — Open chat after acceptance
+### 3.8 — Open chat after acceptance
 
-- [x] Acceptance creates or opens the private conversation and notifies the requester.
+- [x] On acceptance, create or open the private conversation.
+- [x] Notify the requester when the conversation is available.
 
-### T-29 — Build the private chat list and conversation view
+### 3.9 — Build the private chat list and conversation view
 
-- [x] Make Chat clearly accessible, show unread message counts per conversation, support direct links to participant-only conversations, return to the list from Chat navigation, and provide the documented per-chat mute control. Mute state belongs to one participant; muted conversations still receive messages and accrue unread counts.
+- [x] Make Chat clearly accessible from the app navigation.
+- [x] Show unread message counts for each conversation.
+- [x] Support direct links to conversations, accessible only to their participants.
+- [x] Let users return to the conversation list from Chat navigation.
+- [x] Provide the documented per-chat mute control.
+- [x] Keep mute state per participant; muted conversations still receive messages and accrue unread counts.
 
-### T-30 — Support sending and receiving messages
+### 3.10 — Support sending and receiving messages
 
-- [x] Provide the agreed real-time behavior and persisted history. Let each sender edit or delete their own messages; broadcast changes to both participants and refresh the preview and unread count after deletion.
+- [x] Provide the agreed real-time behavior and persisted message history.
+- [x] Let each sender edit or delete their own messages.
+- [x] Broadcast message changes to both participants.
+- [x] Refresh the conversation preview and unread count after deletion.
 
-### T-31 — Add private-chat deletion
+### 3.11 — Add private-chat deletion
 
-- [x] Let either participant delete the private chat with a clear warning; deletion applies to both participants as agreed for MVP.
+- [x] Let either participant delete the private chat after a clear warning.
+- [x] Apply deletion to both participants as agreed for MVP.
 
-## M6 — Collabspaces and group chat
+### 3.12 — Create collaboration request records and API
 
-**Outcome:** Members can create independent Collabspaces for teams to communicate and coordinate.
+- [x] Associate each request with its opportunity and requester.
+- [x] Allow an optional request message.
 
-### T-32 — Create the Collabspace data model
+### 3.13 — Add the Send collaboration request action
 
-- [x] Make Collabspaces independent from opportunities and define creator-owner, admin, and member relationships.
+- [x] Require a completed profile to send a collaboration request.
+- [x] Allow requests only for Open opportunities in both UI and API.
+- [x] Prevent duplicate pending requests.
 
-### T-33 — Create a standalone Collabspace
-
-- [x] Add a Create Collabspace action to the Collabspaces page and create a named space with its creator as Owner.
-
-### T-34 — Build the Collabspace overview
-
-- [x] Show space identity, group chat, taskboard, and space actions without requiring an opportunity link. The space view has Chat and Tasks tabs; Chat opens by default. A right-side details drawer contains space actions and a Members view.
-
-### T-35 — Build Collabspace group chat
-
-- [x] Provide shared member chat with unread counts and message history.
-
-### T-36 — Add member and admin management
-
-- [x] Let Owners manage any non-owner role; let Admins change regular members between Member and Admin or remove them, but not manage Owners or other Admins. Members can leave, and Owners can delete spaces after a clear warning; enforce these permissions in the API. New members join only after accepting a collaboration request or invitation (T-42/T-43). Preserve team history when individual members leave or are removed.
-
-### T-36a - Add Collabspace details and renaming
-
-- [x] Add a details drawer for space-level actions. Let active Owners and Admins rename a Collabspace with a validated name; keep permanent deletion Owner-only with a clear warning. Enforce these permissions in the API and update the name for all members.
-
-## M7 — Collaboration requests and invitations
-
-**Outcome:** Opportunity owners can review collaboration requests and accept developers into private chat or a chosen Collabspace.
-
-### T-37 — Create collaboration request records and API
-
-- [x] Associate each request with its opportunity and requester; allow an optional message.
-
-### T-38 — Add the Send collaboration request action
-
-- [x] Require a completed profile, allow requests only for Open opportunities in both UI and API, and prevent duplicate pending requests.
-
-### T-39 — Build outgoing request tracking
+### 3.14 — Build outgoing request tracking
 
 - [x] Show a user's sent requests and their current status in the profile's Requests area.
 
-### T-40 — Build incoming request review
+### 3.15 — Build incoming request review
 
-- [x] Show pending requests with the requester's profile available to the owner, including requests on Paused opportunities.
+- [x] Show pending requests to the opportunity owner with the requester's profile available.
+- [x] Include requests on Paused opportunities.
 
-### T-41 — Add accept and decline actions
+### 3.16 — Add accept and decline actions
 
-- [x] Let the opportunity owner decide; acceptance notifies the requester and decline does not. Completing an opportunity closes its pending requests.
+- [x] Let the opportunity owner accept or decline a request.
+- [x] Notify the requester on acceptance, but not on decline.
+- [x] Close pending requests when an opportunity is completed.
 
-### T-42 — Add accepted-request routing
+### 3.17 — Add accepted-request routing
 
-- [x] The owner can accept into private chat or choose a Collabspace they own/administer. If no eligible space exists, the owner creates one first; the request remains pending until they select it and accept.
+- [x] Let the owner accept a request into private chat or a Collabspace they own or administer.
+- [x] If no eligible space exists, let the owner create one first.
+- [x] Keep the request pending until the owner selects a space and accepts.
 
-### T-43 — Add developer invitations
+### 3.18 — Add developer invitations
 
-- [x] Opportunity owners can invite developers to private chat; Collabspace owners/admins can invite developers to their space from a developer profile, active private conversation, or the Collabspace details drawer by searching for a developer. Invitees must accept before access is granted. Completing an opportunity closes its opportunity-related pending requests and invitations.
+- [x] Let opportunity owners invite developers to private chat.
+- [x] Let Collabspace owners and admins invite developers from a profile, active private conversation, or the space details drawer.
+- [x] Let inviters search for a developer.
+- [x] Grant access only after the invitee accepts.
+- [x] Close opportunity-related pending requests and invitations when an opportunity is completed.
 
-## M8 — Shared taskboard
+## M4 — Team coordination
 
-**Outcome:** Collabspace members can organize work in a three-column taskboard.
+**Outcome:** Members can create Collabspaces and coordinate shared work with group chat and a taskboard.
 
-### T-44 — Create task records and milestone grouping
+### 4.1 — Create the Collabspace data model
 
-- [x] Organize tasks under milestones and support one assignee per task. Store status, ordering, due date, and timestamps; unassign unfinished tasks atomically when a member leaves or is removed.
+- [x] Make Collabspaces independent from opportunities.
+- [x] Define creator-owner, admin, and member relationships.
 
-### T-45 — Build the three-column board
+### 4.2 — Create a standalone Collabspace
 
-- [x] Show To do, In progress, and Done, with task cards grouped under their milestone. The board loads member-only milestone and task data, shows assignees and optional due dates, and adapts to mobile status tabs.
+- [x] Add a Create Collabspace action to the Collabspaces page and create a named space with its creator as Owner.
 
-### T-46 — Add task details and editing
+### 4.3 — Build the Collabspace overview
 
-- [x] Expand a task to view and update its details, assignee, and status. Owners/admins can edit task fields and assign active members; assignees can change only their own task status. Persisted changes are broadcast to active members.
+- [x] Show space identity, group chat, taskboard, and space actions without requiring an opportunity link.
+- [x] Provide Chat and Tasks tabs, with Chat open by default.
+- [x] Provide a right-side details drawer with space actions and a Members view.
 
-### T-47 — Add task creation and milestone controls
+### 4.4 — Build Collabspace group chat
 
-- [x] Owners/admins can add tasks from a status column, create and rename milestones, and delete milestones after a clear confirmation; the warning states the number of tasks that will also be permanently deleted. Assignees are limited to active space members; created and changed items update for connected members.
+- [x] Provide shared member chat with unread counts and message history.
 
-### T-48 — Add drag-and-drop task movement
+### 4.5 — Add member and admin management
 
-- [x] Owners/admins and task assignees can drag an authorized task between desktop status columns; the keyboard-accessible status selector remains available on all screen sizes. The client moves a task only after the server persists the change, then broadcasts it to active members.
+- [x] Let Owners manage any non-owner role.
+- [x] Let Admins change regular members between Member and Admin or remove them, but not manage Owners or other Admins.
+- [x] Let members leave and Owners delete spaces after a clear warning.
+- [x] Enforce membership and role permissions in the API.
+- [x] Allow new members to join only after accepting a collaboration request or invitation (3.17/3.18).
+- [x] Preserve team history when individual members leave or are removed.
 
-## M9 — Release readiness
+### 4.6 - Add Collabspace details and renaming
+
+- [x] Add a details drawer for space-level actions.
+- [x] Let active Owners and Admins rename a Collabspace using a validated name.
+- [x] Keep permanent deletion Owner-only and show a clear warning.
+- [x] Enforce these permissions in the API and update the name for all members.
+
+### 4.7 — Create task records and milestone grouping
+
+- [x] Organize tasks under milestones and support one assignee per task.
+- [x] Store task status, ordering, due date, and timestamps.
+- [x] Unassign unfinished tasks atomically when a member leaves or is removed.
+
+### 4.8 — Build the three-column board
+
+- [x] Show To do, In progress, and Done columns with task cards grouped under milestones.
+- [x] Load milestone and task data for active space members only.
+- [x] Show assignees and optional due dates.
+- [x] Adapt the board to mobile status tabs.
+
+### 4.9 — Add task details and editing
+
+- [x] Let members expand a task to view its details.
+- [x] Let Owners and Admins edit task fields and assign active members.
+- [x] Let assignees change only their own task status.
+- [x] Broadcast persisted task changes to active members.
+
+### 4.10 — Add task creation and milestone controls
+
+- [x] Let Owners and Admins add tasks from a status column.
+- [x] Let Owners and Admins create, rename, and delete milestones after a clear confirmation.
+- [x] State how many tasks will also be permanently deleted in the milestone deletion warning.
+- [x] Limit assignees to active space members.
+- [x] Update created and changed items for connected members.
+
+### 4.11 — Add drag-and-drop task movement
+
+- [x] Let Owners, Admins, and task assignees drag authorized tasks between desktop status columns.
+- [x] Keep the keyboard-accessible status selector available on all screen sizes.
+- [x] Move a task in the client only after the server persists the change.
+- [x] Broadcast persisted task movement to active members.
+
+## M5 — Release readiness and deployment
 
 **Outcome:** The MVP's core flows are consistent, accessible, and ready to deploy.
 
-### T-49 — Review authorization and privacy
+### 5.1 — Review authorization and privacy
 
-- [ ] Verify server-side access checks for profiles, opportunities, requests, chats, Collabspaces, and tasks; confirm private data is not exposed.
+- [ ] Verify server-side access checks for profiles and opportunities.
+- [ ] Verify server-side access checks for requests and chats.
+- [ ] Verify server-side access checks for Collabspaces and tasks.
+- [ ] Confirm private data is not exposed.
 
-### T-50 — Complete loading, empty, success, and error states
+### 5.2 — Complete loading, empty, success, and error states
 
-- [ ] Review the main user journeys and make failures understandable.
+- [ ] Review loading, empty, success, and error states in the main user journeys.
+- [ ] Make failures understandable to users.
 
-### T-51 — Review responsive and accessible behavior
+### 5.3 — Review responsive and accessible behavior
 
-- [ ] Check navigation, forms, dialogs, chat, and taskboard interactions across screen sizes and keyboard use.
+- [ ] Check navigation, forms, and dialogs across screen sizes and keyboard use.
+- [ ] Check chat and taskboard interactions across screen sizes and keyboard use.
 
-### T-52 — Run configured verification
+### 5.4 — Run configured verification
 
-- [x] Run the available automated tests, linting, and production builds; fix release-blocking issues.
+- [x] Run server tests, client linting, and the production build.
+- [ ] Complete the configured Playwright browser suite.
+- [x] Fix release-blocking issues found by the completed checks.
 
-### T-53 — Final product and UI review
+### 5.5 — Final product and UI review
 
-- [ ] Check the MVP against the approved requirements and remove unfinished or out-of-scope interface elements.
+- [ ] Check the MVP against the approved requirements.
+- [ ] Remove unfinished or out-of-scope interface elements.
 
-## M10 — Production and deployment
+### 5.6 — Prepare production configuration
 
-**Outcome:** EthioDev is deployed with production configuration and a repeatable release process.
+- [ ] Set production secrets and allowed origins.
+- [ ] Set OAuth callbacks and cookie settings.
+- [ ] Set service URLs.
 
-### T-54 — Prepare production configuration
+### 5.7 — Deploy the client and API
 
-- [ ] Set production secrets, allowed origins, OAuth callbacks, cookie settings, and service URLs.
+- [ ] Deploy the client to Cloudflare Pages.
+- [ ] Deploy the Express API to Render.
 
-### T-55 — Deploy the client and API
+### 5.8 — Provision and migrate the production database
 
-- [ ] Deploy the client to Cloudflare Pages and the Express API to Render.
+- [ ] Configure Neon PostgreSQL.
+- [ ] Run Prisma migrations.
+- [ ] Verify database connectivity.
 
-### T-56 — Provision and migrate the production database
+### 5.9 — Verify the live release and document operations
 
-- [ ] Configure Neon PostgreSQL, run Prisma migrations, and verify connectivity.
-
-### T-57 — Verify the live release and document operations
-
-- [ ] Check authentication, core user journeys, logs, and recovery steps; document how to release updates.
+- [ ] Check authentication and core user journeys.
+- [ ] Check logs and recovery steps.
+- [ ] Document how to release updates.
 
 ## Release checklist
 
@@ -318,3 +386,7 @@ Use this checklist when assessing release readiness. Run checks that apply and r
 - [ ] Relevant loading, empty, success, and error states are handled.
 - [ ] Documentation and environment examples are up to date.
 - [ ] Deployment, data migration, and rollback steps are understood where applicable.
+
+## Blockers and deferred work
+
+Record these only when they exist. Keep explicitly out-of-scope work in `docs/PRD.md` rather than duplicating it here.

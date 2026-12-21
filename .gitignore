@@ -6,3 +6,6 @@ dist/
 *.log
 .cursor/
 .agents/
+.vscode/
+client/test-results/
+client/playwright-report/

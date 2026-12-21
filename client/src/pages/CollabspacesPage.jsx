@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { ConfirmDialog } from "../components/ui.jsx";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ConfirmDialog, modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 import CollabspaceDrawer from "../components/CollabspaceDrawer.jsx";
 import CollabspaceGroupChat from "./CollabspaceGroupChat.jsx";
 import CollabspaceTaskboard from "./CollabspaceTaskboard.jsx";
@@ -186,6 +187,16 @@ export default function CollabspacesPage({
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const createDialogRef = useRef(null);
+  useDialogA11y(createDialogRef, {
+    open: isCreateOpen,
+    onClose: () => {
+      if (!isCreating) {
+        setIsCreateOpen(false);
+        setCreateError("");
+      }
+    },
+  });
   const [newCollabspaceName, setNewCollabspaceName] = useState("");
   const [createError, setCreateError] = useState("");
   const [isCreating, setIsCreating] = useState(false);
@@ -600,7 +611,7 @@ export default function CollabspacesPage({
             <>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <header className="shrink-0 border-b border-[#293236] bg-page max-[760px]:pt-[env(safe-area-inset-top)]">
-                {/* Row 1: back · name + subtitle · avatars · menu */}
+                {/* Space name and conversation controls */}
                 <div className="flex min-h-[52px] items-center gap-2 px-3 pt-2 min-[761px]:px-4 min-[761px]:pt-3">
                   <button
                     className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -654,22 +665,20 @@ export default function CollabspacesPage({
                       key: "chat",
                       label: "Chat",
                       id: "collabspace-chat-tab",
-                      controls: "collabspace-chat-panel",
                     },
                     {
                       key: "taskboard",
                       label: "Tasks",
                       id: "collabspace-taskboard-tab",
-                      controls: "collabspace-taskboard-panel",
                     },
-                  ].map(({ key, label, id, controls }) => (
+                  ].map(({ key, label, id }) => (
                     <button
                       key={key}
                       id={id}
                       type="button"
                       role="tab"
+                      tabIndex={selectedTab === key ? 0 : -1}
                       aria-selected={selectedTab === key}
-                      aria-controls={controls}
                       className={`flex-1 border-0 bg-transparent py-3 text-center text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${selectedTab === key ? "border-b-2 border-accent text-accent" : "border-b-2 border-transparent text-muted hover:text-ink"}`}
                       onClick={() =>
                         setTabSelection({
@@ -677,6 +686,31 @@ export default function CollabspacesPage({
                           tab: key,
                         })
                       }
+                      onKeyDown={(event) => {
+                        const keys = ["chat", "taskboard"];
+                        const currentIndex = keys.indexOf(key);
+                        const nextIndex =
+                          event.key === "ArrowRight"
+                            ? (currentIndex + 1) % keys.length
+                            : event.key === "ArrowLeft"
+                              ? (currentIndex - 1 + keys.length) % keys.length
+                              : event.key === "Home"
+                                ? 0
+                                : event.key === "End"
+                                  ? keys.length - 1
+                                  : -1;
+                        if (nextIndex < 0) return;
+                        event.preventDefault();
+                        const nextKey = keys[nextIndex];
+                        event.currentTarget
+                          .closest('[role="tablist"]')
+                          ?.querySelector(`[id="collabspace-${nextKey}-tab"]`)
+                          ?.focus();
+                        setTabSelection({
+                          collabspaceId: selected.id,
+                          tab: nextKey,
+                        });
+                      }}
                     >
                       {label}
                     </button>
@@ -748,38 +782,28 @@ export default function CollabspacesPage({
         <div className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[1200px]">
           {isCreateOpen && (
             <div
-              className="fixed inset-0 z-[80] grid place-items-center bg-black/65 p-4"
+              className={modalBackdropClass}
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !isCreating) {
                   setIsCreateOpen(false);
                   setCreateError("");
                 }
               }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !isCreating) {
-                  setIsCreateOpen(false);
-                  setCreateError("");
-                }
-              }}
             >
               <form
-                className="grid w-full max-w-xl gap-4 rounded-2xl border border-[#293236] bg-[#101512] p-5 shadow-2xl sm:p-6"
+                ref={createDialogRef}
+                className={`${modalWidePanelClass} ${modalBodyClass} grid gap-4`}
                 onSubmit={handleCreateCollabspace}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="create-collabspace-title"
               >
-                <div>
-                  <h2
-                    className="m-0 text-lg font-bold"
-                    id="create-collabspace-title"
-                  >
-                    Create a Collabspace
-                  </h2>
-                  <p className="mb-0 mt-1 text-sm text-muted">
-                    You will be the Owner and the first member.
-                  </p>
-                </div>
+                <h2
+                  className="m-0 text-lg font-bold"
+                  id="create-collabspace-title"
+                >
+                  Create a Collabspace
+                </h2>
                 <div className="flex flex-wrap items-end gap-3">
                   <label
                     className="grid min-w-[220px] flex-1 gap-2 text-sm font-semibold"
@@ -787,7 +811,6 @@ export default function CollabspacesPage({
                   >
                     Name
                     <input
-                      autoFocus
                       className="min-h-12 w-full rounded-xl border border-[#354044] bg-[#141A16] px-4 text-base text-ink outline-none placeholder:text-[#87979c] focus:border-[#48C97B]"
                       id="new-collabspace-name"
                       maxLength={100}
@@ -830,11 +853,11 @@ export default function CollabspacesPage({
             </div>
           )}
           <section
-            className="mx-auto mt-4 w-full max-w-none"
+            className="mx-auto mt-2 w-full max-w-none"
             aria-label="Collabspaces"
           >
             <h1 className="sr-only">Collabspaces</h1>
-            <div className="mb-10">
+            <div className="mb-6">
               <div className="flex items-center gap-3">
                 {!isLoading && !errorState.key && collabspaces.length > 0 ? (
                   <label className="relative min-w-0 flex-1 max-w-[360px]">
@@ -1016,7 +1039,7 @@ export default function CollabspacesPage({
                 )}
               </>
             ) : (
-              <p className="m-0 rounded-2xl border border-[#21332b] bg-[#101512] p-8 text-center text-muted">
+              <p className="m-0 rounded-2xl border border-[#21332b] bg-[#101512] p-6 text-center text-muted">
                 You are not a member of any Collabspaces yet. Create a
                 Collabspace to get started.
               </p>

@@ -14,6 +14,26 @@
 
 ## 3. Operations
 
+### Password recovery
+
+#### Request a password reset link
+
+`POST /api/auth/password-reset/request`
+
+Requires same-origin. Accepts `{ "email": "member@example.com" }`. Returns `202` with the same generic message whether the address is unknown, has no password credential, or has a password credential. For an eligible account, a new 32-byte random token replaces any prior token and is emailed through Brevo. Only the SHA-256 token hash is stored; the link expires after 30 minutes. Requests are limited to three per email/IP pair and three per IP address in each 15-minute window. Both counters are stored in PostgreSQL and shared across API instances; expired counter rows are removed during requests. Invalid email returns `400`; unconfigured Brevo or unavailable throttle storage returns `503`; throttled requests return `429`.
+
+#### Set a new password
+
+`POST /api/auth/password-reset/confirm`
+
+Requires same-origin. Accepts `{ "token": "...", "password": "...", "confirmPassword": "..." }`. A valid, unexpired token can be used once. Passwords must contain 8–128 characters and match. Success returns `200` with a message; invalid/expired/used tokens return `400`; invalid input returns `400`. The password is stored as a scrypt hash, all sessions are revoked atomically, and a password-change notice is sent through Brevo.
+
+#### Add or change a password
+
+`POST /api/profiles/me/password`
+
+Requires same-origin and a signed-in member. Existing password accounts must provide `currentPassword`; Google-only accounts can set a password using their current authenticated session. Both provide matching `newPassword` and `confirmPassword` values of 8–128 characters. Adding a password is allowed only when the account has a linked Google identity and no password credential exists. It preserves Google sign-in. Success returns `200`; invalid values return `400`; unavailable or already-set credentials return `409`; unauthenticated requests return `401`.
+
 ### Private chat requests
 
 #### Send a chat request

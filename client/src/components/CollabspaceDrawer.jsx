@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Drawer, DrawerAction, DrawerAvatar } from "./drawer.jsx";
+import { modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "./ui.jsx";
 
 function RoleBadge({ role }) {
   const labels = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" };
@@ -98,13 +99,13 @@ function InviteUsersDialog({ open, onClose, selected, user }) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/60 p-4"
+      className={modalBackdropClass}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !pendingUserId) onClose();
       }}
     >
       <section
-        className="grid max-h-[min(80dvh,38rem)] w-full max-w-lg gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5"
+        className={`${modalCompactPanelClass} ${modalBodyClass} grid gap-4`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="collabspace-invite-title"

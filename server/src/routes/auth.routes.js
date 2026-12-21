@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createHash } from "node:crypto";
 import {
   DUMMY_PASSWORD_HASH,
   hashPassword,
@@ -21,11 +22,184 @@ import {
 } from "../lib/session.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { requireSameOrigin } from "../middleware/require-same-origin.js";
+import {
+  createPasswordResetToken,
+  hashPasswordResetToken,
+  isPasswordResetEmailConfigured,
+  isValidPasswordResetToken,
+  PASSWORD_RESET_DURATION_MS,
+  sendPasswordChangedEmail,
+  sendPasswordResetEmail,
+} from "../lib/password-reset.js";
+import { canRequestPasswordReset } from "../lib/password-reset-throttle.js";
 import googleAuthRouter from "./google-auth.routes.js";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const usernamePattern = /^[a-z0-9_]{4,20}$/;
+const passwordResetResponse = {
+  message:
+    "If an account with that email can sign in with a password, we'll send a reset link shortly.",
+};
+
+router.post("/password-reset/request", requireSameOrigin, async (req, res) => {
+  const email =
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+
+  if (!emailPattern.test(email) || email.length > 254) {
+    return res.status(400).json({
+      error: { code: "INVALID_EMAIL", message: "Enter a valid email address." },
+    });
+  }
+
+  if (!isPasswordResetEmailConfigured()) {
+    return res.status(503).json({
+      error: {
+        code: "EMAIL_DELIVERY_UNAVAILABLE",
+        message: "Password recovery is temporarily unavailable. Try again later.",
+      },
+    });
+  }
+
+  const ipKey = req.ip ?? "unknown";
+  const pairKey = createHash("sha256")
+    .update(`pair\0${ipKey}\0${email}`)
+    .digest("hex");
+  const ipThrottleKey = createHash("sha256")
+    .update(`ip\0${ipKey}`)
+    .digest("hex");
+  let allowedForIp;
+  try {
+    allowedForIp = await canRequestPasswordReset(prisma, [pairKey, ipThrottleKey]);
+  } catch {
+    console.error("Password reset throttle could not be checked");
+    return res.status(503).json({
+      error: {
+        code: "PASSWORD_RECOVERY_UNAVAILABLE",
+        message: "Password recovery is temporarily unavailable. Try again later.",
+      },
+    });
+  }
+  if (!allowedForIp) {
+    res.set("Retry-After", "900");
+    return res.status(429).json({
+      error: {
+        code: "RESET_TEMPORARILY_THROTTLED",
+        message: "Too many reset requests. Try again later.",
+      },
+    });
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, passwordHash: true },
+    });
+
+    if (user?.passwordHash) {
+      const { token, tokenHash } = createPasswordResetToken();
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_DURATION_MS);
+      await prisma.passwordResetToken.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, tokenHash, expiresAt },
+        update: { tokenHash, expiresAt, createdAt: new Date() },
+      });
+
+      void sendPasswordResetEmail({
+        email: user.email,
+        name: user.name,
+        token,
+      }).catch(() => {
+        console.error("Password reset email delivery failed");
+      });
+    }
+
+    return res.status(202).json(passwordResetResponse);
+  } catch {
+    console.error("Password reset request could not be processed");
+    return res.status(202).json(passwordResetResponse);
+  }
+});
+
+router.post("/password-reset/confirm", requireSameOrigin, async (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  const confirmPassword =
+    typeof req.body?.confirmPassword === "string" ? req.body.confirmPassword : "";
+  const passwordLength = Array.from(password).length;
+
+  if (!isValidPasswordResetToken(token)) {
+    return res.status(400).json({
+      error: { code: "INVALID_RESET_LINK", message: "This reset link is invalid or expired. Request a new one." },
+    });
+  }
+
+  if (passwordLength < 8 || passwordLength > 128 || password !== confirmPassword) {
+    const fields = {};
+    if (passwordLength < 8 || passwordLength > 128) {
+      fields.password = "Password must be between 8 and 128 characters.";
+    }
+    if (password !== confirmPassword) fields.confirmPassword = "Passwords do not match.";
+    return res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "Check the highlighted fields.", fields },
+    });
+  }
+
+  const tokenHash = hashPasswordResetToken(token);
+  try {
+    const reset = await prisma.passwordResetToken.findFirst({
+      where: { tokenHash, expiresAt: { gt: new Date() } },
+      select: { id: true, userId: true },
+    });
+    if (!reset) {
+      return res.status(400).json({
+        error: { code: "INVALID_RESET_LINK", message: "This reset link is invalid or expired. Request a new one." },
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: reset.userId },
+      select: { email: true, name: true },
+    });
+    if (!user) {
+      return res.status(400).json({
+        error: { code: "INVALID_RESET_LINK", message: "This reset link is invalid or expired. Request a new one." },
+      });
+    }
+
+    const passwordHash = await hashPassword(password);
+    await prisma.$transaction(async (transaction) => {
+      const claimed = await transaction.passwordResetToken.updateMany({
+        where: { id: reset.id, tokenHash, expiresAt: { gt: new Date() } },
+        data: { tokenHash: `${tokenHash}:used` },
+      });
+      if (claimed.count !== 1) throw new Error("Password reset token already used");
+
+      await transaction.user.update({
+        where: { id: reset.userId },
+        data: { passwordHash },
+      });
+      await transaction.session.deleteMany({ where: { userId: reset.userId } });
+      await transaction.passwordResetToken.delete({ where: { id: reset.id } });
+    });
+
+    try {
+      await sendPasswordChangedEmail(user);
+    } catch {
+      console.error("Password change notification email delivery failed");
+    }
+
+    clearSessionCookie(res);
+    return res.json({ message: "Password reset. Sign in with your new password." });
+  } catch {
+    console.error("Password reset could not be completed");
+    return res.status(400).json({
+      error: { code: "INVALID_RESET_LINK", message: "This reset link is invalid or expired. Request a new one." },
+    });
+  }
+});
 
 router.use("/google", googleAuthRouter);
 

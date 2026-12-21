@@ -371,9 +371,19 @@ function DeveloperCard({ developer }) {
   const experience = developer.experience
     ? developer.experience[0] + developer.experience.slice(1).toLowerCase()
     : null;
+  const hasProfileDetails = Boolean(
+    developer.city ||
+      experience ||
+      developer.description ||
+      developer.skills.length,
+  );
+  const cardClassName = hasProfileDetails ? "" : "[align-self:flex-start]";
+  const linkClassName = hasProfileDetails ? "[margin-top:auto]" : "";
 
   return (
-    <article className="developer-card [display:flex] [min-width:0] [flex-direction:column] [padding:18px] [border:1px_solid_#252d31] [border-radius:16px] [background:#151C18]">
+    <article
+      className={`developer-card [display:flex] [min-width:0] [flex-direction:column] [padding:18px] [border:1px_solid_#252d31] [border-radius:16px] [background:#151C18] ${cardClassName}`}
+    >
       <header className="developer-card-header [display:flex] [min-width:0] [align-items:center] [gap:12px]">
         <div
           className="developer-card-avatar [display:grid] [width:44px] [height:44px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:700]"
@@ -417,8 +427,13 @@ function DeveloperCard({ developer }) {
           ))}
         </ul>
       )}
+      {!hasProfileDetails && (
+        <p className="developer-card-empty [margin:16px_0_0] [color:#91a2a5] [font-size:13px] [line-height:1.5]">
+          Profile details haven’t been added yet.
+        </p>
+      )}
       <a
-        className="developer-card-link [align-self:flex-start] [margin-top:auto] [padding-top:18px] [color:#58CE87] [font-size:13px] [font-weight:650] [text-decoration:none] hover:[color:#9af1d0] hover:[text-decoration:underline]"
+        className={`developer-card-link [align-self:flex-start] [padding-top:18px] [color:#58CE87] [font-size:13px] [font-weight:650] [text-decoration:none] hover:[color:#9af1d0] hover:[text-decoration:underline] ${linkClassName}`}
         href={`/profile/${encodeURIComponent(developer.username)}`}
       >
         View profile

@@ -145,6 +145,7 @@ const APP_PATHS = {
   collabspaces: "/collabspaces",
   profile: "/profile",
   notifications: "/notifications",
+  settings: "/settings",
   opportunities: "/opportunities",
 };
 
@@ -174,17 +175,33 @@ function normalizeAppPath() {
 
 function readAppRoute() {
   const pathname = getCanonicalAppPath(window.location.pathname);
-  const chatConversationId = new URLSearchParams(window.location.search).get("conversation") ?? "";
+  const searchParams = new URLSearchParams(window.location.search);
+  const chatConversationId = searchParams.get("conversation") ?? "";
   const profileMatch = pathname.match(/^\/profile\/([^/]+)$/);
   const opportunityMatch = pathname.match(/^\/opportunities\/([^/]+)$/);
   const collabspaceMatch = pathname.match(/^\/collabspaces(?:\/([^/]+))?$/);
+
+  if (pathname === "/forgot-password") {
+    return { page: "auth", authMode: "forgot-password", resetToken: "" };
+  }
+  if (pathname === "/reset-password") {
+    return {
+      page: "auth",
+      authMode: "reset-password",
+      resetToken: searchParams.get("token") ?? "",
+    };
+  }
 
   if (pathname === APP_PATHS.discover) {
     return { page: "discover", publicUsername: "", sharedOpportunityId: "" };
   }
 
   if (pathname === APP_PATHS.profile) {
-    return { page: "profile", publicUsername: "", sharedOpportunityId: "" };
+    return {
+      page: "profile",
+      publicUsername: "",
+      sharedOpportunityId: "",
+    };
   }
 
   if (pathname === APP_PATHS.messages) {
@@ -193,6 +210,16 @@ function readAppRoute() {
 
   if (pathname === APP_PATHS.notifications) {
     return { page: "notifications", publicUsername: "", sharedOpportunityId: "" };
+  }
+
+  if (pathname === APP_PATHS.settings) {
+    return {
+      page: "settings",
+      publicUsername: "",
+      sharedOpportunityId: "",
+      settingsSection:
+        window.location.hash === "#password" ? "password" : "account",
+    };
   }
 
   if (collabspaceMatch) {
@@ -288,6 +315,21 @@ async function fetchWithRetry(url, options) {
   return response;
 }
 
+async function readApiJson(response, fallbackMessage) {
+  try {
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error?.message ?? fallbackMessage);
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error(fallbackMessage, { cause: error });
+    }
+    throw error;
+  }
+}
+
 function App() {
   const [initialRoute] = useState(readAppRoute);
   const [initialDiscoverUrl] = useState(readDiscoverUrlState);
@@ -298,8 +340,12 @@ function App() {
     initialRoute.sharedOpportunityId,
   );
   const [page, setPage] = useState(initialRoute.page);
+  const [settingsSection, setSettingsSection] = useState(
+    initialRoute.settingsSection ?? "account",
+  );
   const [requestedCollabspaceId, setRequestedCollabspaceId] = useState(initialRoute.collabspaceId ?? "");
-  const [mode, setMode] = useState("register");
+  const [mode, setMode] = useState(initialRoute.authMode ?? "register");
+  const [passwordResetToken] = useState(initialRoute.resetToken ?? "");
   const [registration, setRegistration] = useState({
     name: "",
     username: "",
@@ -418,10 +464,8 @@ function App() {
     }
     setRequestedChatConversationId(conversationId);
   }, []);
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isOpportunityComposerOpen, setIsOpportunityComposerOpen] =
     useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [authPromptType, setAuthPromptType] = useState("");
   const authPromptCloseRef = useRef(null);
   const authPromptReturnFocusRef = useRef(null);
@@ -600,9 +644,7 @@ function App() {
 
   useEffect(() => {
     if (
-      !isEditProfileOpen &&
       !isOpportunityComposerOpen &&
-      !isSettingsOpen &&
       !activeCommentsOpportunity &&
       !pendingDeleteOpportunity &&
       !pendingCompleteOpportunity
@@ -614,22 +656,11 @@ function App() {
       document.body.style.overflow = previousOverflow;
     };
   }, [
-    isEditProfileOpen,
     isOpportunityComposerOpen,
-    isSettingsOpen,
     activeCommentsOpportunity,
     pendingDeleteOpportunity,
     pendingCompleteOpportunity,
   ]);
-
-  useEffect(() => {
-    if (!isEditProfileOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !isSubmitting) setIsEditProfileOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [isEditProfileOpen, isSubmitting]);
 
   useEffect(() => {
     if (!isOpportunityComposerOpen) return undefined;
@@ -640,15 +671,6 @@ function App() {
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [isOpportunityComposerOpen, isSubmitting]);
-
-  useEffect(() => {
-    if (!isSettingsOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !isSubmitting) setIsSettingsOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [isSettingsOpen, isSubmitting]);
 
   useEffect(() => {
     if (!pendingDeleteOpportunity) return undefined;
@@ -681,8 +703,12 @@ function App() {
         `${url.pathname}${url.search}${url.hash}`,
       );
     }
-
+    if (url.pathname === "/reset-password" && url.searchParams.has("token")) {
+      url.searchParams.delete("token");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    }
     async function checkSession() {
+      let isAuthenticated = false;
       try {
         let response;
         try {
@@ -693,7 +719,10 @@ function App() {
         }
         if (response.ok) {
           const result = await response.json();
-          if (isCurrent) setUser(result.user);
+          if (isCurrent) {
+            setUser(result.user);
+            isAuthenticated = Boolean(result.user);
+          }
         }
       } catch {
         if (isCurrent)
@@ -701,7 +730,13 @@ function App() {
             "Could not reach the server. Check your connection and try again.",
           );
       } finally {
-        if (isCurrent) setIsCheckingSession(false);
+        if (isCurrent) {
+          setIsCheckingSession(false);
+          if (initialRoute.page === "settings" && !isAuthenticated) {
+            setMode("login");
+            setPage("auth");
+          }
+        }
       }
     }
     void checkSession();
@@ -709,7 +744,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [initialRoute.page]);
 
   useEffect(() => {
     const isPublicProfile = page === "public-profile";
@@ -768,6 +803,7 @@ function App() {
       const route = readAppRoute();
       const nextState = readDiscoverUrlState();
       setPage(route.page);
+      setSettingsSection(route.settingsSection ?? "account");
       setRequestedCollabspaceId(route.collabspaceId ?? "");
       setRequestedChatConversationId(route.chatConversationId ?? "");
       setPublicUsername(route.publicUsername);
@@ -840,13 +876,9 @@ function App() {
     );
     fetchWithRetry(`/api/opportunities${params.size ? `?${params.toString()}` : ""}`)
       .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok)
-          throw new Error(
-            result.error?.message ?? "Could not load opportunities.",
-          );
+        const result = await readApiJson(response, "Could not load opportunities. Try again.");
         if (isCurrent) {
-          setOpportunities(result.opportunities);
+          setOpportunities(Array.isArray(result.opportunities) ? result.opportunities : []);
           setOpportunitiesError("");
           setOpportunitiesLoadedQuery(requestKey);
           setNextOpportunityCursor(result.nextCursor ?? null);
@@ -854,7 +886,11 @@ function App() {
         }
       })
       .catch((error) => {
-        if (isCurrent) setOpportunitiesError(error.message);
+        if (isCurrent) {
+          setOpportunitiesError(
+            error.message || "Could not load opportunities. Try again.",
+          );
+        }
       })
       .finally(() => {
         if (isCurrent) setOpportunitiesLoading(false);
@@ -892,13 +928,12 @@ function App() {
     );
     fetchWithRetry(`/api/profiles${params.size ? `?${params.toString()}` : ""}`)
       .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok)
-          throw new Error(
-            result.error?.message ?? "Could not load developer profiles.",
-          );
+        const result = await readApiJson(
+          response,
+          "Could not load developer profiles. Try again.",
+        );
         if (isCurrent) {
-          setDevelopers(result.profiles);
+          setDevelopers(Array.isArray(result.profiles) ? result.profiles : []);
           setDevelopersError("");
           setDevelopersLoadedQuery(requestKey);
           setNextDeveloperCursor(result.nextCursor ?? null);
@@ -907,7 +942,11 @@ function App() {
         }
       })
       .catch((error) => {
-        if (isCurrent) setDevelopersError(error.message);
+        if (isCurrent) {
+          setDevelopersError(
+            error.message || "Could not load developer profiles. Try again.",
+          );
+        }
       })
       .finally(() => {
         if (isCurrent) setDevelopersLoading(false);
@@ -1188,8 +1227,13 @@ function App() {
       const result = await response.json();
 
       if (!response.ok) {
-        setFieldErrors(result.error?.fields ?? {});
-        setMessage(result.error?.message ?? "Could not complete your profile.");
+        const errors = result.error?.fields ?? {};
+        setFieldErrors(errors);
+        setMessage(
+          Object.keys(errors).length
+            ? ""
+            : result.error?.message ?? "Could not complete your profile.",
+        );
         return;
       }
 
@@ -1208,6 +1252,11 @@ function App() {
     setMode(nextMode);
     setFieldErrors({});
     setMessage("");
+    if (nextMode === "forgot-password") {
+      window.history.pushState({}, "", "/forgot-password");
+    } else if (nextMode === "login" && ["/forgot-password", "/reset-password"].includes(window.location.pathname)) {
+      window.history.replaceState({}, "", "/discover");
+    }
   }
 
   function handleGoogleProfileChange(event) {
@@ -1298,7 +1347,7 @@ function App() {
             }
           : current,
       );
-      setIsEditProfileOpen(false);
+      setMessage("Profile saved.");
     } catch {
       setMessage(
         "Could not reach the server. Check your connection and try again.",
@@ -1325,6 +1374,7 @@ function App() {
         body: JSON.stringify({
           currentPassword: passwordForm.currentPassword,
           newPassword: passwordForm.newPassword,
+          confirmPassword: passwordForm.confirmPassword,
         }),
       });
       const result = await response.json();
@@ -1339,7 +1389,8 @@ function App() {
         newPassword: "",
         confirmPassword: "",
       });
-      setIsSettingsOpen(false);
+      setProfileData((current) => current ? { ...current, hasPassword: true } : current);
+      setMessage(result.message ?? "Password saved.");
     } catch {
       setMessage(
         "Could not reach the server. Check your connection and try again.",
@@ -1910,6 +1961,30 @@ function App() {
   }
 
   function handleAppNavigation(destination, chatConversationId = "") {
+    if (destination === "settings" || destination.startsWith("settings:")) {
+      if (!user) {
+        setMode("login");
+        setMessage("");
+        setPage("auth");
+        return;
+      }
+      const section = destination === "settings:password" ? "password" : "account";
+      setPublicUsername("");
+      setSharedOpportunityId("");
+      if (profileData?.username !== user.username) {
+        setProfileData(null);
+        setProfileLoadFailed(false);
+      }
+      setSettingsSection(section);
+      setPage("settings");
+      const path = `${APP_PATHS.settings}#${section}`;
+      if (`${window.location.pathname}${window.location.hash}` !== path) {
+        const historyMethod = page === "settings" ? "replaceState" : "pushState";
+        window.history[historyMethod](window.history.state, "", path);
+      }
+      return;
+    }
+
     if (destination === "collabspaces" || destination.startsWith("collabspace:")) {
       if (!user) {
         setMode("login");
@@ -2061,6 +2136,30 @@ function App() {
     user?.id && savedOpportunitiesUserId !== user.id,
   );
 
+  const authPage = (
+    <AuthPage
+      mode={mode}
+      heroOpportunity={opportunities.find((opportunity) => opportunity.status === "OPEN") ?? null}
+      resetToken={passwordResetToken}
+      handleAppNavigation={handleAppNavigation}
+      setMessage={setMessage}
+      handleSubmit={handleSubmit}
+      registrationFields={registrationFields}
+      registration={registration}
+      handleRegistrationChange={handleRegistrationChange}
+      fieldErrors={fieldErrors}
+      credentials={credentials}
+      handleCredentialsChange={handleCredentialsChange}
+      isSubmitting={isSubmitting}
+      message={message}
+      switchMode={switchMode}
+    />
+  );
+
+  if (["forgot-password", "reset-password", "password-reset-complete"].includes(mode)) {
+    return authPage;
+  }
+
   if (isCheckingSession) {
     return (
       <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:radial-gradient(ellipse_at_50%_0%,_rgb(23_92_73_/_16%),_transparent_45%),_#0A0E0C]">
@@ -2084,7 +2183,7 @@ function App() {
               >
                 Complete your profile
               </h1>
-              <p className="profile-prompt [margin:-16px_0_24px] [color:#aebabb] [line-height:1.5]">
+              <p className="profile-prompt [margin:8px_0_24px] [color:#aebabb] [line-height:1.5]">
                 Add a few details to help developers find you.
               </p>
               <form onSubmit={handleProfileDetailsSubmit} noValidate>
@@ -2203,7 +2302,7 @@ function App() {
           <h1 className="max-[520px]:[font-size:26px]" id="signed-in-heading">
             Complete your profile
           </h1>
-          <p className="profile-prompt [margin:-16px_0_24px] [color:#aebabb] [line-height:1.5]">
+          <p className="profile-prompt [margin:8px_0_24px] [color:#aebabb] [line-height:1.5]">
             Add a few details to help developers find you.
           </p>
           <form onSubmit={handleProfileDetailsSubmit} noValidate>
@@ -2288,12 +2387,10 @@ function App() {
       handleSaveOpportunity,
       onAuthRequired: openAuthPrompt,
       onSignIn: () => {
-        closeAuthPrompt(false);
         setMode("login");
         setPage("auth");
       },
-      onRegister: () => {
-        closeAuthPrompt(false);
+      onJoin: () => {
         setMode("register");
         setPage("auth");
       },
@@ -2305,12 +2402,10 @@ function App() {
       hasMoreOpportunities,
       isDeletingOpportunity,
       isCompletingOpportunity,
-      isEditProfileOpen,
       isLoadingMoreDevelopers,
       isLoadingMoreOpportunities,
       isLoadingProfile,
       isOwnProfile,
-      isSettingsOpen,
       isSubmitting,
       getDiscoverRequestKey,
       latestDiscoverQuery,
@@ -2341,6 +2436,7 @@ function App() {
       handleSendChatRequest,
       profileForm,
       profileTab,
+      settingsSection,
       savedOpportunities,
       savedOpportunitiesError,
       savedOpportunitiesLoading,
@@ -2355,10 +2451,8 @@ function App() {
       setFieldErrors,
       setHasMoreDevelopers,
       setHasMoreOpportunities,
-      setIsEditProfileOpen,
       setIsLoadingMoreDevelopers,
       setIsLoadingMoreOpportunities,
-      setIsSettingsOpen,
       setLoadMoreDevelopersError,
       setLoadMoreOpportunitiesError,
       setMessage,
@@ -2373,6 +2467,7 @@ function App() {
       setPendingDeleteOpportunity,
       setPendingCompleteOpportunity,
       setProfileTab,
+      setSettingsSection,
       shareCopiedOpportunityId,
       sharedOpportunity,
       sharedOpportunityError,
@@ -2389,7 +2484,7 @@ function App() {
 
     return (
       <main className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
-        <div className={`app-shell grid min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
+        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "pb-24 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
           <AppSidebar
             user={user}
             activePage={
@@ -2412,14 +2507,6 @@ function App() {
             }
             onNavigate={handleAppNavigation}
             onAuthRequired={openAuthPrompt}
-            onSignIn={() => {
-              setMode("login");
-              setPage("auth");
-            }}
-            onRegister={() => {
-              setMode("register");
-              setPage("auth");
-            }}
             onSignOut={handleSignOut}
             onOpenOpportunityComposer={handleOpenOpportunityComposer}
           />
@@ -2486,7 +2573,7 @@ function App() {
             />
           ) : page === "notifications" ? (
             <NotificationsPage handleAppNavigation={handleAppNavigation} />
-          ) : page === "profile" || page === "public-profile" ? (
+          ) : page === "profile" || page === "public-profile" || page === "settings" ? (
             <ProfilePage {...pageProps} />
           ) : (
             <section
@@ -2765,27 +2852,51 @@ function App() {
             </div>
           )}
         </div>
+        {!user && !isCheckingSession && (
+          <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
+            <div className="mx-auto grid w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:w-full max-[760px]:grid-cols-1">
+              <div className="col-start-1 flex min-w-0 flex-col justify-center px-3 py-2 max-[1024px]:hidden">
+                <p className="m-0 text-lg font-semibold text-ink">Build together.</p>
+                <p className="m-0 mt-1 text-sm text-muted">Find your next collaborator.</p>
+              </div>
+              <div className="col-start-2 mx-auto flex w-full max-w-[1200px] items-center justify-end gap-6 px-8 py-0 max-[1024px]:justify-between max-[760px]:col-start-1 max-[760px]:gap-3 max-[760px]:px-4 max-[420px]:px-3">
+                <div className="hidden min-w-0 max-[1024px]:block">
+                  <p className="m-0 text-lg font-semibold text-ink max-[760px]:text-sm">Build together.</p>
+                  <p className="m-0 mt-1 text-sm text-muted max-[760px]:hidden">Find your next collaborator.</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 max-[760px]:gap-2">
+                  <Button
+                    variant="secondary"
+                    className="shrink-0 whitespace-nowrap max-[760px]:!min-h-[40px] max-[760px]:px-2 max-[760px]:text-xs"
+                    type="button"
+                    onClick={() => {
+                      setMode("login");
+                      setPage("auth");
+                    }}
+                  >
+                    Sign in
+                  </Button>
+                  <Button
+                    variant="primary"
+                    className="!w-auto min-w-[88px] shrink-0 whitespace-nowrap max-[760px]:!min-h-[40px] max-[760px]:min-w-[72px] max-[760px]:px-2 max-[760px]:text-xs"
+                    type="button"
+                    onClick={() => {
+                      setMode("register");
+                      setPage("auth");
+                    }}
+                  >
+                    Join
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        )}
       </main>
     );
   }
 
-  return (
-    <AuthPage
-      mode={mode}
-      handleAppNavigation={handleAppNavigation}
-      setMessage={setMessage}
-      handleSubmit={handleSubmit}
-      registrationFields={registrationFields}
-      registration={registration}
-      handleRegistrationChange={handleRegistrationChange}
-      fieldErrors={fieldErrors}
-      credentials={credentials}
-      handleCredentialsChange={handleCredentialsChange}
-      isSubmitting={isSubmitting}
-      message={message}
-      switchMode={switchMode}
-    />
-  );
+  return authPage;
 }
 
 export default App;

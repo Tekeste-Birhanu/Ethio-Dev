@@ -762,7 +762,7 @@ export default function CollabspaceGroupChat({
                         role="separator"
                         aria-label={messageDate}
                       >
-                        <span className="rounded-full border border-[#29332f] bg-surface px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                        <span className="rounded-full border border-[#29332f] bg-surface px-3 py-1 text-xs font-medium text-muted">
                           {messageDate}
                         </span>
                       </div>

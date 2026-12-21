@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ConfirmDialog } from "../components/ui.jsx";
+import { ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass } from "../components/ui.jsx";
 
 const columns = [
   { id: "TODO", label: "To do", color: "bg-[#71817a]" },
@@ -680,14 +680,13 @@ export default function CollabspaceTaskboard({
 
       {selectedMilestone && (
         <section className="grid min-w-0 gap-4" aria-label={`${selectedMilestone.name} tasks`}>
-          <div className="flex gap-2 overflow-x-auto border-b border-[#293236] md:hidden" role="tablist" aria-label="Task status">
+          <div className="flex gap-2 overflow-x-auto border-b border-[#293236] md:hidden" role="group" aria-label="Filter tasks by status">
             {columns.map((column) => (
               <button
                 key={column.id}
                 className={`min-h-10 shrink-0 border-b-2 px-3 text-sm font-semibold ${selectedStatus === column.id ? "border-[#45BD76] text-accent" : "border-transparent text-muted"}`}
                 type="button"
-                role="tab"
-                aria-selected={selectedStatus === column.id}
+                aria-pressed={selectedStatus === column.id}
                 onClick={() => setSelectedStatus(column.id)}
               >
                 {column.label} <span className="ml-1 text-xs">{selectedMilestone.tasks.filter((task) => task.status === column.id).length}</span>
@@ -712,8 +711,8 @@ export default function CollabspaceTaskboard({
       </div>
 
       {selectedTask && draft && (
-        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/65 p-0 sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeTask(); }} onKeyDown={(event) => { if (event.key === "Escape") closeTask(); }}>
-          <form className="grid h-full w-full content-start gap-4 overflow-y-auto border border-[#293236] bg-[#101512] p-5 sm:h-auto sm:max-h-[min(90dvh,760px)] sm:max-w-xl sm:overflow-visible sm:rounded-2xl sm:p-6" onSubmit={saveTask} role="dialog" aria-modal="true" aria-labelledby="task-details-title">
+        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeTask(); }} onKeyDown={(event) => { if (event.key === "Escape") closeTask(); }}>
+          <form className={`${modalWidePanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveTask} role="dialog" aria-modal="true" aria-labelledby="task-details-title">
             <div>
               <h2 className="m-0 text-lg font-bold text-ink" id="task-details-title">{!selectedTask.id ? "Add task" : canManage ? "Edit task" : "Task details"}</h2>
             </div>
@@ -796,8 +795,8 @@ export default function CollabspaceTaskboard({
       )}
 
       {milestoneDraft && (
-        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/65 p-0 sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }} onKeyDown={(event) => { if (event.key === "Escape") closeMilestoneDialog(); }}>
-          <form className="grid h-full w-full content-start gap-4 border border-[#293236] bg-[#101512] p-5 sm:h-auto sm:max-w-lg sm:rounded-2xl sm:p-6" onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
+        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }} onKeyDown={(event) => { if (event.key === "Escape") closeMilestoneDialog(); }}>
+          <form className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
             <div className="flex items-start justify-between gap-4">
               <h2 className="m-0 text-lg font-bold text-ink" id="milestone-dialog-title">{milestoneDraft.id ? "Rename milestone" : "Add milestone"}</h2>
               <button className="grid size-9 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Close milestone dialog" disabled={isSavingMilestone} onClick={closeMilestoneDialog}>×</button>

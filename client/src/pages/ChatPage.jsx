@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Button, ConfirmDialog } from "../components/ui.jsx";
+import { Button, ConfirmDialog, modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "../components/ui.jsx";
 import {
   Drawer,
   DrawerAction,
@@ -1814,7 +1814,7 @@ export default function ChatPage({
                                           chatMessage.createdAt,
                                         )}
                                       >
-                                        <span className="rounded-full border border-[#29332f] bg-surface px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+                                        <span className="rounded-full border border-[#29332f] bg-surface px-3 py-1 text-xs font-medium text-muted">
                                           {formatMessageDate(
                                             chatMessage.createdAt,
                                           )}
@@ -2061,7 +2061,7 @@ export default function ChatPage({
                     </div>
                     {collabspaceInviteOpen && (
                       <div
-                        className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/70 p-4"
+                        className={modalBackdropClass}
                         onMouseDown={(event) => {
                           if (
                             event.target === event.currentTarget &&
@@ -2071,7 +2071,7 @@ export default function ChatPage({
                         }}
                       >
                         <section
-                          className="grid w-full max-w-lg gap-4 rounded-2xl border border-[#303a3e] bg-[#101512] p-5 shadow-2xl sm:p-6"
+                          className={`${modalCompactPanelClass} ${modalBodyClass} grid gap-4`}
                           role="dialog"
                           aria-modal="true"
                           aria-labelledby="invite-collabspace-heading"
@@ -2230,7 +2230,7 @@ export default function ChatPage({
                     )}
                   </>
                 ) : (
-                  <div className="grid flex-1 -translate-y-6 place-items-center p-8 text-center">
+                  <div className="grid flex-1 -translate-y-6 place-items-center p-6 text-center">
                     <div className="animate-chat-empty-state-in motion-reduce:animate-none">
                       <div
                         className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[#26342d] bg-[#141d17] text-accent"
@@ -2251,9 +2251,12 @@ export default function ChatPage({
                       <h2 className="m-0 text-lg font-semibold text-ink">
                         Your private chats
                       </h2>
-                      <p className="mt-2 max-w-sm text-sm text-[#aebabb]">
-                        Choose a conversation to view your messages.
-                      </p>
+                      <a
+                        className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-[#303a3e] bg-[#151c18] px-4 text-sm font-semibold text-ink no-underline hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                        href="/discover"
+                      >
+                        Explore opportunities
+                      </a>
                       {message && (
                         <p
                           className="mt-3 text-sm text-[#aebabb]"

@@ -49,6 +49,9 @@ Copy `server/.env.example` to `server/.env`, then set the database connection. G
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | For Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | For Google sign-in |
 | `GOOGLE_CALLBACK_URL` | Registered OAuth callback; defaults to the local callback URL | No |
+| `BREVO_API_KEY` | Server-side Brevo API key for password recovery email | For password recovery |
+| `BREVO_SENDER_EMAIL` | Verified Brevo sender email address | For password recovery |
+| `BREVO_SENDER_NAME` | Display name on password recovery emails | No |
 
 ## Setup
 
@@ -57,6 +60,7 @@ Copy `server/.env.example` to `server/.env`, then set the database connection. G
 3. Start PostgreSQL and apply the committed Prisma migrations.
 4. Start the client and server in separate terminals.
 5. For Google sign-in setup and additional local development details, follow the [development guide](docs/DEVELOPMENT.md).
+6. To enable password recovery, configure a Brevo sender and the `BREVO_*` values above; reset links use `CLIENT_ORIGIN`.
 
 ## Common commands
 
@@ -71,13 +75,14 @@ Run these from the repository root in PowerShell. Use `npm` instead of `npm.cmd`
 | Run server tests | `npm.cmd --prefix server test` |
 | Lint client | `npm.cmd --prefix client run lint` |
 | Build client for production | `npm.cmd --prefix client run build` |
+| Run client browser smoke tests | `npm.cmd --prefix client run test:e2e` |
 | Apply database migrations | `npm.cmd --prefix server exec -- prisma migrate deploy` |
 
 The client and API run in separate terminals. The server development command does not watch files; restart it manually after changing server code.
 
 ## Testing
 
-Server tests use Node.js's built-in test runner. The client currently has lint and production build scripts, but no configured test or type-check script.
+Server tests use Node.js's built-in test runner. Client browser smoke tests use Playwright and Chromium. Install the browser once with `npm.cmd --prefix client exec playwright install chromium` before the first run. The client does not have a separate unit-test or type-check script.
 
 ## Deployment
 

@@ -31,7 +31,7 @@ export default function DiscoverPage(props) {
     isCheckingSession,
     onAuthRequired,
     onSignIn,
-    onRegister,
+    onJoin,
     handleSendCollaborationRequest,
     handleShareOpportunity,
     handleToggleOpportunityComments,
@@ -112,7 +112,7 @@ export default function DiscoverPage(props) {
 
   return (
     <section
-      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[84px]" : "max-[760px]:pt-4"}`}
+      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(80px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[84px]" : "max-[760px]:pt-4"}`}
       aria-label={sharedOpportunityId ? undefined : "Discover"}
       aria-labelledby={sharedOpportunityId ? "discover-heading" : undefined}
     >
@@ -154,7 +154,7 @@ export default function DiscoverPage(props) {
         </div>
       )}
       {!user && !isCheckingSession && (
-        <div className="discover-auth-header [display:none] [align-items:center] [justify-content:space-between] [gap:12px] [margin-bottom:16px] max-[760px]:[display:flex] max-[760px]:sticky max-[760px]:top-0 max-[760px]:z-20 max-[760px]:-mx-4 max-[760px]:-mt-4 max-[760px]:mb-4 max-[760px]:border-b max-[760px]:border-[#263338] max-[760px]:bg-[#101719] max-[760px]:px-4 max-[760px]:py-3 max-[760px]:shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)]">
+        <div className="discover-auth-header [display:none] [align-items:center] [justify-content:space-between] [gap:8px] [margin-bottom:16px] max-[760px]:[display:flex] max-[760px]:sticky max-[760px]:top-0 max-[760px]:z-20 max-[760px]:-mx-4 max-[760px]:-mt-4 max-[760px]:mb-4 max-[760px]:border-b max-[760px]:border-[#263338] max-[760px]:bg-[#101719] max-[760px]:px-4 max-[760px]:py-2 max-[760px]:shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)]">
           <a
             className="app-wordmark [font-size:22px] [font-weight:800] [letter-spacing:-0.04em] [color:#edf3f4] [text-decoration:none]"
             href="/"
@@ -166,10 +166,10 @@ export default function DiscoverPage(props) {
           >
             Ethio<span className="[color:#68D996]">Dev</span>
           </a>
-          <div className="[display:grid] [width:min(156px,_48vw)] [grid-template-columns:repeat(2,_minmax(0,_1fr))] [gap:8px]">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="secondary"
-              className="[height:42px] !min-h-[42px] [padding:0_8px] [font-size:14px] [white-space:nowrap]"
+              className="!min-h-11 !w-auto px-3 text-sm max-[380px]:px-2 max-[380px]:text-xs"
               type="button"
               onClick={onSignIn}
             >
@@ -177,14 +177,19 @@ export default function DiscoverPage(props) {
             </Button>
             <Button
               variant="primary"
-              className="[height:42px] !min-h-[42px] [padding:0_8px] [font-size:14px] [white-space:nowrap]"
+              className="!min-h-11 !w-auto min-w-16 px-3 text-sm max-[380px]:min-w-14 max-[380px]:px-2 max-[380px]:text-xs"
               type="button"
-              onClick={onRegister}
+              onClick={onJoin}
             >
               Join
             </Button>
           </div>
         </div>
+      )}
+      {!sharedOpportunityId && (
+        <h1 className="mb-4 text-2xl font-semibold tracking-tight text-ink">
+          Discover
+        </h1>
       )}
       <header
         className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " max-[760px]:flex-wrap"} max-[760px]:mb-2`}
@@ -551,7 +556,7 @@ export default function DiscoverPage(props) {
         ) : (
           <>
             {visibleDevelopers.length > 0 ? (
-              <div className="developer-grid [display:grid] [grid-template-columns:repeat(auto-fill,_minmax(min(100%,_320px),_1fr))] [gap:14px]">
+              <div className="developer-grid [display:grid] [grid-template-columns:minmax(0,_1fr)] [gap:14px]">
                 {visibleDevelopers.map((developer) => (
                   <DeveloperCard key={developer.id} developer={developer} />
                 ))}
@@ -561,10 +566,26 @@ export default function DiscoverPage(props) {
                 <p className="[margin:0]">
                   {hasMoreDevelopers
                     ? "More developer profiles are available."
-                    : debouncedDiscoverQuery
-                      ? "No developers match your search."
-                      : "No developer profiles to show yet."}
+                    : debouncedDiscoverQuery && activeDiscoverFilterCount
+                      ? "No developers match your search and filters."
+                      : debouncedDiscoverQuery
+                        ? "No developers match your search."
+                        : activeDiscoverFilterCount
+                          ? "No developers match your filters."
+                          : "No developer profiles to show yet."}
                 </p>
+                {(debouncedDiscoverQuery || activeDiscoverFilterCount > 0) && (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => {
+                      setDiscoverQuery("");
+                      handleClearDiscoverFilters();
+                    }}
+                  >
+                    Clear search and filters
+                  </Button>
+                )}
               </div>
             )}
             {loadMoreDevelopersError && (
@@ -662,10 +683,27 @@ export default function DiscoverPage(props) {
               <p className="[margin:0]">
                 {sharedOpportunityId
                   ? "No other opportunities to show yet."
-                  : debouncedDiscoverQuery
-                    ? "No opportunities match your search."
-                    : "No opportunities yet. Be the first to share one."}
+                  : debouncedDiscoverQuery && activeDiscoverFilterCount
+                    ? "No opportunities match your search and filters."
+                    : debouncedDiscoverQuery
+                      ? "No opportunities match your search."
+                      : activeDiscoverFilterCount
+                        ? "No opportunities match your filters."
+                        : "No opportunities yet. Be the first to share one."}
               </p>
+              {!sharedOpportunityId &&
+                (debouncedDiscoverQuery || activeDiscoverFilterCount > 0) && (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => {
+                      setDiscoverQuery("");
+                      handleClearDiscoverFilters();
+                    }}
+                  >
+                    Clear search and filters
+                  </Button>
+                )}
             </div>
           )}
           {loadMoreOpportunitiesError && (

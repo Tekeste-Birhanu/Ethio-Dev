@@ -200,57 +200,95 @@ router.patch('/me', requireSameOrigin, authenticate, async (req, res) => {
   }
 })
 
-router.post('/me/password', requireSameOrigin, authenticate, async (req, res) => {
-  const currentPassword = typeof req.body?.currentPassword === 'string'
-    ? req.body.currentPassword
-    : ''
-  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : ''
-  const errors = {}
-  const passwordLength = Array.from(newPassword).length
+export function createPasswordUpdateHandler(database = prisma) {
+  return async (req, res) => {
+    const currentPassword = typeof req.body?.currentPassword === 'string'
+      ? req.body.currentPassword
+      : ''
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : ''
+    const confirmPassword = typeof req.body?.confirmPassword === 'string'
+      ? req.body.confirmPassword
+      : ''
 
-  if (!currentPassword || currentPassword.length > 128) {
-    errors.currentPassword = 'Enter your current password.'
-  }
-  if (passwordLength < 8 || passwordLength > 128) {
-    errors.newPassword = 'Password must be at least 8 characters.'
-  }
-  if (Object.keys(errors).length > 0) {
-    return res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'Check the highlighted fields.', fields: errors },
-    })
-  }
+    try {
+      const user = await database.user.findUnique({
+        where: { id: req.auth.user.id },
+        select: { passwordHash: true, googleSubject: true },
+      })
+      if (!user) {
+        return res.status(404).json({
+          error: { code: 'PROFILE_NOT_FOUND', message: 'This profile could not be found.' },
+        })
+      }
 
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.auth.user.id },
-      select: { passwordHash: true },
-    })
-    if (!user?.passwordHash) {
-      return res.status(409).json({
-        error: { code: 'PASSWORD_NOT_AVAILABLE', message: 'This account does not have a password.' },
+      const errors = {}
+      const passwordLength = Array.from(newPassword).length
+      if (user.passwordHash && (!currentPassword || currentPassword.length > 128)) {
+        errors.currentPassword = 'Enter your current password.'
+      }
+      if (passwordLength < 8 || passwordLength > 128) {
+        errors.newPassword = 'Password must be between 8 and 128 characters.'
+      }
+      if (newPassword !== confirmPassword) {
+        errors.confirmPassword = 'Passwords do not match.'
+      }
+      if (Object.keys(errors).length > 0) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Enter a valid password and make sure the confirmation matches.',
+            fields: errors,
+          },
+        })
+      }
+
+      if (user.passwordHash) {
+        if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+          return res.status(400).json({
+            error: {
+              code: 'INVALID_CURRENT_PASSWORD',
+              message: 'Current password is incorrect.',
+              fields: { currentPassword: 'Current password is incorrect.' },
+            },
+          })
+        }
+
+        await database.user.update({
+          where: { id: req.auth.user.id },
+          data: { passwordHash: await hashPassword(newPassword) },
+        })
+        return res.json({ message: 'Password updated.' })
+      }
+
+      if (!user.googleSubject) {
+        return res.status(409).json({
+          error: {
+            code: 'PASSWORD_SETUP_UNAVAILABLE',
+            message: 'This account cannot add a password.',
+          },
+        })
+      }
+
+      const passwordHash = await hashPassword(newPassword)
+      const updatedUser = await database.user.updateMany({
+        where: { id: req.auth.user.id, passwordHash: null, googleSubject: { not: null } },
+        data: { passwordHash },
+      })
+      if (updatedUser.count !== 1) {
+        return res.status(409).json({
+          error: { code: 'PASSWORD_ALREADY_SET', message: 'This account already has a password.' },
+        })
+      }
+      return res.json({ message: 'Password added. You can now sign in with Google or your email and password.' })
+    } catch {
+      console.error('Password credential could not be saved')
+      return res.status(500).json({
+        error: { code: 'INTERNAL_ERROR', message: 'Could not save your password. Try again.' },
       })
     }
-    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
-      return res.status(400).json({
-        error: {
-          code: 'INVALID_CURRENT_PASSWORD',
-          message: 'Current password is incorrect.',
-          fields: { currentPassword: 'Current password is incorrect.' },
-        },
-      })
-    }
-
-    await prisma.user.update({
-      where: { id: req.auth.user.id },
-      data: { passwordHash: await hashPassword(newPassword) },
-    })
-    return res.json({ message: 'Password updated.' })
-  } catch {
-    console.error('Password change failed')
-    return res.status(500).json({
-      error: { code: 'INTERNAL_ERROR', message: 'Could not change your password.' },
-    })
   }
-})
+}
+
+router.post('/me/password', requireSameOrigin, authenticate, createPasswordUpdateHandler())
 
 export default router

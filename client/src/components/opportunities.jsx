@@ -286,7 +286,7 @@ function OpportunityCard({
     <article className="opportunity-card min-w-0 rounded-2xl border border-border bg-surface p-5 max-[420px]:p-4">
       <header className="opportunity-card-author flex min-w-0 items-center gap-3">
         <a
-          className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-[#28634f] bg-selected font-bold text-accent-light no-underline"
+          className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline"
           href={`/profile/${encodeURIComponent(opportunity.owner.username)}`}
           aria-label={`${opportunity.owner.name}'s profile`}
         >
@@ -373,7 +373,7 @@ function OpportunityCard({
       </header>
       <p
         ref={descriptionRef}
-        className={`opportunity-card-description mt-[17px] wrap-anywhere whitespace-pre-wrap text-base leading-[1.65] text-[#e1e8e8]${isDescriptionExpanded ? "" : " line-clamp-5"}`}
+        className={`opportunity-card-description mt-[17px] max-w-[72ch] wrap-anywhere whitespace-pre-wrap text-base leading-[1.65] text-[#e1e8e8]${isDescriptionExpanded ? "" : " line-clamp-5"}`}
         id={`opportunity-description-${opportunity.id}`}
       >
         {opportunity.description}
@@ -381,7 +381,7 @@ function OpportunityCard({
       {hasLongDescription && (
         <div className="opportunity-card-expand-row mt-2 flex justify-end">
           <button
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-accent-light hover:text-[#a0f1d2]"
+            className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-[#c0cece] hover:text-accent-light"
             type="button"
             aria-expanded={isDescriptionExpanded}
             aria-controls={`opportunity-description-${opportunity.id}`}
@@ -396,7 +396,7 @@ function OpportunityCard({
         experience ||
         city) && (
         <div
-          className="opportunity-card-metadata mt-[15px] flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[420px]:items-start max-[420px]:gap-x-2 max-[420px]:gap-y-[10px] max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
+          className="opportunity-card-metadata mt-4 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
           aria-label="Opportunity details"
         >
           {categories.length > 0 && (
@@ -566,17 +566,12 @@ function OpportunityCard({
             }}
           >
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  className="m-0 text-xl font-bold text-ink"
-                  id={`collab-request-heading-${opportunity.id}`}
-                >
-                  Request to collab
-                </h2>
-                <p className="mb-0 mt-1 text-sm text-muted">
-                  Send {opportunity.owner.name} an optional message.
-                </p>
-              </div>
+              <h2
+                className="m-0 text-xl font-bold text-ink"
+                id={`collab-request-heading-${opportunity.id}`}
+              >
+                Request to collab
+              </h2>
               <button
                 className="grid size-9 flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-2xl leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60"
                 type="button"

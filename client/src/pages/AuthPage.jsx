@@ -1,8 +1,10 @@
 import { useState } from "react";
+import PasswordRecoveryPage from "./PasswordRecoveryPage.jsx";
 
 export default function AuthPage(props) {
   const {
     mode,
+    heroOpportunity,
     handleAppNavigation,
     setMessage,
     handleSubmit,
@@ -15,6 +17,7 @@ export default function AuthPage(props) {
     isSubmitting,
     message,
     switchMode,
+    resetToken,
   } = props;
   const [showPassword, setShowPassword] = useState(false);
   const [signupStep, setSignupStep] = useState(1);
@@ -23,6 +26,15 @@ export default function AuthPage(props) {
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
   const isRegistration = mode === "register";
+  if (["forgot-password", "reset-password", "password-reset-complete"].includes(mode)) {
+    return (
+      <PasswordRecoveryPage
+        mode={mode}
+        token={resetToken}
+        switchMode={switchMode}
+      />
+    );
+  }
   const passwordValue = isRegistration
     ? registration.password
     : credentials.password;
@@ -108,41 +120,98 @@ export default function AuthPage(props) {
   }
 
   return (
-    <main className="grid min-h-[100dvh] grid-cols-1 bg-[#101416] text-[#f1f5f3] min-[761px]:h-[100dvh] min-[761px]:min-h-0 min-[761px]:grid-cols-2 min-[761px]:overflow-hidden">
+    <main className="grid min-h-[100dvh] grid-cols-1 bg-page text-ink min-[761px]:h-[100dvh] min-[761px]:min-h-0 min-[761px]:grid-cols-2 min-[761px]:overflow-hidden">
       <section
-        className="relative flex min-w-0 flex-col overflow-hidden bg-[#101b19] px-6 pt-6 pb-2 [background:radial-gradient(ellipse_at_70%_0%,_rgb(23_70_55_/_42%),_transparent_55%),_#101b19] max-[760px]:hidden min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:px-[clamp(32px,4.45vw,64px)] min-[761px]:py-12"
+        className="relative flex min-w-0 flex-col bg-surface px-6 py-8 max-[760px]:hidden min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:px-[clamp(32px,4.45vw,64px)] min-[761px]:py-12"
         aria-label="About EthioDev"
       >
-        <div className="mt-11 w-full pb-[22px] min-[761px]:mt-[clamp(100px,15.2vh,146px)] min-[761px]:w-[min(100%,592px)] min-[761px]:py-0">
-          <h1 className="m-0 text-[clamp(36px,9vw,48px)] font-semibold leading-[1.09] tracking-[-1.8px] min-[761px]:text-[clamp(42px,4.2vw,60px)] min-[761px]:tracking-[-2.8px]">
-            Your next chapter
-            <br />
-            <span className="text-[#49ddb5]">starts here.</span>
-          </h1>
-          <p className="mt-3 mb-0 max-w-[520px] text-[14px] leading-[1.6] tracking-[-0.16px] text-[#9ca9a5] min-[761px]:mt-5 min-[761px]:max-w-[470px] min-[761px]:text-[18px]">
-            Connect, collaborate, and grow with the Ethiopian developer
-            community.
-          </p>
+        <div className="text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">
+          Ethio<span className="text-[#55d188]">Dev</span>
+        </div>
+        <div className="my-auto grid w-full gap-8 py-12 min-[761px]:w-[min(100%,_592px)]">
+          <div>
+            <h1 className="m-0 text-[clamp(42px,4.2vw,60px)] font-medium leading-[1.05] tracking-[-0.03em]">
+              Find a collaborator.
+              <br />
+              <span className="text-[#55d188]">Build it together.</span>
+            </h1>
+            <p className="mt-5 mb-0 max-w-[470px] text-[18px] leading-[1.6] text-[#aab7b2]">
+              Discover opportunities and meet developers across Ethiopia.
+            </p>
+          </div>
+          {heroOpportunity?.owner?.name && heroOpportunity.description && (
+            <article
+              className="w-full max-w-[520px] rounded-2xl border border-[#293330] bg-[#141a16] p-5"
+              aria-label="Example of an open collaboration opportunity"
+            >
+              <header className="flex items-start justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-[#1c5937] text-sm font-semibold text-[#e4f4e9]"
+                    aria-hidden="true"
+                  >
+                    {heroOpportunity.owner.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-sm font-medium text-ink">
+                      {heroOpportunity.owner.name}
+                    </p>
+                    <p className="m-0 truncate text-xs text-[#91a2a5]">
+                      @{heroOpportunity.owner.username}
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 pt-1 text-xs text-[#aab7b2]">
+                  Open opportunity
+                </span>
+              </header>
+              <p className="mb-0 mt-4 line-clamp-3 text-sm leading-6 text-[#d9e1e2]">
+                {heroOpportunity.description}
+              </p>
+              {heroOpportunity.skillsSought?.length > 0 && (
+                <ul className="mt-4 flex list-none flex-wrap gap-2 p-0" aria-label="Skills sought">
+                  {heroOpportunity.skillsSought.slice(0, 3).map((skill) => (
+                    <li
+                      className="rounded-md border border-[#303a3e] px-2 py-1 text-xs text-[#aab7b2]"
+                      key={skill}
+                    >
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          )}
         </div>
       </section>
 
       <section
-        className="relative flex min-w-0 flex-col items-center justify-start bg-[#101416] px-6 pt-[88px] pb-6 max-[760px]:min-h-[100dvh] min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:justify-center min-[761px]:overflow-hidden min-[761px]:border-l min-[761px]:border-[#293330] min-[761px]:px-10 min-[761px]:pt-14 min-[761px]:pb-6 [@media(min-width:761px)_and_(max-height:700px)]:overflow-y-auto max-[420px]:px-5"
+        className="relative flex min-w-0 flex-col items-center justify-start bg-page px-6 pt-[88px] pb-6 max-[760px]:min-h-[100dvh] min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:justify-center min-[761px]:overflow-hidden min-[761px]:border-l min-[761px]:border-[#293330] min-[761px]:px-10 min-[761px]:pt-14 min-[761px]:pb-6 [@media(min-width:761px)_and_(max-height:700px)]:overflow-y-auto max-[420px]:px-5"
         aria-labelledby="auth-heading"
       >
         <button
-          className="absolute top-[22px] right-[22px] grid size-10 cursor-pointer place-items-center rounded-[13px] border border-[#30383a] bg-[#171d1f] text-[23px] leading-none text-[#f1f5f3] transition-colors duration-[120ms] hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3 min-[761px]:top-8 min-[761px]:right-6 min-[761px]:size-12 min-[761px]:rounded-2xl"
+          className="absolute top-[22px] right-[22px] grid size-10 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-composer text-ink transition-colors duration-[120ms] hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 min-[761px]:top-8 min-[761px]:right-6 min-[761px]:size-12 min-[761px]:rounded-xl"
           type="button"
           aria-label="Close and return to Discover"
           onClick={returnToDiscover}
         >
-          ×
+          <svg
+            aria-hidden="true"
+            className="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
         </button>
 
         <div className="my-auto w-full max-w-[400px]">
           <header className="mb-7 min-[761px]:mb-5">
             <h2
-              className="m-0 text-[25px] text-center font-semibold leading-[1.2] tracking-[-0.9px] text-[#f1f5f3] min-[761px]:text-[32px]"
+              className="m-0 text-[25px] text-center font-semibold leading-[1.2] tracking-[-0.9px] text-ink min-[761px]:text-[32px]"
               id="auth-heading"
             >
               {isRegistration ? "Join EthioDev" : "Sign in to EthioDev"}
@@ -151,7 +220,7 @@ export default function AuthPage(props) {
 
           <div className="grid gap-5 min-[761px]:gap-4">
             <a
-              className="flex min-h-[52px] items-center justify-center gap-3 rounded-lg border border-[#30383a] bg-[#171d1f] text-sm font-medium text-[#f1f5f3] no-underline transition-[border-color,background] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3"
+              className="flex min-h-[52px] items-center justify-center gap-3 rounded-lg border border-[#303a3e] bg-composer text-sm font-medium text-ink no-underline transition-[border-color,background] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
               href="/api/auth/google"
             >
               <img
@@ -166,7 +235,7 @@ export default function AuthPage(props) {
               className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-[11px]"
               aria-hidden="true"
             >
-              <span>or continue with email or username</span>
+              <span>or use your email or username</span>
             </div>
 
             <form
@@ -183,10 +252,10 @@ export default function AuthPage(props) {
                   </p>
                   <div className="grid grid-cols-2 gap-2" aria-hidden="true">
                     <span
-                      className={`h-1 rounded-full ${signupStep >= 1 ? "bg-[#49ddb5]" : "bg-[#30383a]"}`}
+                      className={`h-1 rounded-full ${signupStep >= 1 ? "bg-[#55d188]" : "bg-[#303a3e]"}`}
                     />
                     <span
-                      className={`h-1 rounded-full ${signupStep >= 2 ? "bg-[#49ddb5]" : "bg-[#30383a]"}`}
+                      className={`h-1 rounded-full ${signupStep >= 2 ? "bg-[#55d188]" : "bg-[#303a3e]"}`}
                     />
                   </div>
                 </div>
@@ -200,13 +269,13 @@ export default function AuthPage(props) {
                   return (
                     <div className="grid min-w-0 gap-2.5" key={field.name}>
                       <label
-                        className="text-sm font-medium text-[#f1f5f3]"
+                        className="text-sm font-medium text-ink"
                         htmlFor={field.name}
                       >
                         {label}
                       </label>
                       <input
-                        className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#30383a] bg-[#171d1f] px-3 text-sm text-[#f1f5f3] outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#49ddb5] focus-visible:shadow-[0_0_0_3px_rgb(73_221_181_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                        className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                         {...field}
                         id={field.name}
                         name={field.name}
@@ -238,13 +307,13 @@ export default function AuthPage(props) {
               ) : !isRegistration ? (
                 <div className="grid min-w-0 gap-2.5">
                   <label
-                    className="text-sm font-medium text-[#f1f5f3]"
+                    className="text-sm font-medium text-ink"
                     htmlFor="identifier"
                   >
                     Email or username
                   </label>
                   <input
-                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#30383a] bg-[#171d1f] px-3 text-sm text-[#f1f5f3] outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#49ddb5] focus-visible:shadow-[0_0_0_3px_rgb(73_221_181_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                     id="identifier"
                     name="identifier"
                     type="text"
@@ -261,14 +330,14 @@ export default function AuthPage(props) {
               {(!isRegistration || signupStep === 2) && (
                 <div className="grid min-w-0 gap-2.5">
                   <label
-                    className="text-sm font-medium text-[#f1f5f3]"
+                    className="text-sm font-medium text-ink"
                     htmlFor="password"
                   >
                     Password
                   </label>
                   <div className="relative">
                     <input
-                      className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#30383a] bg-[#171d1f] py-0 pr-12 pl-3 text-sm text-[#f1f5f3] outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#49ddb5] focus-visible:shadow-[0_0_0_3px_rgb(73_221_181_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                      className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer py-0 pr-12 pl-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}
@@ -297,7 +366,7 @@ export default function AuthPage(props) {
                       }
                     />
                     <button
-                      className="absolute top-1/2 right-3 grid h-8 w-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3"
+                      className="absolute top-1/2 right-3 grid h-8 w-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
                       type="button"
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
@@ -327,13 +396,13 @@ export default function AuthPage(props) {
               {isRegistration && signupStep === 2 && (
                 <div className="grid min-w-0 gap-2.5">
                   <label
-                    className="text-sm font-medium text-[#f1f5f3]"
+                    className="text-sm font-medium text-ink"
                     htmlFor="confirm-password"
                   >
                     Confirm password
                   </label>
                   <input
-                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#30383a] bg-[#171d1f] px-3 text-sm text-[#f1f5f3] outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#49ddb5] focus-visible:shadow-[0_0_0_3px_rgb(73_221_181_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                     id="confirm-password"
                     name="confirmPassword"
                     type="password"
@@ -368,7 +437,7 @@ export default function AuthPage(props) {
                 <div className="grid grid-cols-2 gap-3">
                   {signupStep === 2 && (
                     <button
-                      className="min-h-[52px] w-full cursor-pointer rounded-lg border border-[#30383a] bg-[#171d1f] px-4 py-3 text-sm font-medium text-[#f1f5f3] transition-[background,border-color] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3"
+                      className="min-h-[52px] w-full cursor-pointer rounded-lg border border-[#303a3e] bg-composer px-4 py-3 text-sm font-medium text-ink transition-[background,border-color] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
                       type="button"
                       onClick={() => {
                         setSignupStep(1);
@@ -379,7 +448,7 @@ export default function AuthPage(props) {
                     </button>
                   )}
                   <button
-                    className={`min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#22cca0] px-6 py-3 text-sm font-semibold text-[#06271e] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#35d8ac] focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70 ${signupStep === 1 ? "col-span-2" : ""}`}
+                    className={`min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-3 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70 ${signupStep === 1 ? "col-span-2" : ""}`}
                     type="submit"
                     disabled={isSubmitting}
                   >
@@ -391,13 +460,22 @@ export default function AuthPage(props) {
                   </button>
                 </div>
               ) : (
-                <button
-                  className="min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#22cca0] px-6 py-3 text-sm font-semibold text-[#06271e] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#35d8ac] focus-visible:outline-3 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
-                  type="submit"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? "Signing in..." : "Sign in"}
-                </button>
+                <div className="grid gap-3">
+                  <button
+                    className="min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-3 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Signing in..." : "Sign in"}
+                  </button>
+                  <button
+                    className="cursor-pointer border-0 bg-transparent p-1 text-sm font-medium text-[#55d188] hover:text-[#58ce87] focus-visible:outline-2 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
+                    type="button"
+                    onClick={() => changeMode("forgot-password")}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               )}
 
               {message && (
@@ -416,7 +494,7 @@ export default function AuthPage(props) {
               ? "Already have an account?"
               : "Don’t have an account?"}{" "}
             <button
-              className="cursor-pointer border-0 bg-transparent p-0 font-medium text-[#49ddb5] hover:text-[#7af0cb] focus-visible:outline-2 focus-visible:outline-[#9af1d0] focus-visible:outline-offset-3"
+              className="cursor-pointer border-0 bg-transparent p-0 font-medium text-[#55d188] hover:text-[#58ce87] focus-visible:outline-2 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
               type="button"
               onClick={() => changeMode(isRegistration ? "login" : "register")}
             >

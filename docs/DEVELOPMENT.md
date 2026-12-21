@@ -33,6 +33,8 @@ npm.cmd --prefix server exec -- prisma migrate deploy
 
 For Google sign-in, create a **Web application** OAuth client. Add `http://localhost:3000/api/auth/google/callback` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` in `server/.env`; the callback URL must exactly match the URI in Google Cloud Console. If the consent screen is in testing mode, add your Google account as a test user. Keep the downloaded client-secret JSON outside the repository. Do not commit `server/.env` or put secrets in `.env.example`.
 
+For password recovery, configure a verified sender in Brevo, then set `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME` in `server/.env`. Reset links are built from `CLIENT_ORIGIN`, so set it to the client URL users open. Keep the API key server-side and out of source control. Password reset requests return the same confirmation for registered and unregistered email addresses; links expire after 30 minutes and can be used once. PostgreSQL stores hashed throttle keys and shares request limits across API instances. Apply the new Prisma migration before using password recovery.
+
 ## Run locally
 
 Open two PowerShell terminals at the repository root.

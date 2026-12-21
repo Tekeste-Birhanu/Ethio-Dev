@@ -89,6 +89,7 @@ model User {
   createdAt                       DateTime                         @default(now())
   updatedAt                       DateTime                         @updatedAt
   sessions                        Session[]
+  passwordResetToken              PasswordResetToken?
   skills                          UserSkill[]
   opportunities                   Opportunity[]
   comments                        Comment[]
@@ -129,6 +130,25 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PasswordResetThrottle {
+  id        String   @id
+  count     Int
+  startedAt DateTime
+
+  @@index([startedAt])
 }
 
 model Opportunity {
