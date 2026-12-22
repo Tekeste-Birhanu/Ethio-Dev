@@ -76,7 +76,7 @@ Run these from the repository root in PowerShell. Use `npm` instead of `npm.cmd`
 | Lint client | `npm.cmd --prefix client run lint` |
 | Build client for production | `npm.cmd --prefix client run build` |
 | Run client browser smoke tests | `npm.cmd --prefix client run test:e2e` |
-| Apply database migrations | `npm.cmd --prefix server exec -- prisma migrate deploy` |
+| Apply database migrations | `npm.cmd --prefix server run migrate:deploy` |
 
 The client and API run in separate terminals. The server development command does not watch files; restart it manually after changing server code.
 

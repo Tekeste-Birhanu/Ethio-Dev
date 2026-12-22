@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DiscoverPage from "./pages/DiscoverPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
@@ -218,7 +218,11 @@ function readAppRoute() {
       publicUsername: "",
       sharedOpportunityId: "",
       settingsSection:
-        window.location.hash === "#password" ? "password" : "account",
+        window.location.hash === "#password"
+          ? "password"
+          : window.location.hash === "#account"
+            ? "account"
+            : "menu",
     };
   }
 
@@ -1968,7 +1972,12 @@ function App() {
         setPage("auth");
         return;
       }
-      const section = destination === "settings:password" ? "password" : "account";
+      const section =
+        destination === "settings"
+          ? "menu"
+          : destination === "settings:password"
+            ? "password"
+            : "account";
       setPublicUsername("");
       setSharedOpportunityId("");
       if (profileData?.username !== user.username) {
@@ -1977,7 +1986,10 @@ function App() {
       }
       setSettingsSection(section);
       setPage("settings");
-      const path = `${APP_PATHS.settings}#${section}`;
+      const path =
+        section === "menu"
+          ? APP_PATHS.settings
+          : `${APP_PATHS.settings}#${section}`;
       if (`${window.location.pathname}${window.location.hash}` !== path) {
         const historyMethod = page === "settings" ? "replaceState" : "pushState";
         window.history[historyMethod](window.history.state, "", path);
@@ -2178,7 +2190,7 @@ function App() {
           {user.username && user.profileDetailsPromptPending ? (
             <>
               <h1
-                className="max-[520px]:[font-size:26px]"
+                className="max-[520px]:[font-size:24px]"
                 id="signed-in-heading"
               >
                 Complete your profile
@@ -2209,7 +2221,7 @@ function App() {
           ) : user.username ? (
             <>
               <h1
-                className="max-[520px]:[font-size:26px]"
+                className="max-[520px]:[font-size:24px]"
                 id="signed-in-heading"
               >
                 You’re signed in
@@ -2232,7 +2244,7 @@ function App() {
           ) : (
             <>
               <h1
-                className="max-[520px]:[font-size:26px]"
+                className="max-[520px]:[font-size:24px]"
                 id="signed-in-heading"
               >
                 Choose a username
@@ -2266,7 +2278,7 @@ function App() {
                   />
                   {fieldErrors.username && (
                     <span
-                      className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                      className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                       id="google-username-error"
                     >
                       {fieldErrors.username}
@@ -2281,7 +2293,7 @@ function App() {
           )}
           {message && (
             <p
-              className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+              className="form-message [color:#ffaaaa] [font-size:14px] leading-normal"
               role="status"
             >
               {message}
@@ -2299,7 +2311,7 @@ function App() {
           className="auth-card [width:min(100%,_440px)] [padding:38px] [border:1px_solid_#252d31] [border-radius:20px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_24%)] [padding:28px_22px]"
           aria-labelledby="signed-in-heading"
         >
-          <h1 className="max-[520px]:[font-size:26px]" id="signed-in-heading">
+          <h1 className="max-[520px]:[font-size:24px]" id="signed-in-heading">
             Complete your profile
           </h1>
           <p className="profile-prompt [margin:8px_0_24px] [color:#aebabb] [line-height:1.5]">
@@ -2326,7 +2338,7 @@ function App() {
           </form>
           {message && (
             <p
-              className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+              className="form-message [color:#ffaaaa] [font-size:14px] leading-normal"
               role="status"
             >
               {message}
@@ -2484,7 +2496,7 @@ function App() {
 
     return (
       <main className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
-        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "pb-24 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
+        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
           <AppSidebar
             user={user}
             activePage={
@@ -2615,7 +2627,7 @@ function App() {
               >
                 <ModalHeader>
                   <h2
-                    className="max-[600px]:[font-size:21px]"
+                    className="max-[600px]:[font-size:20px]"
                     id="delete-opportunity-heading"
                   >
                     Delete opportunity?
@@ -2631,7 +2643,7 @@ function App() {
                 </ModalHeader>
                 <div className="profile-modal-scroll [&::-webkit-scrollbar]:hidden confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px]">
                   <p
-                    className="[margin:0] [color:#c0cece] [line-height:1.6]"
+                    className="[margin:0] [color:#c0cece] leading-relaxed"
                     id="delete-opportunity-description"
                   >
                     This will remove the opportunity from your profile and
@@ -2639,7 +2651,7 @@ function App() {
                   </p>
                   {deleteOpportunityError && (
                     <p
-                      className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+                      className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
                       role="alert"
                     >
                       {deleteOpportunityError}
@@ -2657,7 +2669,7 @@ function App() {
                   </Button>
                   <Button
                     variant="danger"
-                    className="[padding-inline:12px] [font-size:13px]"
+                    className="[padding-inline:12px] [font-size:14px]"
                     type="button"
                     onClick={confirmDeleteOpportunity}
                     disabled={isDeletingOpportunity}
@@ -2690,7 +2702,7 @@ function App() {
               >
                 <ModalHeader>
                   <h2
-                    className="max-[600px]:[font-size:21px]"
+                    className="max-[600px]:[font-size:20px]"
                     id="complete-opportunity-heading"
                   >
                     Mark this opportunity as completed?
@@ -2706,7 +2718,7 @@ function App() {
                 </ModalHeader>
                 <div className="profile-modal-scroll confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:16px_20px]">
                   <p
-                    className="[margin:0] [color:#c0cece] [line-height:1.6]"
+                    className="[margin:0] [color:#c0cece] leading-relaxed"
                     id="complete-opportunity-description"
                   >
                     This ends recruiting and closes pending requests. You
@@ -2714,7 +2726,7 @@ function App() {
                     your profile and in Discover as completed work.
                   </p>
                   {completeOpportunityError && (
-                    <p className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]" role="alert">
+                    <p className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]" role="alert">
                       {completeOpportunityError}
                     </p>
                   )}
@@ -2853,7 +2865,7 @@ function App() {
           )}
         </div>
         {!user && !isCheckingSession && (
-          <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
+          <aside className="border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
             <div className="mx-auto grid w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:w-full max-[760px]:grid-cols-1">
               <div className="col-start-1 flex min-w-0 flex-col justify-center px-3 py-2 max-[1024px]:hidden">
                 <p className="m-0 text-lg font-semibold text-ink">Build together.</p>

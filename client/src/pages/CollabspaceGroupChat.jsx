@@ -773,7 +773,7 @@ export default function CollabspaceGroupChat({
                       {!ownMessage && (
                         isFirstInGroup ? (
                           <span
-                            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#2b5942] bg-[#11271d] text-sm font-bold text-[#62e29f]"
+                            className="grid size-11 shrink-0 place-items-center rounded-full border border-[#2b5942] bg-[#11271d] text-sm font-semibold text-[#62e29f]"
                             aria-hidden="true"
                           >
                             {(
@@ -852,7 +852,7 @@ export default function CollabspaceGroupChat({
                               )}
                               {(isLastInGroup || isEditing) && (
                                 <time
-                                  className="mt-1 block text-right text-[11px] text-[#91a2a5]"
+                                  className="mt-1 block text-right text-xs text-[#91a2a5]"
                                   dateTime={message.createdAt}
                                 >
                                   {message.clientMessageId && !message.id
@@ -916,7 +916,7 @@ export default function CollabspaceGroupChat({
                             )}
                               {(isLastInGroup || isEditing) && (
                                 <time
-                                  className="mt-1 block text-right text-[11px] text-[#91a2a5]"
+                                  className="mt-1 block text-right text-xs text-[#91a2a5]"
                                   dateTime={message.createdAt}
                                 >
                                   {message.clientMessageId && !message.id

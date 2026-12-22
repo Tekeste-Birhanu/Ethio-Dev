@@ -342,7 +342,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
   );
 
   return (
-    <main className="app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
+    <main className="app-main-content mx-auto flex min-h-[100dvh] w-full max-w-[1200px] min-w-0 flex-col p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
       <header className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -364,7 +364,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                 <path d="m15 18-6-6 6-6" />
               </svg>
             </button>
-            <h1 className="m-0 text-xl font-bold tracking-[-0.02em] text-ink">
+            <h1 className="m-0 text-xl font-semibold tracking-normal text-ink">
               Notifications
             </h1>
           </div>
@@ -399,7 +399,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
           </button>
         </header>
 
-        <section className="grid gap-3" aria-label="Notifications">
+        <section className="flex flex-1 flex-col gap-3" aria-label="Notifications">
           {isLoading ? (
             <p
               className="rounded-2xl border border-[#252d31] bg-[#101512] p-6 text-center text-muted"
@@ -408,9 +408,11 @@ export default function NotificationsPage({ handleAppNavigation }) {
               Loading notifications…
             </p>
           ) : incomingItems.length === 0 && Object.keys(loadErrors).length === 0 ? (
-            <p className="rounded-2xl border border-[#252d31] bg-[#101512] p-6 text-center text-muted">
-              You’re all caught up.
-            </p>
+            <div className="grid flex-1 place-items-center" role="status">
+              <p className="m-0 rounded-2xl border border-[#252d31] bg-[#101512] px-8 py-6 text-center text-muted">
+                You’re all caught up.
+              </p>
+            </div>
           ) : (
             <>
               {Object.entries(loadErrors).map(([source, sourceError]) => (
@@ -439,7 +441,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                 >
                   <header className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <h2 className="m-0 text-lg font-bold text-ink">
+                      <h2 className="m-0 text-lg font-semibold text-ink">
                         {request.request?.recipient?.name ?? "A developer"}{" "}
                         accepted your collaboration request
                       </h2>
@@ -451,7 +453,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                       </time>
                     </div>
                     {!request.readAt && (
-                      <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-[#06251a]">
+                      <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-[#06251a]">
                         New
                       </span>
                     )}
@@ -478,7 +480,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                 >
                   <header className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="m-0 text-lg font-bold text-ink">
+                      <h2 className="m-0 text-lg font-semibold text-ink">
                         {request.sender.name}
                         <span className="ml-2 text-sm font-normal text-muted">
                           @{request.sender.username}
@@ -533,7 +535,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                         Decline
                       </button>
                       <button
-                        className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:opacity-60"
+                        className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:opacity-60"
                         type="button"
                         disabled={Boolean(actionRequestId)}
                         onClick={() => resolveInvitation(request, "ACCEPTED")}
@@ -610,7 +612,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2
-                    className="m-0 text-xl font-bold text-ink"
+                    className="m-0 text-xl font-semibold text-ink"
                     id="collaboration-request-title"
                   >
                     Collaboration request
@@ -725,7 +727,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                   </button>
                   <div className="flex flex-wrap justify-end gap-2 max-[520px]:grid max-[520px]:grid-cols-1">
                     <button
-                      className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60 max-[520px]:w-full"
+                      className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60 max-[520px]:w-full"
                       type="button"
                       disabled={Boolean(actionRequestId)}
                       onClick={() =>
@@ -867,7 +869,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                         </button>
                         {createSpace ? (
                           <button
-                            className="min-h-10 cursor-pointer rounded-lg bg-button px-4 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+                            className="min-h-10 cursor-pointer rounded-lg bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
                             type="button"
                             disabled={isCreatingSpace || !spaceName.trim()}
                             onClick={createCollabspace}
@@ -876,7 +878,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
                           </button>
                         ) : spaces.length > 0 ? (
                           <button
-                            className="min-h-10 cursor-pointer rounded-lg bg-button px-4 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+                            className="min-h-10 cursor-pointer rounded-lg bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
                             type="button"
                             disabled={
                               Boolean(actionRequestId) ||

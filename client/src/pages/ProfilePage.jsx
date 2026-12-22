@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { useDialogA11y } from "../hooks/useDialogA11y.js";
+import { useEffect, useState } from "react";
 import {
   Button,
   ModalCloseButton,
@@ -73,13 +72,6 @@ export default function ProfilePage(props) {
     user,
   } = props;
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [isMobileSettingsNavOpen, setIsMobileSettingsNavOpen] = useState(false);
-  const [isMobileSettingsNavMounted, setIsMobileSettingsNavMounted] =
-    useState(false);
-  const mobileSettingsNavCloseTimerRef = useRef(null);
-  const mobileSettingsTriggerRef = useRef(null);
-  const mobileSettingsCloseRef = useRef(null);
-  const mobileSettingsDialogRef = useRef(null);
   const [inviteOptions, setInviteOptions] = useState({
     collabspaces: [],
   });
@@ -93,31 +85,6 @@ export default function ProfilePage(props) {
   const [inviteSuccess, setInviteSuccess] = useState("");
   const [outgoingInvitations, setOutgoingInvitations] = useState([]);
   const [outgoingInvitationsError, setOutgoingInvitationsError] = useState("");
-
-  function openMobileSettingsNav() {
-    window.clearTimeout(mobileSettingsNavCloseTimerRef.current);
-    setIsMobileSettingsNavMounted(true);
-    window.requestAnimationFrame(() => setIsMobileSettingsNavOpen(true));
-  }
-
-  function closeMobileSettingsNav() {
-    setIsMobileSettingsNavOpen(false);
-    window.clearTimeout(mobileSettingsNavCloseTimerRef.current);
-    mobileSettingsNavCloseTimerRef.current = window.setTimeout(() => {
-      setIsMobileSettingsNavMounted(false);
-    }, 220);
-  }
-
-  useDialogA11y(mobileSettingsDialogRef, {
-    open: isMobileSettingsNavOpen,
-    onClose: closeMobileSettingsNav,
-    initialFocusRef: mobileSettingsCloseRef,
-  });
-
-  useEffect(
-    () => () => window.clearTimeout(mobileSettingsNavCloseTimerRef.current),
-    [],
-  );
 
   useEffect(() => {
     if (!inviteDialogOpen) return undefined;
@@ -254,7 +221,7 @@ export default function ProfilePage(props) {
 
   return (
     <section
-      className={`app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pt-2 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]${page === "profile" || page === "public-profile" ? " profile-main-content [padding-inline:24px] [padding-top:20px] max-[760px]:[padding-inline:12px] max-[760px]:[padding-top:12px]" : ""}`}
+      className={`app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 pb-8 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${page === "profile" || page === "public-profile" ? "profile-main-content px-6 pt-5 max-[760px]:px-4 max-[760px]:pt-6" : page === "settings" ? "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-6" : "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-2"}`}
     >
       <section className="profile-shell mx-auto w-full max-w-[1440px] min-w-0">
         {page !== "profile" &&
@@ -291,7 +258,7 @@ export default function ProfilePage(props) {
               aria-labelledby="create-opportunity-heading"
             >
               <h1
-                className="[margin:0_0_28px] [color:#f4f7f7] [font-size:clamp(26px,_5vw,_36px)] [letter-spacing:-0.04em]"
+                className="[margin:0_0_28px] [color:#f4f7f7] [font-size:24px] min-[761px]:[font-size:30px] [letter-spacing:0]"
                 id="create-opportunity-heading"
               >
                 {editingOpportunityId
@@ -328,7 +295,7 @@ export default function ProfilePage(props) {
                   />
                   {fieldErrors.description && (
                     <span
-                      className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                      className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                       id="opportunity-description-error"
                     >
                       {fieldErrors.description}
@@ -344,7 +311,7 @@ export default function ProfilePage(props) {
                     Skills
                   </label>
                   <p
-                    className="field-hint [display:block] [margin:6px_0_10px] [color:#91a2a5] [font-size:13px] [line-height:1.5]"
+                    className="field-hint [display:block] [margin:6px_0_10px] [color:#91a2a5] [font-size:14px] [line-height:1.5]"
                     id="opportunity-skills-hint"
                   >
                     Add skill tags to help developers find this opportunity.
@@ -414,7 +381,7 @@ export default function ProfilePage(props) {
                   )}
                   {fieldErrors.skillsSought && (
                     <span
-                      className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                      className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                       id="opportunity-skills-error"
                     >
                       {fieldErrors.skillsSought}
@@ -430,7 +397,7 @@ export default function ProfilePage(props) {
                     <div className="opportunity-category-options [display:flex] [flex-wrap:wrap] [gap:8px]">
                       {opportunityCategoryOptions.map(([value, label]) => (
                         <label
-                          className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [gap:8px] [padding:7px_11px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px]"
+                          className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [gap:8px] [padding:7px_11px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:14px]"
                           key={value}
                         >
                           <input
@@ -446,7 +413,7 @@ export default function ProfilePage(props) {
                       ))}
                     </div>
                     {fieldErrors.categories && (
-                      <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                      <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                         {fieldErrors.categories}
                       </span>
                     )}
@@ -476,7 +443,7 @@ export default function ProfilePage(props) {
                         ))}
                       </select>
                       {fieldErrors.experienceSought && (
-                        <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                        <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                           {fieldErrors.experienceSought}
                         </span>
                       )}
@@ -501,7 +468,7 @@ export default function ProfilePage(props) {
                         placeholder="For local collaboration"
                       />
                       {fieldErrors.city && (
-                        <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                        <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                           {fieldErrors.city}
                         </span>
                       )}
@@ -541,7 +508,7 @@ export default function ProfilePage(props) {
               </form>
               {message && (
                 <p
-                  className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+                  className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
                   role="status"
                 >
                   {message}
@@ -554,9 +521,17 @@ export default function ProfilePage(props) {
                 <button
                   className="mt-0.5 grid size-8 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
-                  aria-label="Back to profile"
-                  title="Back to profile"
-                  onClick={() => handleAppNavigation("profile")}
+                  aria-label={
+                    settingsSection === "menu" ? "Back to profile" : "Back to settings"
+                  }
+                  title={
+                    settingsSection === "menu" ? "Back to profile" : "Back to settings"
+                  }
+                  onClick={() =>
+                    handleAppNavigation(
+                      settingsSection === "menu" ? "profile" : "settings",
+                    )
+                  }
                 >
                   <svg
                     aria-hidden="true"
@@ -573,300 +548,262 @@ export default function ProfilePage(props) {
                 </button>
                 <div className="min-w-0">
                   <h1
-                    className="m-0 text-3xl font-bold tracking-tight text-ink"
+                    className="m-0 text-3xl font-semibold tracking-tight text-ink"
                     id="settings-heading"
                   >
-                    Settings
+                    <span className="max-[760px]:hidden">Settings</span>
+                    <span className="hidden max-[760px]:inline">
+                      {settingsSection === "menu"
+                        ? "Settings"
+                        : settingsSection === "password"
+                          ? "Password"
+                          : "Account"}
+                    </span>
                   </h1>
                 </div>
               </header>
-              <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-8 max-[760px]:grid-cols-1 max-[760px]:gap-5">
-                <div className="min-[761px]:hidden">
-                  <button
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-ink hover:bg-[#171f23] focus-visible:outline-2 focus-visible:outline-focus"
-                    type="button"
-                    aria-label="Menu"
-                    aria-controls="mobile-settings-sections"
-                    aria-haspopup="dialog"
-                    aria-expanded={isMobileSettingsNavOpen}
-                    ref={mobileSettingsTriggerRef}
-                    onClick={openMobileSettingsNav}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      className="size-5 shrink-0 text-muted"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    >
-                      <rect x="3.5" y="4" width="17" height="16" rx="2" />
-                      <path d="M9 4v16" />
-                    </svg>
-                    Menu
-                  </button>
-                  {isMobileSettingsNavMounted && (
-                    <div
-                      className={`fixed inset-0 z-[80] bg-black/40 transition-opacity duration-200 ease-out motion-reduce:transition-none ${isMobileSettingsNavOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
-                      onMouseDown={(event) => {
-                        if (event.target === event.currentTarget)
-                          closeMobileSettingsNav();
-                      }}
-                    >
-                      <section
-                        ref={mobileSettingsDialogRef}
-                        className={`fixed inset-y-0 left-0 flex w-[min(84vw,320px)] flex-col border-r border-border bg-page px-5 py-4 shadow-[12px_0_32px_rgb(0_0_0_/_28%)] transition-transform duration-200 ease-out motion-reduce:transition-none ${isMobileSettingsNavOpen ? "translate-x-0" : "-translate-x-full"}`}
-                        id="mobile-settings-sections"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-hidden={!isMobileSettingsNavOpen}
-                        aria-labelledby="mobile-settings-nav-title"
-                      >
-                        <header className="mb-5 flex items-center justify-between border-b border-border pb-4">
-                          <h2 className="m-0 text-base font-semibold text-ink" id="mobile-settings-nav-title">
-                            Settings
-                          </h2>
-                          <button
-                            className="grid size-10 place-items-center rounded-lg border border-border bg-surface text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-                            type="button"
-                            aria-label="Close Settings navigation"
-                            ref={mobileSettingsCloseRef}
-                            onClick={closeMobileSettingsNav}
-                          >
-                            <svg
-                              aria-hidden="true"
-                              className="size-5"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                            >
-                              <path d="m6 6 12 12M18 6 6 18" />
-                            </svg>
-                          </button>
-                        </header>
-                        <nav className="grid gap-1" aria-label="Settings sections">
-                          {[
-                            ["account", "Account", "user"],
-                            ["password", "Password", "lock"],
-                          ].map(([key, label, icon]) => (
-                            <button
-                              className={`flex min-h-12 items-center gap-3 rounded-lg border-0 px-3 text-left text-sm font-semibold ${settingsSection === key ? "bg-selected text-accent-light" : "bg-transparent text-muted hover:bg-white/5 hover:text-ink"}`}
-                              key={key}
-                              type="button"
-                              aria-current={
-                                settingsSection === key ? "page" : undefined
-                              }
-                              onClick={() => {
-                                closeMobileSettingsNav();
-                                setFieldErrors({});
-                                setMessage("");
-                                handleAppNavigation(`settings:${key}`);
-                              }}
-                            >
-                              <svg
-                                aria-hidden="true"
-                                className="size-[18px] shrink-0"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                {icon === "user" ? (
-                                  <>
-                                    <circle cx="12" cy="8" r="3.5" />
-                                    <path d="M5 20a7 7 0 0 1 14 0" />
-                                  </>
-                                ) : (
-                                  <>
-                                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                                    <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" />
-                                  </>
-                                )}
-                              </svg>
-                              <span>{label}</span>
-                            </button>
-                          ))}
-                        </nav>
-                        <div className="mt-2 border-t border-border pt-2">
-                          <button
-                            className="flex min-h-11 w-full items-center gap-3 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-semibold text-[#df9292] hover:bg-[#3a2024] hover:text-[#ffc1c1] focus-visible:outline-2 focus-visible:outline-focus"
-                            type="button"
-                            onClick={handleSignOut}
-                            disabled={isSubmitting}
-                          >
-                            <svg
-                              aria-hidden="true"
-                              className="size-[18px] shrink-0"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M10 17l5-5-5-5m5 5H3" />
-                              <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                            </svg>
-                            Sign out
-                          </button>
-                        </div>
-                      </section>
-                    </div>
-                  )}
-                </div>
+              {settingsSection === "menu" ? (
                 <nav
-                  className="grid content-start gap-1 max-[760px]:hidden"
+                  className="grid max-w-2xl gap-0"
                   aria-label="Settings sections"
                 >
+                  <h2 className="mb-2 mt-1 text-lg font-semibold text-muted">
+                    Your account
+                  </h2>
                   {[
-                    ["account", "Account"],
-                    ["password", "Password"],
-                  ].map(([key, label]) => (
+                    ["account", "Account", "Profile details", "account"],
+                    ["password", "Password", "Sign-in and security", "password"],
+                  ].map(([key, label, description, icon]) => (
                     <button
-                      className={`min-h-11 rounded-lg border-0 px-3 text-left text-sm font-semibold transition-colors ${settingsSection === key ? "bg-selected text-accent-light" : "bg-transparent text-muted hover:bg-white/5 hover:text-ink"}`}
+                      className="flex min-h-[72px] items-center gap-4 rounded-lg border-0 bg-transparent px-3 py-3 text-left text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
                       key={key}
                       type="button"
-                      aria-pressed={settingsSection === key}
                       onClick={() => {
                         setFieldErrors({});
                         setMessage("");
                         handleAppNavigation(`settings:${key}`);
                       }}
                     >
-                      {label}
+                      <svg
+                        aria-hidden="true"
+                        className="size-6 shrink-0 text-ink"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        {icon === "account" ? (
+                          <>
+                            <circle cx="12" cy="8" r="3.5" />
+                            <path d="M5 20a7 7 0 0 1 14 0" />
+                          </>
+                        ) : (
+                          <>
+                            <rect x="4" y="10" width="16" height="11" rx="2" />
+                            <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" />
+                          </>
+                        )}
+                      </svg>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-base font-medium">
+                          {label}
+                        </span>
+                        <span className="mt-1 block text-sm leading-5 text-muted">
+                          {description}
+                        </span>
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-muted"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
                     </button>
                   ))}
-                  <div className="my-2 border-t border-border" aria-hidden="true" />
+                  <div
+                    className="my-3 -mx-3 h-1.5 bg-[#202629]"
+                    aria-hidden="true"
+                  />
                   <button
-                    className="min-h-11 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-semibold text-[#df9292] hover:bg-[#3a2024] hover:text-[#ffc1c1] focus-visible:outline-2 focus-visible:outline-focus"
+                    className="flex min-h-[60px] items-center gap-4 rounded-lg border-0 bg-transparent px-3 text-left text-base font-medium text-[#df9292] hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
                     type="button"
                     onClick={handleSignOut}
                     disabled={isSubmitting}
                   >
+                    <svg
+                      aria-hidden="true"
+                      className="size-6 shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M10 17l5-5-5-5m5 5H3" />
+                      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                    </svg>
                     Sign out
                   </button>
                 </nav>
-                <section
-                  className="min-w-0 rounded-2xl border border-border bg-surface p-6 max-[600px]:p-4"
-                  aria-labelledby="settings-section-heading"
-                >
-                  {settingsSection === "password" ? (
-                    <>
-                      <h2
-                        className="m-0 text-xl font-semibold text-ink"
-                        id="settings-section-heading"
+              ) : (
+                <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-8 max-[760px]:grid-cols-1 max-[760px]:gap-5">
+                  <nav
+                    className="grid content-start gap-1 max-[760px]:hidden"
+                    aria-label="Settings sections"
+                  >
+                    {[
+                      ["account", "Account"],
+                      ["password", "Password"],
+                    ].map(([key, label]) => (
+                      <button
+                        className={`min-h-11 rounded-lg border-0 px-3 text-left text-sm font-semibold transition-colors ${settingsSection === key ? "bg-selected text-accent-light" : "bg-transparent text-muted hover:bg-white/5 hover:text-ink"}`}
+                        key={key}
+                        type="button"
+                        aria-pressed={settingsSection === key}
+                        onClick={() => {
+                          setFieldErrors({});
+                          setMessage("");
+                          handleAppNavigation(`settings:${key}`);
+                        }}
                       >
-                        Password
-                      </h2>
-                      {!profileData.hasPassword && (
-                        <p className="mb-5 mt-2 max-w-xl text-sm leading-relaxed text-muted">
-                          Add a password so you can sign in with your email or username as well as Google.
-                        </p>
-                      )}
-                      <form
-                        className="grid max-w-xl gap-0"
-                        onSubmit={handlePasswordChange}
-                        noValidate
-                      >
-                        {(profileData.hasPassword
-                          ? [
-                              "currentPassword",
-                              "newPassword",
-                              "confirmPassword",
-                            ]
-                          : ["newPassword", "confirmPassword"]
-                        ).map((fieldName) => {
-                          const labels = {
-                            currentPassword: "Current password",
-                            newPassword: "New password",
-                            confirmPassword: profileData.hasPassword
-                              ? "Confirm new password"
-                              : "Confirm password",
-                          };
-                          return (
-                            <div
-                              className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] [display:grid] [gap:8px] [margin-bottom:18px]"
-                              key={fieldName}
-                            >
-                              <label
-                                className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
-                                htmlFor={`settings-${fieldName}`}
+                        {label}
+                      </button>
+                    ))}
+                    <div className="my-2 border-t border-border" aria-hidden="true" />
+                    <button
+                      className="min-h-11 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-semibold text-[#df9292] hover:bg-[#3a2024] hover:text-[#ffc1c1] focus-visible:outline-2 focus-visible:outline-focus"
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={isSubmitting}
+                    >
+                      Sign out
+                    </button>
+                  </nav>
+                  <section
+                    className="min-w-0 rounded-2xl border border-border bg-surface p-6 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"
+                    aria-labelledby="settings-section-heading"
+                  >
+                    {settingsSection === "password" ? (
+                      <>
+                        <h2
+                          className="m-0 text-xl font-semibold text-ink max-[760px]:hidden"
+                          id="settings-section-heading"
+                        >
+                          Password
+                        </h2>
+                        {!profileData.hasPassword && (
+                          <p className="mb-5 mt-2 max-w-xl text-sm leading-relaxed text-muted">
+                            Add a password so you can sign in with your email or username as well as Google.
+                          </p>
+                        )}
+                        <form
+                          className="grid max-w-xl gap-0"
+                          onSubmit={handlePasswordChange}
+                          noValidate
+                        >
+                          {(profileData.hasPassword
+                            ? [
+                                "currentPassword",
+                                "newPassword",
+                                "confirmPassword",
+                              ]
+                            : ["newPassword", "confirmPassword"]
+                          ).map((fieldName) => {
+                            const labels = {
+                              currentPassword: "Current password",
+                              newPassword: "New password",
+                              confirmPassword: profileData.hasPassword
+                                ? "Confirm new password"
+                                : "Confirm password",
+                            };
+                            return (
+                              <div
+                                className="form-field [&_input::placeholder]:text-[#788588] [&_input[aria-invalid=true]]:border-[#f27a7a] [&_select[aria-invalid=true]]:border-[#f27a7a] [&_textarea[aria-invalid=true]]:border-[#f27a7a] [display:grid] [gap:8px] [margin-bottom:18px]"
+                                key={fieldName}
                               >
-                                {labels[fieldName]}
-                              </label>
-                              <div className="relative">
-                                <input
-                                  className="pr-16"
-                                  id={`settings-${fieldName}`}
-                                  name={fieldName}
-                                  type={
-                                    visiblePasswordFields[fieldName]
-                                      ? "text"
-                                      : "password"
-                                  }
-                                  autoComplete={
-                                    fieldName === "currentPassword"
-                                      ? "current-password"
-                                      : "new-password"
-                                  }
-                                  minLength={
-                                    fieldName === "currentPassword"
-                                      ? undefined
-                                      : 8
-                                  }
-                                  maxLength={128}
-                                  value={passwordForm[fieldName]}
-                                  onChange={handlePasswordFormChange}
-                                  required
-                                  aria-invalid={Boolean(fieldErrors[fieldName])}
-                                />
-                                <button
-                                  className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-                                  type="button"
-                                  aria-label={`${visiblePasswordFields[fieldName] ? "Hide" : "Show"} ${labels[fieldName].toLowerCase()}`}
-                                  aria-pressed={Boolean(
-                                    visiblePasswordFields[fieldName],
-                                  )}
-                                  onClick={() =>
-                                    setVisiblePasswordFields((current) => ({
-                                      ...current,
-                                      [fieldName]: !current[fieldName],
-                                    }))
-                                  }
+                                <label
+                                  className="[color:#d9e1e2] [font-size:14px] [font-weight:600]"
+                                  htmlFor={`settings-${fieldName}`}
                                 >
-                                  <svg
-                                    aria-hidden="true"
-                                    className="size-5"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    {visiblePasswordFields[fieldName] ? (
-                                      <>
-                                        <path d="m3 3 18 18" />
-                                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                                        <path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a15.4 15.4 0 0 1-3.1 3.8" />
-                                        <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.1-.8" />
-                                      </>
-                                    ) : (
-                                      <>
-                                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                                        <circle cx="12" cy="12" r="3" />
-                                      </>
+                                  {labels[fieldName]}
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    className="pr-16"
+                                    id={`settings-${fieldName}`}
+                                    name={fieldName}
+                                    type={
+                                      visiblePasswordFields[fieldName]
+                                        ? "text"
+                                        : "password"
+                                    }
+                                    autoComplete={
+                                      fieldName === "currentPassword"
+                                        ? "current-password"
+                                        : "new-password"
+                                    }
+                                    minLength={
+                                      fieldName === "currentPassword"
+                                        ? undefined
+                                        : 8
+                                    }
+                                    maxLength={128}
+                                    value={passwordForm[fieldName]}
+                                    onChange={handlePasswordFormChange}
+                                    required
+                                    aria-invalid={Boolean(fieldErrors[fieldName])}
+                                  />
+                                  <button
+                                    className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                                    type="button"
+                                    aria-label={`${visiblePasswordFields[fieldName] ? "Hide" : "Show"} ${labels[fieldName].toLowerCase()}`}
+                                    aria-pressed={Boolean(
+                                      visiblePasswordFields[fieldName],
                                     )}
-                                  </svg>
-                                </button>
-                              </div>
+                                    onClick={() =>
+                                      setVisiblePasswordFields((current) => ({
+                                        ...current,
+                                        [fieldName]: !current[fieldName],
+                                      }))
+                                    }
+                                  >
+                                    <svg
+                                      aria-hidden="true"
+                                      className="size-5"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="1.8"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    >
+                                      {visiblePasswordFields[fieldName] ? (
+                                        <>
+                                          <path d="m3 3 18 18" />
+                                          <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                                          <path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a15.4 15.4 0 0 1-3.1 3.8" />
+                                          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.1-.8" />
+                                        </>
+                                      ) : (
+                                        <>
+                                          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                          <circle cx="12" cy="12" r="3" />
+                                        </>
+                                      )}
+                                    </svg>
+                                  </button>
+                                </div>
                               {fieldErrors[fieldName] && (
-                                <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                                <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                                   {fieldErrors[fieldName]}
                                 </span>
                               )}
@@ -897,7 +834,7 @@ export default function ProfilePage(props) {
                   ) : (
                     <>
                       <h2
-                        className="m-0 text-xl font-semibold text-ink"
+                        className="m-0 text-xl font-semibold text-ink max-[760px]:hidden"
                         id="settings-section-heading"
                       >
                         Account
@@ -924,7 +861,7 @@ export default function ProfilePage(props) {
                             aria-invalid={Boolean(fieldErrors.name)}
                           />
                           {fieldErrors.name && (
-                            <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                            <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                               {fieldErrors.name}
                             </span>
                           )}
@@ -948,7 +885,7 @@ export default function ProfilePage(props) {
                             aria-invalid={Boolean(fieldErrors.username)}
                           />
                           {fieldErrors.username && (
-                            <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                            <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                               {fieldErrors.username}
                             </span>
                           )}
@@ -981,36 +918,37 @@ export default function ProfilePage(props) {
                   )}
                 </section>
               </div>
+              )}
             </section>
           ) : (
             <>
               <article
-                className="profile-panel public-profile w-full px-4 pb-4 pt-4 max-[760px]:px-3 max-[760px]:pb-3 max-[760px]:pt-3"
+                className="profile-panel public-profile w-full px-4 pb-4 pt-4 max-[760px]:px-0 max-[760px]:pb-0 max-[760px]:pt-0"
                 aria-labelledby="profile-name"
               >
                 <header
-                  className="profile-header grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-5 gap-y-4 max-[760px]:grid-cols-[72px_minmax(0,1fr)]"
+                  className="profile-header grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-5 gap-y-4 max-[760px]:grid-cols-[72px_minmax(0,1fr)_40px] max-[760px]:gap-x-3"
                 >
                   <div
-                    className="profile-avatar grid size-[88px] shrink-0 place-items-center rounded-full border-4 border-[#101512] bg-selected text-[30px] font-bold text-accent-light shadow-[0_0_0_1px_#28634f] max-[760px]:size-[72px] max-[760px]:text-[25px]"
+                    className="profile-avatar grid size-20 shrink-0 place-items-center rounded-full border border-border bg-surface text-3xl font-semibold text-accent-light max-[760px]:size-16 max-[760px]:text-2xl"
                     aria-hidden="true"
                   >
                     {profileData.name.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="profile-identity min-w-0">
                     <h1
-                      className="m-0 min-w-0 overflow-hidden text-ellipsis text-[32px] font-bold leading-tight tracking-[-0.04em] text-ink max-[760px]:text-[25px]"
+                      className="m-0 min-w-0 overflow-hidden text-ellipsis text-3xl font-semibold leading-tight tracking-tight text-ink max-[760px]:text-2xl"
                       id="profile-name"
                     >
                       {profileData.name}
                     </h1>
-                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                      <p className="m-0 text-[15px] text-muted">
+                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-2">
+                      <p className="m-0 text-base text-muted">
                         @{profileData.username}
                       </p>
                       {isOwnProfile && (
                         <button
-                          className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-[#303a3e] bg-[#151c18] px-3 text-sm font-semibold text-ink hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                          className="hidden min-h-10 shrink-0 items-center gap-2 rounded-lg border-0 bg-[#151c18] px-3 text-sm font-semibold text-ink transition-colors hover:bg-[#20292d] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 min-[761px]:inline-flex"
                           type="button"
                           onClick={() => handleAppNavigation("settings:account")}
                         >
@@ -1032,6 +970,28 @@ export default function ProfilePage(props) {
                       )}
                     </div>
                   </div>
+                  {isOwnProfile && (
+                    <div className="col-start-3 row-start-1 self-start min-[761px]:hidden">
+                      <button
+                        className="grid size-12 place-items-center rounded-lg border-0 bg-transparent text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+                        type="button"
+                        aria-label="Open settings"
+                        onClick={() => handleAppNavigation("settings")}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          className="size-6"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        >
+                          <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
                 </header>
                 {!isOwnProfile && user && (
                   <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -1108,7 +1068,7 @@ export default function ProfilePage(props) {
                       <ModalHeader>
                         <div className="min-w-0">
                           <h2
-                            className="m-0 text-xl font-bold text-ink"
+                            className="m-0 text-xl font-semibold text-ink"
                             id="invite-developer-heading"
                           >
                             Invite {profileData.name}
@@ -1267,7 +1227,7 @@ export default function ProfilePage(props) {
                               Cancel
                             </button>
                             <button
-                              className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-bold text-[#f4fff7] hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+                              className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
                               type="submit"
                               disabled={
                                 inviteSubmitting ||
@@ -1286,21 +1246,21 @@ export default function ProfilePage(props) {
                   </div>
                 )}
                 {profileData.description && (
-                  <p className="profile-description mt-6 max-w-[72ch] whitespace-pre-wrap text-[16px] leading-[1.65] text-[#d9e1e2] [overflow-wrap:anywhere]">
+                  <p className="profile-description mt-6 max-w-[72ch] whitespace-pre-wrap text-base leading-7 text-[#d9e1e2] [overflow-wrap:anywhere]">
                     {profileData.description}
                   </p>
                 )}
                 {(profileData.city ||
                   profileData.experience ||
                   profileData.skills.length > 0) && (
-                  <div className="profile-facts mt-4 flex flex-wrap items-center gap-2 text-sm text-[#c7d2d3]">
+                  <div className="profile-facts mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
                     {profileData.city && (
                       <span
-                        className="[display:inline-flex] [align-items:center] [gap:6px]"
+                        className="inline-flex min-h-8 items-center gap-2"
                         aria-label={`Location: ${profileData.city}`}
                       >
                         <svg
-                          className="[width:16px] [height:16px] [fill:none] [stroke:#68D996] [stroke-width:1.8] [stroke-linecap:round] [stroke-linejoin:round]"
+                          className="size-4 shrink-0 fill-none stroke-current [stroke-width:1.7] [stroke-linecap:round] [stroke-linejoin:round]"
                           viewBox="0 0 24 24"
                           aria-hidden="true"
                         >
@@ -1310,31 +1270,12 @@ export default function ProfilePage(props) {
                         {profileData.city}
                       </span>
                     )}
-                    {profileData.city &&
-                      (profileData.experience ||
-                        profileData.skills.length > 0) && (
-                        <span
-                          className="[margin-inline:4px] [color:#59696c]"
-                          aria-hidden="true"
-                        >
-                          |
-                        </span>
-                      )}
                     {profileData.experience && (
-                      <span className="[display:inline-flex] [min-height:30px] [align-items:center] [padding:0_10px] [border:1px_solid_#28634f] [border-radius:999px] [background:#18231C] [color:#58CE87] [font-size:13px]">
+                      <span className="inline-flex min-h-8 items-center rounded-md bg-selected px-3 text-xs font-medium text-accent-light">
                         {profileData.experience[0] +
                           profileData.experience.slice(1).toLowerCase()}
                       </span>
                     )}
-                    {profileData.experience &&
-                      profileData.skills.length > 0 && (
-                        <span
-                          className="[margin-inline:4px] [color:#59696c]"
-                          aria-hidden="true"
-                        >
-                          |
-                        </span>
-                      )}
                     {profileData.skills.length > 0 && (
                       <ul
                         className="profile-skills m-0 flex max-w-full list-none flex-wrap gap-2 p-0"
@@ -1342,12 +1283,10 @@ export default function ProfilePage(props) {
                       >
                         {profileData.skills.map((skill) => (
                           <li
-                            className="[display:inline-flex] [min-height:30px] [box-sizing:border-box] [align-items:center] [justify-content:center] [padding:0_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#1f292c] [font-size:13px] [line-height:1] [color:#c7d2d3]"
+                            className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-3 text-xs text-[#c7d2d3]"
                             key={skill}
                           >
-                            <span className="[transform:translateY(-1px)]">
-                              {skill}
-                            </span>
+                            {skill}
                           </li>
                         ))}
                       </ul>
@@ -1356,7 +1295,7 @@ export default function ProfilePage(props) {
                 )}
                 {message && (
                   <p
-                    className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+                    className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
                     role="status"
                   >
                     {message}
@@ -1383,7 +1322,7 @@ export default function ProfilePage(props) {
                   >
                     <ModalHeader>
                       <h2
-                        className="max-[600px]:[font-size:21px]"
+                        className="max-[600px]:[font-size:20px]"
                         id="delete-opportunity-heading"
                       >
                         Delete opportunity?
@@ -1399,7 +1338,7 @@ export default function ProfilePage(props) {
                     </ModalHeader>
                     <div className="profile-modal-scroll [&::-webkit-scrollbar]:hidden confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px]">
                       <p
-                        className="[margin:0] [color:#c0cece] [line-height:1.6]"
+                        className="[margin:0] [color:#c0cece] leading-relaxed"
                         id="delete-opportunity-description"
                       >
                         This will remove the opportunity from your profile and
@@ -1407,7 +1346,7 @@ export default function ProfilePage(props) {
                       </p>
                       {deleteOpportunityError && (
                         <p
-                          className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+                          className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
                           role="alert"
                         >
                           {deleteOpportunityError}
@@ -1425,7 +1364,7 @@ export default function ProfilePage(props) {
                       </Button>
                       <Button
                         variant="danger"
-                        className="[padding-inline:12px] [font-size:13px]"
+                        className="[padding-inline:12px] [font-size:14px]"
                         type="button"
                         onClick={confirmDeleteOpportunity}
                         disabled={isDeletingOpportunity}
@@ -1441,14 +1380,14 @@ export default function ProfilePage(props) {
               {(isOwnProfile || page === "public-profile") && (
                 <>
                   <nav
-                    className="profile-content-tabs mt-3 mb-[14px] flex gap-6 border-b border-[#252d31]"
+                    className="profile-content-tabs my-4 flex gap-6 border-b border-border"
                     aria-label={
                       isOwnProfile ? "Profile sections" : "Profile posts"
                     }
                   >
                     {isOwnProfile && (
                       <button
-                        className="profile-tab [display:inline-flex] [align-items:center] [margin-bottom:-1px] [padding:10px_2px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#9baeb3] [cursor:pointer] [font:inherit] [font-weight:600]"
+                        className="profile-tab [display:inline-flex] [align-items:center] [margin-bottom:-1px] [padding:8px_4px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#aebabb] [cursor:pointer] [font:inherit] [font-weight:500] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                         type="button"
                         aria-pressed={profileTab === "requests"}
                         onClick={() => setProfileTab("requests")}
@@ -1457,7 +1396,7 @@ export default function ProfilePage(props) {
                       </button>
                     )}
                     <button
-                      className="profile-tab [display:inline-flex] [align-items:center] [gap:8px] [margin-bottom:-1px] [padding:10px_2px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#9baeb3] [cursor:pointer] [font:inherit] [font-weight:600]"
+                      className="profile-tab [display:inline-flex] [align-items:center] [gap:8px] [margin-bottom:-1px] [padding:8px_4px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#aebabb] [cursor:pointer] [font:inherit] [font-weight:500] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                       type="button"
                       aria-pressed={
                         !isOwnProfile || profileTab === "opportunities"
@@ -1468,7 +1407,7 @@ export default function ProfilePage(props) {
                     </button>
                     {isOwnProfile && (
                       <button
-                        className="profile-tab [display:inline-flex] [align-items:center] [gap:8px] [margin-bottom:-1px] [padding:10px_2px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#9baeb3] [cursor:pointer] [font:inherit] [font-weight:600]"
+                        className="profile-tab [display:inline-flex] [align-items:center] [gap:8px] [margin-bottom:-1px] [padding:8px_4px_12px] [border:0] [border-bottom:2px_solid_transparent] [background:transparent] [color:#aebabb] [cursor:pointer] [font:inherit] [font-weight:500] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                         type="button"
                         aria-pressed={profileTab === "saved"}
                         onClick={() => setProfileTab("saved")}
@@ -1499,7 +1438,7 @@ export default function ProfilePage(props) {
                           {myOpportunitiesError}
                         </p>
                       ) : myOpportunities.length > 0 ? (
-                        <div className="opportunity-feed grid gap-[14px]">
+                        <div className="opportunity-feed grid gap-4">
                           {myOpportunities.map((opportunity) => (
                             <OpportunityCard
                               key={opportunity.id}
@@ -1562,7 +1501,7 @@ export default function ProfilePage(props) {
                           {savedOpportunitiesError}
                         </p>
                       ) : savedOpportunities.length > 0 ? (
-                        <div className="opportunity-feed grid gap-[14px]">
+                        <div className="opportunity-feed grid gap-4">
                           {savedOpportunities.map((opportunity) => (
                             <OpportunityCard
                               key={opportunity.id}
@@ -1714,7 +1653,7 @@ export default function ProfilePage(props) {
           )
         ) : (
           <p
-            className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+            className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
             role="status"
           >
             {message || "Could not load profile."}

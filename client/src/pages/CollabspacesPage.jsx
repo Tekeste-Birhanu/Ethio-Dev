@@ -69,7 +69,7 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
           ];
           return (
             <span
-              className={`-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] text-[11px] font-bold ${avatarColors[index % avatarColors.length]}`}
+              className={`-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] text-xs font-semibold ${avatarColors[index % avatarColors.length]}`}
               key={member.id}
               aria-hidden="true"
             >
@@ -78,14 +78,14 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
           );
         })}
         {members.length > 3 && (
-          <span className="-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] bg-[#26332d] text-[10px] font-semibold text-[#c5d3cb]">
+          <span className="-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] bg-[#26332d] text-xs font-semibold text-[#c5d3cb]">
             +{members.length - 3}
           </span>
         )}
       </span>
       {collabspace.unreadCount > 0 && (
         <span
-          className="grid min-h-6 min-w-6 shrink-0 place-items-center rounded-full bg-[#45d695] px-2 text-xs font-bold text-[#06120c]"
+          className="grid min-h-6 min-w-6 shrink-0 place-items-center rounded-full bg-[#45d695] px-2 text-xs font-semibold text-[#06120c]"
           aria-label={`${collabspace.unreadCount} unread group messages`}
         >
           {collabspace.unreadCount}
@@ -128,7 +128,7 @@ function CollabspaceCard({ collabspace, onOpen }) {
         </span>
         {collabspace.unreadCount > 0 && (
           <span
-            className="grid size-5 shrink-0 place-items-center rounded-full bg-[#45d695] text-[10px] font-bold text-[#06120c]"
+            className="grid size-5 shrink-0 place-items-center rounded-full bg-[#45d695] text-xs font-semibold text-[#06120c]"
             aria-label={`${collabspace.unreadCount} unread group messages`}
           >
             {collabspace.unreadCount}
@@ -157,7 +157,7 @@ function CollabspaceCard({ collabspace, onOpen }) {
             ];
             return (
               <span
-                className={`-ml-2 first:ml-0 grid size-7 place-items-center rounded-full border-2 border-[#0b110e] text-[9px] font-bold ${colors[index % colors.length]}`}
+                className={`-ml-2 first:ml-0 grid size-7 place-items-center rounded-full border-2 border-[#0b110e] text-xs font-semibold ${colors[index % colors.length]}`}
                 key={member.id}
                 aria-hidden="true"
               >
@@ -633,7 +633,7 @@ export default function CollabspacesPage({
                     </svg>
                   </button>
                   <div className="min-w-0 flex-1">
-                    <h1 className="m-0 truncate text-base font-bold tracking-[-0.02em] text-ink">
+                    <h1 className="m-0 truncate text-base font-semibold tracking-normal text-ink">
                       {selected.name}
                     </h1>
                   </div>
@@ -799,7 +799,7 @@ export default function CollabspacesPage({
                 aria-labelledby="create-collabspace-title"
               >
                 <h2
-                  className="m-0 text-lg font-bold"
+                  className="m-0 text-lg font-semibold"
                   id="create-collabspace-title"
                 >
                   Create a Collabspace

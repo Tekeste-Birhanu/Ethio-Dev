@@ -283,10 +283,10 @@ function OpportunityCard({
   }, [isOwnerMenuOpen]);
 
   return (
-    <article className="opportunity-card min-w-0 rounded-2xl border border-border bg-surface p-5 max-[420px]:p-4">
+    <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-6 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:py-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
       <header className="opportunity-card-author flex min-w-0 items-center gap-3">
         <a
-          className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline"
+          className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline max-[760px]:size-10"
           href={`/profile/${encodeURIComponent(opportunity.owner.username)}`}
           aria-label={`${opportunity.owner.name}'s profile`}
         >
@@ -299,14 +299,14 @@ function OpportunityCard({
           >
             {opportunity.owner.name}
           </a>
-          <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-muted">
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted">
             @{opportunity.owner.username} ·{" "}
             {formatPostTime(opportunity.createdAt)}
           </span>
         </div>
         {opportunity.status !== "OPEN" && (
           <span
-            className={`opportunity-status opportunity-status-${opportunity.status.toLowerCase()} [margin-left:auto] [padding:5px_9px] [border-radius:999px] [background:#18231C] [color:#58CE87] [font-size:11px] [font-weight:700]`}
+            className={`opportunity-status opportunity-status-${opportunity.status.toLowerCase()} [margin-left:auto] [padding:5px_9px] [border-radius:999px] [background:#18231C] [color:#58CE87] [font-size:12px] [font-weight:600]`}
           >
             {opportunity.status[0] + opportunity.status.slice(1).toLowerCase()}
           </span>
@@ -318,7 +318,7 @@ function OpportunityCard({
             onToggle={(event) => setIsOwnerMenuOpen(event.currentTarget.open)}
           >
             <summary
-              className="[display:grid] [width:34px] [height:34px] [place-items:center] [border-radius:50%] [color:#aebabb] [font-size:18px] [font-weight:700] [letter-spacing:1px] [line-height:1] [list-style:none] [cursor:pointer]"
+              className="[display:grid] [width:34px] [height:34px] [place-items:center] [border-radius:50%] [color:#aebabb] [font-size:18px] [font-weight:600] [letter-spacing:1px] [line-height:1] [list-style:none] [cursor:pointer]"
               aria-label="Opportunity actions"
             >
               •••
@@ -371,32 +371,47 @@ function OpportunityCard({
           </details>
         )}
       </header>
-      <p
-        ref={descriptionRef}
-        className={`opportunity-card-description mt-[17px] max-w-[72ch] wrap-anywhere whitespace-pre-wrap text-base leading-[1.65] text-[#e1e8e8]${isDescriptionExpanded ? "" : " line-clamp-5"}`}
-        id={`opportunity-description-${opportunity.id}`}
-      >
-        {opportunity.description}
-      </p>
-      {hasLongDescription && (
-        <div className="opportunity-card-expand-row mt-2 flex justify-end">
+      <div className="opportunity-card-copy relative mt-[17px] max-w-[72ch] max-[760px]:mt-3">
+        <p
+          ref={descriptionRef}
+          className={`opportunity-card-description wrap-anywhere whitespace-pre-wrap text-[15px] font-normal leading-6 text-[#e1e8e8] max-[760px]:text-base max-[760px]:leading-normal${isDescriptionExpanded ? "" : " line-clamp-5"}`}
+          id={`opportunity-description-${opportunity.id}`}
+        >
+          {opportunity.description}
+          {isDescriptionExpanded && hasLongDescription && (
+            <>
+              {" "}
+              <button
+                className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-[#c0cece] hover:text-accent-light"
+                type="button"
+                aria-expanded="true"
+                aria-controls={`opportunity-description-${opportunity.id}`}
+                onClick={() => setIsDescriptionExpanded(false)}
+              >
+                Show less
+              </button>
+            </>
+          )}
+        </p>
+        {hasLongDescription && !isDescriptionExpanded && (
           <button
-            className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-[#c0cece] hover:text-accent-light"
+            className="absolute bottom-0 right-0 cursor-pointer border-0 bg-[linear-gradient(90deg,transparent_0%,var(--color-surface)_22%)] pl-3 text-sm font-medium leading-relaxed text-[#c0cece] hover:text-accent-light max-[760px]:bg-[linear-gradient(90deg,transparent_0%,var(--color-page)_22%)] max-[760px]:leading-normal"
             type="button"
-            aria-expanded={isDescriptionExpanded}
+            aria-expanded="false"
+            aria-label="Show more"
             aria-controls={`opportunity-description-${opportunity.id}`}
-            onClick={() => setIsDescriptionExpanded((expanded) => !expanded)}
+            onClick={() => setIsDescriptionExpanded(true)}
           >
-            {isDescriptionExpanded ? "Show less" : "Show more"}
+            … more
           </button>
-        </div>
-      )}
+        )}
+      </div>
       {(categories.length > 0 ||
         opportunity.skillsSought.length > 0 ||
         experience ||
         city) && (
         <div
-          className="opportunity-card-metadata mt-4 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
+          className="opportunity-card-metadata mt-4 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[760px]:mt-3 max-[760px]:gap-y-2 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
           aria-label="Opportunity details"
         >
           {categories.length > 0 && (
@@ -443,13 +458,13 @@ function OpportunityCard({
           )}
         </div>
       )}
-      <footer className="opportunity-card-actions mt-4 flex flex-wrap items-center gap-2">
+      <footer className="opportunity-card-actions mt-4 flex flex-wrap items-center gap-2 max-[760px]:mt-3 max-[760px]:gap-1">
         {onRequest &&
           !isOwner &&
           opportunity.status === "OPEN" &&
           (requestStatus ? (
             <span
-              className="rounded-lg border border-[#28634f] bg-[#18231C] px-3 py-2 text-[13px] font-semibold text-accent-light"
+              className="rounded-lg border border-[#28634f] bg-[#18231C] px-3 py-2 text-xs font-semibold text-accent-light"
               role="status"
             >
               {requestStatus === "PENDING"
@@ -460,7 +475,7 @@ function OpportunityCard({
             </span>
           ) : (
             <button
-              className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[#28634f] bg-[#18231C] px-3 text-[13px] font-semibold text-accent-light hover:bg-[#223b32] disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[#28634f] bg-[#18231C] px-3 text-xs font-semibold text-accent-light hover:bg-[#223b32] disabled:cursor-wait disabled:opacity-60"
               type="button"
               disabled={isSendingRequest}
               onClick={() => {
@@ -472,7 +487,7 @@ function OpportunityCard({
             </button>
           ))}
         <button
-          className={`inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0${isSaved ? " text-accent-light" : ""}`}
+          className={`inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0${isSaved ? " text-accent-light" : ""}`}
           type="button"
           onClick={() => onSave(opportunity)}
           aria-pressed={Boolean(isSaved)}
@@ -495,7 +510,7 @@ function OpportunityCard({
           <span>{isSaved ? "Saved" : "Save"}</span>
         </button>
         <button
-          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
+          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
           type="button"
           onClick={() => onComments(opportunity)}
           aria-label={`Open ${opportunity.commentCount ?? 0} comments`}
@@ -514,7 +529,7 @@ function OpportunityCard({
           <span>{opportunity.commentCount ?? 0}</span>
         </button>
         <button
-          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
+          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
           type="button"
           onClick={() => onShare(opportunity)}
           aria-label={isLinkCopied ? "Link copied" : "Share opportunity"}
@@ -567,7 +582,7 @@ function OpportunityCard({
           >
             <div className="flex items-start justify-between gap-4">
               <h2
-                className="m-0 text-xl font-bold text-ink"
+                className="m-0 text-xl font-semibold text-ink"
                 id={`collab-request-heading-${opportunity.id}`}
               >
                 Request to collab
@@ -609,7 +624,7 @@ function OpportunityCard({
                 Cancel
               </button>
               <button
-                className="min-h-9 cursor-pointer rounded-lg border-0 bg-button px-3 text-sm font-bold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60"
+                className="min-h-9 cursor-pointer rounded-lg border-0 bg-button px-3 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:cursor-wait disabled:opacity-60"
                 type="submit"
                 disabled={isSendingRequest}
               >
@@ -800,12 +815,12 @@ function CommentsDialog({
         <ModalHeader>
           <div className="comments-modal-title">
             <h2
-              className="max-[600px]:[font-size:21px] [margin:0] [font-size:24px] [letter-spacing:-0.03em]"
+              className="max-[600px]:[font-size:20px] [margin:0] [font-size:24px] [letter-spacing:0]"
               id="comments-heading"
             >
               Comments
             </h2>
-            <p className="[margin:4px_0_0] [color:#91a4aa] [font-size:13px]">
+            <p className="[margin:4px_0_0] [color:#91a4aa] [font-size:14px]">
               On {opportunity.owner.name}’s opportunity
             </p>
           </div>
@@ -831,12 +846,12 @@ function CommentsDialog({
                 <li key={comment.id}>
                   <article className="comment-item [position:relative] [display:flex] [align-items:flex-start] [gap:11px]">
                     <div
-                      className="comment-avatar [display:grid] [width:36px] [height:36px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:700]"
+                      className="comment-avatar [display:grid] [width:36px] [height:36px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:600]"
                       aria-hidden="true"
                     >
                       {comment.author.name.slice(0, 1).toUpperCase()}
                     </div>
-                    <div className="comment-content [min-width:0] [flex:1_1_auto] [&>header_a]:text-[#eef4f4] [&>header_a]:font-bold [&>header_a]:no-underline [&>header_span]:text-[#91a4aa] [&>header_span]:text-xs">
+                    <div className="comment-content [min-width:0] [flex:1_1_auto] [&>header_a]:text-[#eef4f4] [&>header_a]:font-semibold [&>header_a]:no-underline [&>header_span]:text-[#91a4aa] [&>header_span]:text-xs">
                       <header className="[display:flex] [flex-wrap:wrap] [align-items:baseline] [gap:4px_8px]">
                         <a
                           className="hover:[text-decoration:underline]"
@@ -850,7 +865,7 @@ function CommentsDialog({
                         </span>
                       </header>
                       {editingCommentId === comment.id ? (
-                        <div className="comment-edit-form [&>button:last-child]:border-[#55D188] [&>button:last-child]:bg-button [&>button:last-child]:text-[#f4fff7] [&>button:last-child]:font-bold [display:grid] [gap:8px] [margin-top:8px]">
+                        <div className="comment-edit-form [&>button:last-child]:border-[#55D188] [&>button:last-child]:bg-button [&>button:last-child]:text-[#f4fff7] [&>button:last-child]:font-semibold [display:grid] [gap:8px] [margin-top:8px]">
                           <label
                             className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]"
                             htmlFor={`edit-comment-${comment.id}`}
@@ -932,7 +947,7 @@ function CommentsDialog({
                         }}
                       >
                         <summary
-                          className="[display:grid] [width:32px] [height:32px] [place-items:center] [border-radius:50%] [color:#aebbbd] [cursor:pointer] [font-weight:700] [letter-spacing:1px] [list-style:none] [&::-webkit-details-marker]:hidden hover:[background:#222d31] hover:[color:#edf3f4] group-open:[background:#222d31] group-open:[color:#edf3f4]"
+                          className="[display:grid] [width:32px] [height:32px] [place-items:center] [border-radius:50%] [color:#aebbbd] [cursor:pointer] [font-weight:600] [letter-spacing:1px] [list-style:none] [&::-webkit-details-marker]:hidden hover:[background:#222d31] hover:[color:#edf3f4] group-open:[background:#222d31] group-open:[color:#edf3f4]"
                           aria-label="Comment actions"
                         >
                           •••
@@ -985,7 +1000,7 @@ function CommentsDialog({
           )}
           {error && (
             <p
-              className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+              className="form-message [color:#ffaaaa] [font-size:14px] leading-normal"
               role="alert"
             >
               {error}
@@ -1111,7 +1126,7 @@ function OpportunityComposer({
       >
         <ModalHeader>
           <h2
-            className="max-[640px]:[font-size:21px]"
+            className="max-[640px]:[font-size:20px]"
             id="create-opportunity-heading"
           >
             {editingOpportunityId ? "Edit opportunity" : "Create opportunity"}
@@ -1159,7 +1174,7 @@ function OpportunityComposer({
               />
               {fieldErrors.description && (
                 <span
-                  className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                  className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                   id="opportunity-description-error"
                 >
                   {fieldErrors.description}
@@ -1291,14 +1306,14 @@ function OpportunityComposer({
                   </ul>
                 )}
                 <p
-                  className="[margin:0] [color:#91a2a5] [font-size:12px] [line-height:1.4]"
+                  className="[margin:0] [color:#91a2a5] [font-size:12px] leading-normal"
                   id="opportunity-skills-help"
                 >
                   Press Enter to add a skill.
                 </p>
                 {opportunityForm.skillsSought.length > 0 && (
                   <ul
-                    className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-[13px] [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
+                    className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-xs [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
                     aria-label="Skills needed"
                   >
                     {opportunityForm.skillsSought.map((skill) => (
@@ -1324,7 +1339,7 @@ function OpportunityComposer({
                 )}
                 {fieldErrors.skillsSought && (
                   <span
-                    className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                    className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                     id="opportunity-skills-error"
                   >
                     {fieldErrors.skillsSought}
@@ -1348,7 +1363,7 @@ function OpportunityComposer({
                   {[["__any__", "Any"], ...experienceOptions].map(
                     ([value, label]) => (
                       <label
-                        className="opportunity-choice-chip [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
+                        className="opportunity-choice-chip [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:14px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
                         key={value}
                       >
                         <input
@@ -1366,7 +1381,7 @@ function OpportunityComposer({
                 </div>
                 {fieldErrors.experienceSought && (
                   <span
-                    className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                    className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                     id="opportunity-experience-error"
                   >
                     {fieldErrors.experienceSought}
@@ -1395,7 +1410,7 @@ function OpportunityComposer({
                   placeholder="For local collaboration"
                 />
                 {fieldErrors.city && (
-                  <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+                  <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
                     {fieldErrors.city}
                   </span>
                 )}
@@ -1418,7 +1433,7 @@ function OpportunityComposer({
                 <div className="opportunity-category-options [display:flex] [flex-wrap:wrap] [gap:8px]">
                   {opportunityCategoryOptions.map(([value, label]) => (
                     <label
-                      className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [padding:7px_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
+                      className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [padding:7px_12px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:14px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
                       key={value}
                     >
                       <input
@@ -1435,7 +1450,7 @@ function OpportunityComposer({
                 </div>
                 {fieldErrors.categories && (
                   <span
-                    className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+                    className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
                     id="opportunity-categories-error"
                   >
                     {fieldErrors.categories}
@@ -1447,7 +1462,7 @@ function OpportunityComposer({
           <ModalFooter className="[flex-direction:column] [align-items:stretch] [gap:12px]">
             {message && (
               <p
-                className="form-message [display:flex] [align-items:flex-start] [gap:9px] [margin:0] [padding:10px_12px] [border:1px_solid_#743b3b] [border-radius:10px] [background:#2a1717] [color:#ffb4b4] [font-size:13px] [line-height:1.45]"
+                className="form-message [display:flex] [align-items:flex-start] [gap:9px] [margin:0] [padding:10px_12px] [border:1px_solid_#743b3b] [border-radius:10px] [background:#2a1717] [color:#ffb4b4] [font-size:14px] leading-normal"
                 role="alert"
                 aria-live="assertive"
               >

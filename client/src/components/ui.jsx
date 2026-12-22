@@ -17,7 +17,7 @@ export const modalFooterClass =
 
 const buttonVariants = {
   primary:
-    "min-h-12 w-full cursor-pointer rounded-xl border-0 bg-button px-4 font-bold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:bg-button-hover hover:enabled:-translate-y-px focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70",
+    "min-h-12 w-full cursor-pointer rounded-xl border-0 bg-button px-4 font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:bg-button-hover hover:enabled:-translate-y-px focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70",
   secondary:
     "inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink no-underline hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60",
   danger:
@@ -70,7 +70,7 @@ export function ModalCloseButton({
 }) {
   return (
     <button
-      className={`grid size-11 flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-[25px] leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60 ${className}`.trim()}
+      className={`grid size-11 flex-none cursor-pointer place-items-center rounded-full border border-[#303a3e] bg-transparent text-2xl leading-none text-[#c0cece] hover:bg-[#222d31] hover:text-white disabled:cursor-wait disabled:opacity-60 ${className}`.trim()}
       type="button"
       aria-label={label}
       {...props}
@@ -143,7 +143,7 @@ export function ConfirmDialog({ confirmation, onClose }) {
         aria-labelledby="confirmation-title"
         aria-describedby="confirmation-description"
       >
-        <h2 className="m-0 text-lg font-bold text-ink" id="confirmation-title">{confirmation.title}</h2>
+        <h2 className="m-0 text-lg font-semibold text-ink" id="confirmation-title">{confirmation.title}</h2>
         <p className="mb-0 mt-3 whitespace-pre-line text-sm leading-6 text-muted" id="confirmation-description">{confirmation.description}</p>
         {confirmation.requiredText && (
           <label className="mt-4 grid gap-2 text-sm text-muted">

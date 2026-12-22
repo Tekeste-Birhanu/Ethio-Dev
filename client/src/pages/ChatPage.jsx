@@ -1423,7 +1423,7 @@ export default function ChatPage({
                         </span>
                         {conversation.unreadCount > 0 && (
                           <span
-                            className="grid min-w-6 shrink-0 place-items-center rounded-full bg-[#68D996] px-2 py-1 text-xs font-bold text-[#0b1113]"
+                            className="grid min-w-6 shrink-0 place-items-center rounded-full bg-[#68D996] px-2 py-1 text-xs font-semibold text-[#0b1113]"
                             aria-label={`${conversation.unreadCount} unread messages`}
                           >
                             {conversation.unreadCount}
@@ -1900,7 +1900,7 @@ export default function ChatPage({
                                           )}
                                         {(isLastInGroup || isEditing) && (
                                           <time
-                                            className="mt-1 block text-right text-[11px] text-[#91a2a5]"
+                                            className="mt-1 block text-right text-xs text-[#91a2a5]"
                                             dateTime={chatMessage.createdAt}
                                           >
                                             {chatMessage.clientMessageId &&
@@ -2079,7 +2079,7 @@ export default function ChatPage({
                           <header className="flex items-start justify-between gap-4">
                             <div>
                               <h2
-                                className="m-0 text-xl font-bold text-ink"
+                                className="m-0 text-xl font-semibold text-ink"
                                 id="invite-collabspace-heading"
                               >
                                 Invite{" "}
@@ -2210,7 +2210,7 @@ export default function ChatPage({
                                 </button>
                                 {collabspaceInviteOptions.length > 0 && (
                                   <button
-                                    className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-bold text-[#f4fff7] hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:cursor-not-allowed disabled:opacity-50"
                                     type="submit"
                                     disabled={
                                       collabspaceInviteSubmitting ||

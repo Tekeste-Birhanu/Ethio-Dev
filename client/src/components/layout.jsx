@@ -15,6 +15,7 @@ const navigationItems = [
     label: "Notifications",
     icon: "notifications",
     requiresAuth: true,
+    mobileHidden: true,
   },
 ];
 
@@ -112,7 +113,7 @@ function AppSidebar({
       aria-label="Main navigation"
     >
       <a
-        className="app-wordmark mb-[38px] ml-1 mt-0.5 text-[22px] font-extrabold tracking-[-0.04em] text-ink no-underline max-[1024px]:hidden"
+        className="app-wordmark mb-[38px] ml-1 mt-0.5 text-xl font-semibold tracking-normal text-ink no-underline max-[1024px]:hidden"
         href="/discover"
         onClick={(event) => {
           event.preventDefault();
@@ -128,7 +129,7 @@ function AppSidebar({
           return (
             <button
               key={item.id}
-              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[8px] text-left font-semibold text-[#c0cece] transition-colors hover:bg-selected hover:text-navigation-active max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-0 max-[760px]:py-1 max-[760px]:text-[11px] max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#aebabb] hover:bg-selected hover:text-navigation-active" : ""}${item.mobileHidden ? " max-[760px]:hidden" : ""}`}
+              className={`app-nav-link relative flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-[8px] text-left font-semibold text-[#c0cece] outline-none transition-colors hover:bg-selected hover:text-navigation-active focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 max-[1024px]:justify-center max-[1024px]:gap-0 max-[1024px]:px-0 max-[760px]:min-w-0 max-[760px]:flex-1 max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-0.5 max-[760px]:px-0 max-[760px]:py-1 max-[760px]:text-xs max-[420px]:min-h-12${isActive ? " is-active bg-selected text-navigation-active" : ""}${isLocked ? " cursor-pointer text-[#aebabb] hover:bg-selected hover:text-navigation-active" : ""}${item.mobileHidden ? " max-[760px]:hidden" : ""}`}
               type="button"
               onClick={() => {
                 if (isLocked) {
@@ -142,7 +143,7 @@ function AppSidebar({
               title={isLocked ? `${item.label} — sign in required` : item.label}
             >
               <NavigationIcon name={item.icon} />
-              <span className="min-[761px]:max-[1024px]:sr-only max-[760px]:whitespace-nowrap max-[760px]:text-[clamp(10px,2.8vw,11px)]">
+              <span className="min-[761px]:max-[1024px]:sr-only max-[760px]:whitespace-nowrap max-[760px]:text-xs">
                 {item.label}
               </span>
             </button>
@@ -152,7 +153,7 @@ function AppSidebar({
       {user && (
         <div className="hidden min-[761px]:block">
           <button
-            className="app-sidebar-post-button mx-auto mt-7 flex min-h-12 w-[calc(100%-24px)] cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-button px-3 font-bold text-[#f4fff7] hover:bg-button-hover min-[761px]:max-[1024px]:size-10 min-[761px]:max-[1024px]:min-h-10 min-[761px]:max-[1024px]:p-0"
+            className="app-sidebar-post-button mx-0 mt-6 flex min-h-11 w-fit cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-button px-3 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover min-[761px]:max-[1024px]:size-10 min-[761px]:max-[1024px]:min-h-10 min-[761px]:max-[1024px]:p-0"
             type="button"
             onClick={onOpenOpportunityComposer}
             aria-label="Post opportunity"
@@ -167,11 +168,11 @@ function AppSidebar({
       )}
       {user && (
         <div
-          className="app-account-menu relative mt-auto w-full border-t border-[#252d31] pt-4 max-[1024px]:w-14 max-[760px]:hidden"
+          className="app-account-menu relative mt-auto w-full border-t border-[#252d31] pt-3 max-[1024px]:w-14 max-[760px]:hidden"
           ref={accountMenuRef}
         >
           <button
-            className="app-sidebar-user flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-transparent px-2 py-2 text-left text-sm font-semibold text-ink hover:bg-[#171f23] focus-visible:outline-2 focus-visible:outline-focus max-[1024px]:size-11 max-[1024px]:min-h-11 max-[1024px]:justify-center max-[1024px]:px-0"
+            className="app-sidebar-user flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-transparent px-2 py-1 text-left text-sm font-semibold text-ink hover:bg-[#171f23] focus-visible:outline-2 focus-visible:outline-focus max-[1024px]:size-11 max-[1024px]:min-h-11 max-[1024px]:justify-center max-[1024px]:px-0"
             type="button"
             aria-label={`Account menu for ${user.name}`}
             aria-expanded={isAccountMenuOpen}
@@ -180,12 +181,12 @@ function AppSidebar({
             ref={accountMenuButtonRef}
             onClick={() => setIsAccountMenuOpen((open) => !open)}
           >
-              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[#28634f] bg-[#1c5937] font-bold text-[#55d188]" aria-hidden="true">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#28634f] bg-[#1c5937] font-semibold text-[#55d188]" aria-hidden="true">
                 {user.name?.trim()?.charAt(0)?.toUpperCase() || "U"}
               </span>
               <span className="app-account-identity grid min-w-0 gap-[3px] overflow-hidden text-ellipsis whitespace-nowrap max-[1024px]:sr-only">
                 {user.name}
-                <span className="text-[13px] font-normal text-muted">
+                <span className="text-xs font-normal text-muted">
                   @{user.username}
                 </span>
               </span>

@@ -112,17 +112,27 @@ export default function DiscoverPage(props) {
 
   return (
     <section
-      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(80px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[84px]" : "max-[760px]:pt-4"}`}
+      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(80px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[68px]" : "max-[760px]:pt-4"}`}
       aria-label={sharedOpportunityId ? undefined : "Discover"}
       aria-labelledby={sharedOpportunityId ? "discover-heading" : undefined}
     >
       {user && (
         <div
           ref={mobileHeaderRef}
-          className="fixed inset-x-0 top-0 z-30 hidden items-center justify-between border-b border-[#263338] bg-[rgb(16_22_25_/_96%)] px-4 py-3 shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)] backdrop-blur-xl transition-transform duration-200 max-[760px]:flex"
+          className="fixed inset-x-0 top-0 z-30 hidden h-14 items-center justify-between bg-page px-4 transition-transform duration-200 max-[760px]:flex"
         >
+          <button
+            className="grid size-11 place-items-center rounded-full border-0 bg-transparent text-[#c0cece] hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            type="button"
+            aria-label="Create opportunity"
+            onClick={handleOpenOpportunityComposer}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
           <a
-            className="app-wordmark text-[22px] font-extrabold tracking-[-0.04em] text-ink no-underline"
+            className="app-wordmark absolute left-1/2 -translate-x-1/2 text-xl font-semibold tracking-normal text-ink no-underline"
             href="/"
             aria-label="EthioDev home"
             onClick={(event) => {
@@ -156,7 +166,7 @@ export default function DiscoverPage(props) {
       {!user && !isCheckingSession && (
         <div className="discover-auth-header [display:none] [align-items:center] [justify-content:space-between] [gap:8px] [margin-bottom:16px] max-[760px]:[display:flex] max-[760px]:sticky max-[760px]:top-0 max-[760px]:z-20 max-[760px]:-mx-4 max-[760px]:-mt-4 max-[760px]:mb-4 max-[760px]:border-b max-[760px]:border-[#263338] max-[760px]:bg-[#101719] max-[760px]:px-4 max-[760px]:py-2 max-[760px]:shadow-[0_6px_14px_-4px_rgb(0_0_0_/_38%)]">
           <a
-            className="app-wordmark [font-size:22px] [font-weight:800] [letter-spacing:-0.04em] [color:#edf3f4] [text-decoration:none]"
+            className="app-wordmark [font-size:20px] [font-weight:600] [letter-spacing:0] [color:#edf3f4] [text-decoration:none]"
             href="/"
             aria-label="EthioDev home"
             onClick={(event) => {
@@ -186,17 +196,12 @@ export default function DiscoverPage(props) {
           </div>
         </div>
       )}
-      {!sharedOpportunityId && (
-        <h1 className="mb-4 text-2xl font-semibold tracking-tight text-ink">
-          Discover
-        </h1>
-      )}
       <header
-        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " max-[760px]:flex-wrap"} max-[760px]:mb-2`}
+        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " mr-auto w-full max-w-[720px] max-[760px]:max-w-none max-[760px]:flex-wrap"} max-[760px]:mb-2`}
       >
         {sharedOpportunityId && (
           <h1
-            className="m-0 text-[28px] tracking-[-0.04em] text-[#f4f7f7]"
+            className="m-0 text-3xl tracking-normal text-[#f4f7f7]"
             id="discover-heading"
           >
             Opportunity
@@ -205,7 +210,7 @@ export default function DiscoverPage(props) {
         {sharedOpportunityId && user && (
           <div className="ml-auto hidden max-[760px]:block">
             <button
-              className="app-post-button m-0 min-h-[42px] cursor-pointer rounded-xl border-0 bg-button px-3.5 text-sm font-bold text-[#f4fff7] hover:bg-button-hover"
+              className="app-post-button m-0 min-h-[42px] cursor-pointer rounded-xl border-0 bg-button px-3.5 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover"
               type="button"
               onClick={handleOpenOpportunityComposer}
             >
@@ -284,7 +289,7 @@ export default function DiscoverPage(props) {
           >
             Filters
             {activeDiscoverFilterCount > 0 && (
-              <span className="inline-flex size-5 items-center justify-center rounded-full bg-selection text-[11px] font-bold text-[#061d16]">
+              <span className="inline-flex size-5 items-center justify-center rounded-full bg-selection text-xs font-semibold text-[#061d16]">
                 {activeDiscoverFilterCount}
               </span>
             )}
@@ -295,7 +300,7 @@ export default function DiscoverPage(props) {
         <>
           {areDiscoverFiltersOpen && (
             <div
-              className="mb-3 grid grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[620px]:grid-cols-2 max-[380px]:grid-cols-1"
+              className="mx-auto mb-3 grid w-full max-w-[720px] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1"
               id="discover-filter-panel"
             >
               <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
@@ -452,30 +457,9 @@ export default function DiscoverPage(props) {
           </nav>
         </div>
       )}
-      {!sharedOpportunityId && user && discoverTab === "opportunities" && (
-        <button
-          className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-20 hidden size-14 cursor-pointer items-center justify-center rounded-full border-0 bg-button text-[#f4fff7] shadow-lg transition-colors hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 max-[760px]:inline-flex"
-          type="button"
-          onClick={handleOpenOpportunityComposer}
-          aria-label="Post opportunity"
-          title="Post opportunity"
-        >
-          <svg
-            className="size-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
-      )}
       {message && (
         <p
-          className="form-message [color:#ffaaaa] [font-size:13px] [line-height:1.45] [margin:18px_0_0]"
+          className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
           role="status"
         >
           {message}
@@ -556,7 +540,7 @@ export default function DiscoverPage(props) {
         ) : (
           <>
             {visibleDevelopers.length > 0 ? (
-              <div className="developer-grid [display:grid] [grid-template-columns:minmax(0,_1fr)] [gap:14px]">
+              <div className="developer-grid -mx-4 grid grid-cols-1 gap-0 min-[761px]:mx-0">
                 {visibleDevelopers.map((developer) => (
                   <DeveloperCard key={developer.id} developer={developer} />
                 ))}
@@ -646,7 +630,7 @@ export default function DiscoverPage(props) {
       ) : (
         <>
           {visibleOpportunities.length > 0 && (
-            <div className="opportunity-feed grid gap-[14px]">
+            <div className="opportunity-feed grid gap-0 max-[760px]:-mx-4">
               {visibleOpportunities.map((opportunity) => (
                 <OpportunityCard
                   key={opportunity.id}

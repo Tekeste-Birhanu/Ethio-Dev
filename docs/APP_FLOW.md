@@ -131,11 +131,11 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 ### J-06 — Manage profile and password settings
 
 - **Actor / role:** Signed-in member
-- **Entry point:** Select the signed-in identity at the bottom of the sidebar to open its Settings / Sign out menu. Choose Settings to open Account; the primary Profile destination opens the member's own profile. Sign out is also available as a separated final action in desktop Settings navigation and in the compact mobile Settings menu.
+- **Entry point:** Select the signed-in identity at the bottom of the sidebar to open its Settings / Sign out menu. On the member's own profile, desktop shows an inline Settings action; mobile shows a top-right hamburger that opens a Settings page. The primary Profile destination opens the member's own profile.
 - **Steps:**
-  1. Select Settings from the member's own profile to open Settings → Account, where they can edit name, username, city, experience, skills, and description.
+  1. Open Settings from the member's own profile. On mobile, choose Account from the Settings page; on desktop, the inline Settings action opens Account. Members can edit name, username, city, experience, skills, and description.
   2. Settings → Password lets members with a password credential change it. Signed-in Google-only members can set a password in their current session; Google sign-in remains available.
-  3. Sign out is available in the sidebar account menu and as a separated final action in Settings navigation.
+  3. Sign out is available in the sidebar account menu and on the Settings page on mobile, and as a separated final action in desktop Settings navigation.
 - **Success outcome:** Profile changes are saved, members can add or change a password according to their linked sign-in methods, and they can sign out from either account entry point.
 - **Scope note:** Email changes are not available in the MVP.
 - **Related requirements:** F-01
@@ -187,7 +187,7 @@ Discover uses `/discover` (`/` redirects there); Messages uses `/messages` (`/ch
 - The Messages destination contains private conversations only. Each active private conversation has a `/messages?conversation=:id` link; opening it loads the chat only for one of its two participants. Clicking Messages navigation returns to `/messages`. The legacy `/chat?conversation=:id` path redirects to the matching Messages URL. Collabspace group chat is accessed from inside its Collabspace. Joining a Collabspace does not remove an existing private conversation.
 - A member's unread count belongs to its individual chat list item. Muting a chat suppresses its message alerts while unread counts continue to change.
 - A member can view public profiles and opportunities without signing in. Protected actions require authentication; collaboration requests also require a completed profile.
-- The member opens Settings from the sidebar account menu. Settings → Account contains profile editing; Settings → Password contains password change or setup. Sign out is available in the account menu and as a separated final Settings navigation action on desktop and mobile. On mobile, the Settings-labeled hamburger opens a side drawer; choosing a section closes it. Email changes are unavailable in the MVP.
+- The member opens Settings from the sidebar account menu. Settings → Account contains profile editing; Settings → Password contains password change or setup. Sign out is available in the account menu and as a separated final Settings navigation action on desktop and mobile. On the mobile profile, the hamburger opens a dedicated Settings page with Account, Password, and Sign out; Account and Password open their existing settings sections. Email changes are unavailable in the MVP.
 - Opportunity statuses govern available actions: Open accepts new requests/invitations; Paused stops new ones but allows pending requests to be reviewed; Completed closes pending requests/invitations, remains visible in Discover, and cannot be reopened. Completing requires confirmation. My Opportunities shows the owner's posts across all statuses.
 - Leaving or being removed from a Collabspace ends access immediately. The Owner remains in their own Collabspace. Deleting a Collabspace permanently removes it and its group chat and task history for everyone.
 - Deleting an opportunity cancels its pending requests and opportunity-related invitations. It does not change any standalone Collabspace. Existing private chats remain available unless a participant deletes the chat.

@@ -58,7 +58,7 @@ function TaskColumn({ column, tasks, onOpenTask, onCreateTask, onMoveTask, onTas
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-ink"><span className={`size-2 rounded-full ${column.color}`} aria-hidden="true" />{column.label}<span className="text-xs font-normal text-muted">{tasks.length}</span></h3>
+        <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-ink"><span className={`size-2 rounded-full ${column.color}`} aria-hidden="true" />{column.label}<span className="text-xs font-normal text-muted">{tasks.length}</span></h3>
         {onCreateTask && <button className="grid size-7 place-items-center rounded-lg border border-[#354044] bg-transparent text-accent hover:bg-[#192125] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" type="button" aria-label={`Add task to ${column.label}`} title="Add task" onClick={() => onCreateTask(column.id)}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>}
       </div>
       {tasks.length ? (
@@ -622,7 +622,7 @@ export default function CollabspaceTaskboard({
     <div className={`mt-2 grid min-w-0 overflow-hidden rounded-2xl bg-transparent ${isDrawerOpen ? "" : "xl:grid-cols-[220px_minmax(0,1fr)] xl:items-stretch"}`}>
       <aside className={`grid min-w-0 content-start gap-3 border-b border-[#203029] p-4 md:p-5 ${isDrawerOpen ? "" : "xl:border-b-0 xl:border-r xl:p-5"}`}>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-sm font-bold text-ink">Milestones</h2>
+          <h2 className="m-0 text-sm font-semibold text-ink">Milestones</h2>
           {canManage && !isDrawerOpen && <button className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#293f34] bg-transparent text-accent hover:bg-[#19251f]" type="button" aria-label="Add milestone" title="Add milestone" onClick={() => openMilestoneDialog()}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>}
         </div>
         <nav className={`flex min-w-0 gap-2 overflow-x-auto pb-2 ${isDrawerOpen ? "" : "xl:grid xl:grid-cols-[minmax(0,1fr)] xl:gap-1 xl:overflow-visible xl:pb-0"}`} aria-label="Milestones" ref={milestoneMenuRef}>
@@ -714,7 +714,7 @@ export default function CollabspaceTaskboard({
         <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeTask(); }} onKeyDown={(event) => { if (event.key === "Escape") closeTask(); }}>
           <form className={`${modalWidePanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveTask} role="dialog" aria-modal="true" aria-labelledby="task-details-title">
             <div>
-              <h2 className="m-0 text-lg font-bold text-ink" id="task-details-title">{!selectedTask.id ? "Add task" : canManage ? "Edit task" : "Task details"}</h2>
+              <h2 className="m-0 text-lg font-semibold text-ink" id="task-details-title">{!selectedTask.id ? "Add task" : canManage ? "Edit task" : "Task details"}</h2>
             </div>
 
             {canManage ? (
@@ -798,7 +798,7 @@ export default function CollabspaceTaskboard({
         <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }} onKeyDown={(event) => { if (event.key === "Escape") closeMilestoneDialog(); }}>
           <form className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
             <div className="flex items-start justify-between gap-4">
-              <h2 className="m-0 text-lg font-bold text-ink" id="milestone-dialog-title">{milestoneDraft.id ? "Rename milestone" : "Add milestone"}</h2>
+              <h2 className="m-0 text-lg font-semibold text-ink" id="milestone-dialog-title">{milestoneDraft.id ? "Rename milestone" : "Add milestone"}</h2>
               <button className="grid size-9 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Close milestone dialog" disabled={isSavingMilestone} onClick={closeMilestoneDialog}>×</button>
             </div>
             <label className="grid gap-2 text-sm font-semibold text-ink" htmlFor="milestone-name">Milestone name

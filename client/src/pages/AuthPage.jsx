@@ -125,17 +125,17 @@ export default function AuthPage(props) {
         className="relative flex min-w-0 flex-col bg-surface px-6 py-8 max-[760px]:hidden min-[761px]:h-full min-[761px]:min-h-0 min-[761px]:px-[clamp(32px,4.45vw,64px)] min-[761px]:py-12"
         aria-label="About EthioDev"
       >
-        <div className="text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">
+        <div className="text-2xl font-semibold leading-none tracking-normal text-ink">
           Ethio<span className="text-[#55d188]">Dev</span>
         </div>
         <div className="my-auto grid w-full gap-8 py-12 min-[761px]:w-[min(100%,_592px)]">
           <div>
-            <h1 className="m-0 text-[clamp(42px,4.2vw,60px)] font-medium leading-[1.05] tracking-[-0.03em]">
+            <h1 className="m-0 text-4xl min-[761px]:text-5xl font-medium leading-tight tracking-normal">
               Find a collaborator.
               <br />
               <span className="text-[#55d188]">Build it together.</span>
             </h1>
-            <p className="mt-5 mb-0 max-w-[470px] text-[18px] leading-[1.6] text-[#aab7b2]">
+            <p className="mt-5 mb-0 max-w-[470px] text-lg leading-relaxed text-[#aab7b2]">
               Discover opportunities and meet developers across Ethiopia.
             </p>
           </div>
@@ -211,7 +211,7 @@ export default function AuthPage(props) {
         <div className="my-auto w-full max-w-[400px]">
           <header className="mb-7 min-[761px]:mb-5">
             <h2
-              className="m-0 text-[25px] text-center font-semibold leading-[1.2] tracking-[-0.9px] text-ink min-[761px]:text-[32px]"
+              className="m-0 text-2xl text-center font-semibold leading-tight tracking-normal text-ink min-[761px]:text-3xl"
               id="auth-heading"
             >
               {isRegistration ? "Join EthioDev" : "Sign in to EthioDev"}
@@ -232,7 +232,7 @@ export default function AuthPage(props) {
             </a>
 
             <div
-              className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-[11px]"
+              className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-xs"
               aria-hidden="true"
             >
               <span>or use your email or username</span>
@@ -294,7 +294,7 @@ export default function AuthPage(props) {
                       />
                       {error && (
                         <span
-                          className="text-[13px] leading-[1.45] text-[#ffaaaa]"
+                          className="text-xs leading-normal text-[#ffaaaa]"
                           id={`${field.name}-error`}
                           role="alert"
                         >
@@ -383,7 +383,7 @@ export default function AuthPage(props) {
                   </div>
                   {passwordError && (
                     <span
-                      className="text-[13px] leading-[1.45] text-[#ffaaaa]"
+                      className="text-xs leading-normal text-[#ffaaaa]"
                       id="password-error"
                       role="alert"
                     >
@@ -424,7 +424,7 @@ export default function AuthPage(props) {
                   />
                   {confirmPasswordError && (
                     <span
-                      className="text-[13px] leading-[1.45] text-[#ffaaaa]"
+                      className="text-xs leading-normal text-[#ffaaaa]"
                       id="confirm-password-error"
                     >
                       {confirmPasswordError}
@@ -480,7 +480,7 @@ export default function AuthPage(props) {
 
               {message && (
                 <p
-                  className="m-0 text-[13px] leading-[1.45] text-[#ffaaaa]"
+                  className="m-0 text-xs leading-normal text-[#ffaaaa]"
                   role="alert"
                 >
                   {message}
@@ -503,7 +503,7 @@ export default function AuthPage(props) {
           </p>
         </div>
 
-        <footer className="mt-8 flex justify-center text-[10px] text-[#6f817a] min-[761px]:mt-4">
+        <footer className="mt-8 flex justify-center text-xs text-[#6f817a] min-[761px]:mt-4">
           © {new Date().getFullYear()} EthioDev
         </footer>
       </section>

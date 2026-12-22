@@ -108,14 +108,14 @@ function ProfileSkillsField({ values, onChange, error, prefix }) {
         )}
       </div>
       <p
-        className="[margin:0] [color:#91a2a5] [font-size:12px] [line-height:1.4]"
+        className="[margin:0] [color:#91a2a5] [font-size:12px] leading-normal"
         id={`${prefix}-skills-help`}
       >
         Press Enter to add a skill.
       </p>
       {skills.length > 0 && (
         <ul
-          className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-[13px] [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:4px_0_0] [padding:0] [list-style:none]"
+          className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-xs [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:4px_0_0] [padding:0] [list-style:none]"
           aria-label="Profile skills"
         >
           {skills.map((skill) => (
@@ -136,7 +136,7 @@ function ProfileSkillsField({ values, onChange, error, prefix }) {
       )}
       {error && (
         <span
-          className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+          className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
           id={`${prefix}-skills-error`}
         >
           {error}
@@ -159,7 +159,7 @@ function ProfileExperienceField({ values, onChange, error, prefix }) {
       <div className="[display:flex] [flex-wrap:wrap] [gap:4px]">
         {experienceOptions.map(([value, label]) => (
           <label
-            className="[&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_8px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:13px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
+            className="[&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [height:40px] [min-height:40px] [align-items:center] [padding:0_8px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:14px] focus-within:[outline:2px_solid_#48C97B] focus-within:[outline-offset:2px]"
             key={value}
           >
             <input
@@ -176,7 +176,7 @@ function ProfileExperienceField({ values, onChange, error, prefix }) {
       </div>
       {error && (
         <span
-          className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]"
+          className="field-error [color:#ffaaaa] [font-size:14px] leading-normal"
           id={`${prefix}-experience-error`}
         >
           {error}
@@ -242,7 +242,7 @@ function OptionalProfileFields({
           aria-invalid={Boolean(errors.city)}
         />
         {errors.city && (
-          <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+          <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
             {errors.city}
           </span>
         )}
@@ -292,7 +292,7 @@ function OptionalProfileFields({
           ))}
         </select>
         {errors.experience && (
-          <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+          <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
             {errors.experience}
           </span>
         )}
@@ -328,7 +328,7 @@ function OptionalProfileFields({
           aria-invalid={Boolean(errors.skills)}
         />
         {errors.skills && (
-          <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+          <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
             {errors.skills}
           </span>
         )}
@@ -358,7 +358,7 @@ function OptionalProfileFields({
           aria-invalid={Boolean(errors.description)}
         />
         {errors.description && (
-          <span className="field-error [color:#ffaaaa] [font-size:13px] [line-height:1.45]">
+          <span className="field-error [color:#ffaaaa] [font-size:14px] leading-normal">
             {errors.description}
           </span>
         )}
@@ -377,16 +377,13 @@ function DeveloperCard({ developer }) {
       developer.description ||
       developer.skills.length,
   );
-  const cardClassName = hasProfileDetails ? "" : "[align-self:flex-start]";
-  const linkClassName = hasProfileDetails ? "[margin-top:auto]" : "";
-
   return (
     <article
-      className={`developer-card [display:flex] [min-width:0] [flex-direction:column] [padding:18px] [border:1px_solid_#252d31] [border-radius:16px] [background:#151C18] ${cardClassName}`}
+      className="developer-card relative flex min-w-0 flex-col px-5 py-5 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:py-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]"
     >
       <header className="developer-card-header [display:flex] [min-width:0] [align-items:center] [gap:12px]">
         <div
-          className="developer-card-avatar [display:grid] [width:44px] [height:44px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:700]"
+          className="developer-card-avatar [display:grid] [width:44px] [height:44px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:600]"
           aria-hidden="true"
         >
           {developer.name.slice(0, 1).toUpperCase()}
@@ -395,26 +392,26 @@ function DeveloperCard({ developer }) {
           <h2 className="[overflow:hidden] [margin:0_0_3px] [color:#edf3f4] [font-size:16px] [text-overflow:ellipsis] [white-space:nowrap]">
             {developer.name}
           </h2>
-          <span className="[color:#91a2a5] [font-size:13px]">
+          <span className="[color:#91a2a5] [font-size:14px]">
             @{developer.username}
           </span>
         </div>
       </header>
       {(developer.city || experience) && (
-        <p className="developer-card-details [display:flex] [flex-wrap:wrap] [gap:8px] [margin:16px_0_0] [color:#91a2a5] [font-size:13px]">
+        <p className="developer-card-details [display:flex] [flex-wrap:wrap] [gap:8px] [margin:10px_0_0] [color:#91a2a5] [font-size:13px]">
           {developer.city && <span>{developer.city}</span>}
           {developer.city && experience && <span aria-hidden="true">·</span>}
           {experience && <span>{experience}</span>}
         </p>
       )}
       {developer.description && (
-        <p className="developer-card-bio [display:-webkit-box] [overflow:hidden] [margin:14px_0_0] [color:#d9e1e2] [line-height:1.55] [overflow-wrap:anywhere] [-webkit-box-orient:vertical] [-webkit-line-clamp:3]">
+        <p className="developer-card-bio [display:-webkit-box] [max-width:72ch] [overflow:hidden] [margin:10px_0_0] [color:#d9e1e2] [font-size:15px] [font-weight:400] [line-height:1.6] [overflow-wrap:anywhere] [-webkit-box-orient:vertical] [-webkit-line-clamp:3]">
           {developer.description}
         </p>
       )}
       {developer.skills.length > 0 && (
         <ul
-          className="developer-card-skills [display:flex] [flex-wrap:wrap] [gap:7px] [margin:15px_0_0] [padding:0] [list-style:none]"
+          className="developer-card-skills [display:flex] [flex-wrap:wrap] [gap:7px] [margin:12px_0_0] [padding:0] [list-style:none]"
           aria-label={`${developer.name}'s skills`}
         >
           {developer.skills.map((skill) => (
@@ -428,12 +425,12 @@ function DeveloperCard({ developer }) {
         </ul>
       )}
       {!hasProfileDetails && (
-        <p className="developer-card-empty [margin:16px_0_0] [color:#91a2a5] [font-size:13px] [line-height:1.5]">
+        <p className="developer-card-empty [margin:16px_0_0] [color:#91a2a5] [font-size:14px] [line-height:1.5]">
           Profile details haven’t been added yet.
         </p>
       )}
       <a
-        className={`developer-card-link [align-self:flex-start] [padding-top:18px] [color:#58CE87] [font-size:13px] [font-weight:650] [text-decoration:none] hover:[color:#9af1d0] hover:[text-decoration:underline] ${linkClassName}`}
+        className="developer-card-link [align-self:flex-start] [padding-top:12px] [color:#58CE87] [font-size:14px] [font-weight:600] [text-decoration:none] hover:[color:#9af1d0] hover:[text-decoration:underline]"
         href={`/profile/${encodeURIComponent(developer.username)}`}
       >
         View profile

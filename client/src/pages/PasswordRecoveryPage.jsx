@@ -74,12 +74,12 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
         aria-label="About EthioDev"
       >
         <div className="mt-11 w-full min-[761px]:mt-[clamp(100px,15.2vh,146px)] min-[761px]:w-[min(100%,592px)]">
-          <h1 className="m-0 text-[clamp(36px,9vw,48px)] font-semibold leading-[1.09] tracking-[-1.8px] min-[761px]:text-[clamp(42px,4.2vw,60px)] min-[761px]:tracking-[-2.8px]">
+          <h1 className="m-0 text-4xl font-semibold leading-tight tracking-normal min-[761px]:text-5xl">
             Find a project.
             <br />
             <span className="text-[#55d188]">Build it together.</span>
           </h1>
-          <p className="mt-3 max-w-[520px] text-sm leading-[1.6] text-[#9ca9a5] min-[761px]:mt-5 min-[761px]:max-w-[470px] min-[761px]:text-lg">
+          <p className="mt-3 max-w-[520px] text-sm leading-relaxed text-[#9ca9a5] min-[761px]:mt-5 min-[761px]:max-w-[470px] min-[761px]:text-lg">
             Discover collaboration opportunities and meet developers across Ethiopia.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
 
       <section className="flex min-h-[100dvh] min-w-0 flex-col justify-center border-l border-[#293330] bg-page px-6 py-12 max-[760px]:border-0 max-[420px]:px-5">
         <div className="mx-auto w-full max-w-[400px]">
-          <h2 className="mb-3 text-center text-[25px] font-semibold tracking-[-0.9px] min-[761px]:text-[32px]">
+          <h2 className="mb-3 text-center text-2xl font-semibold tracking-normal min-[761px]:text-3xl">
             {title}
           </h2>
           {isComplete ? (
@@ -124,7 +124,7 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
                         aria-invalid={Boolean(fieldErrors.password)}
                         aria-describedby={fieldErrors.password ? "reset-password-error" : undefined}
                       />
-                      {fieldErrors.password && <span className="text-[13px] text-[#ffaaaa]" id="reset-password-error" role="alert">{fieldErrors.password}</span>}
+                      {fieldErrors.password && <span className="text-xs text-[#ffaaaa]" id="reset-password-error" role="alert">{fieldErrors.password}</span>}
                     </div>
                     <div className="grid gap-2">
                       <label className="text-sm font-medium" htmlFor="confirm-reset-password">Confirm new password</label>
@@ -140,7 +140,7 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
                         aria-invalid={Boolean(fieldErrors.confirmPassword)}
                         aria-describedby={fieldErrors.confirmPassword ? "confirm-reset-password-error" : undefined}
                       />
-                      {fieldErrors.confirmPassword && <span className="text-[13px] text-[#ffaaaa]" id="confirm-reset-password-error" role="alert">{fieldErrors.confirmPassword}</span>}
+                      {fieldErrors.confirmPassword && <span className="text-xs text-[#ffaaaa]" id="confirm-reset-password-error" role="alert">{fieldErrors.confirmPassword}</span>}
                     </div>
                   </>
                 ) : (
@@ -159,11 +159,11 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
                       aria-invalid={Boolean(fieldErrors.email)}
                       aria-describedby={fieldErrors.email ? "reset-email-error" : undefined}
                     />
-                    {fieldErrors.email && <span className="text-[13px] text-[#ffaaaa]" id="reset-email-error" role="alert">{fieldErrors.email}</span>}
+                    {fieldErrors.email && <span className="text-xs text-[#ffaaaa]" id="reset-email-error" role="alert">{fieldErrors.email}</span>}
                   </div>
                 )}
-                {error && <p className="m-0 text-[13px] text-[#ffaaaa]" role="alert">{error}</p>}
-                {message && <p className="m-0 text-[13px] text-[#9ca9a5]" role="status">{message}</p>}
+                {error && <p className="m-0 text-xs text-[#ffaaaa]" role="alert">{error}</p>}
+                {message && <p className="m-0 text-xs text-[#9ca9a5]" role="status">{message}</p>}
                 <button className={buttonClassName} type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Please wait…" : isReset ? "Update password" : "Send reset link"}
                 </button>
