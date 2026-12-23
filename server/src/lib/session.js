@@ -47,31 +47,31 @@ export function readSessionId(req) {
   }
 }
 
-export async function createSession(userId) {
+export async function createSession(userId, database = prisma) {
   const sessionId = randomBytes(32).toString('base64url')
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS)
 
   const now = new Date()
   const absoluteExpiry = new Date(now.getTime() - SESSION_DURATION_MS)
-  await prisma.session.deleteMany({
+  await database.session.deleteMany({
     where: {
       OR: [{ expiresAt: { lte: now } }, { createdAt: { lte: absoluteExpiry } }],
     },
   })
-  await prisma.session.create({
+  await database.session.create({
     data: { id: hashSessionId(sessionId), userId, expiresAt },
   })
 
   return { sessionId, expiresAt }
 }
 
-export async function findSession(sessionId) {
+export async function findSession(sessionId, database = prisma) {
   if (!sessionId) return null
 
   const now = new Date()
   const absoluteExpiry = new Date(now.getTime() - SESSION_DURATION_MS)
 
-  return prisma.session.findFirst({
+  const session = await database.session.findFirst({
     where: {
       id: hashSessionId(sessionId),
       expiresAt: { gt: now },
@@ -84,11 +84,15 @@ export async function findSession(sessionId) {
           id: true,
           name: true,
           username: true,
+          emailVerifiedAt: true,
           profileDetailsPromptPending: true,
         },
       },
     },
   })
+
+  if (!session?.user.emailVerifiedAt) return null
+  return session
 }
 
 export async function deleteSession(sessionId) {

@@ -14,6 +14,17 @@ enum Experience {
   SENIOR
 }
 
+enum ProfileRole {
+  WEB_DEVELOPER
+  MOBILE_DEVELOPER
+  FRONTEND_DEVELOPER
+  BACKEND_DEVELOPER
+  FULL_STACK_DEVELOPER
+  DATA_AI
+  UI_UX_DESIGNER
+  OTHER
+}
+
 enum OpportunityStatus {
   OPEN
   PAUSED
@@ -81,8 +92,11 @@ model User {
   username                        String?                          @unique
   name                            String
   passwordHash                    String?
+  emailVerifiedAt                 DateTime?
   googleSubject                   String?                          @unique
   city                            String?
+  primaryRole                     ProfileRole?
+  customRole                      String?
   experience                      Experience?
   description                     String?                          @db.Text
   profileDetailsPromptPending     Boolean                          @default(false)
@@ -133,12 +147,12 @@ model Session {
 }
 
 model PasswordResetToken {
-  id        String    @id @default(cuid())
-  userId    String    @unique
-  tokenHash String    @unique
-  createdAt DateTime  @default(now())
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
   expiresAt DateTime
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
 }
@@ -149,6 +163,20 @@ model PasswordResetThrottle {
   startedAt DateTime
 
   @@index([startedAt])
+}
+
+model PendingRegistration {
+  email        String   @id
+  username     String
+  name         String
+  passwordHash String
+  codeHash     String
+  expiresAt    DateTime
+  attempts     Int      @default(0)
+  lastSentAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 model Opportunity {

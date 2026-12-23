@@ -1,0 +1,14 @@
+CREATE TYPE "ProfileRole" AS ENUM (
+    'WEB_DEVELOPER',
+    'MOBILE_DEVELOPER',
+    'FRONTEND_DEVELOPER',
+    'BACKEND_DEVELOPER',
+    'FULL_STACK_DEVELOPER',
+    'DATA_AI',
+    'UI_UX_DESIGNER',
+    'OTHER'
+);
+
+ALTER TABLE "User"
+ADD COLUMN "primaryRole" "ProfileRole",
+ADD COLUMN "customRole" TEXT;

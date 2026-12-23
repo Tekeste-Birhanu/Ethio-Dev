@@ -49,9 +49,9 @@ Copy `server/.env.example` to `server/.env`, then set the database connection. G
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | For Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | For Google sign-in |
 | `GOOGLE_CALLBACK_URL` | Registered OAuth callback; defaults to the local callback URL | No |
-| `BREVO_API_KEY` | Server-side Brevo API key for password recovery email | For password recovery |
-| `BREVO_SENDER_EMAIL` | Verified Brevo sender email address | For password recovery |
-| `BREVO_SENDER_NAME` | Display name on password recovery emails | No |
+| `BREVO_API_KEY` | Server-side Brevo API key for verification and recovery email | For email signup and password recovery |
+| `BREVO_SENDER_EMAIL` | Verified Brevo sender email address | For email signup and password recovery |
+| `BREVO_SENDER_NAME` | Display name on verification and password recovery emails | No |
 
 ## Setup
 
@@ -60,7 +60,7 @@ Copy `server/.env.example` to `server/.env`, then set the database connection. G
 3. Start PostgreSQL and apply the committed Prisma migrations.
 4. Start the client and server in separate terminals.
 5. For Google sign-in setup and additional local development details, follow the [development guide](docs/DEVELOPMENT.md).
-6. To enable password recovery, configure a Brevo sender and the `BREVO_*` values above; reset links use `CLIENT_ORIGIN`.
+6. Configure a Brevo sender and the `BREVO_*` values above for email verification and password recovery; reset links use `CLIENT_ORIGIN`.
 
 ## Common commands
 

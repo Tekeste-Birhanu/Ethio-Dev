@@ -8,7 +8,11 @@ import {
 
 import { OpportunityCard } from "../components/opportunities.jsx";
 import { OptionalProfileFields } from "../components/profiles.jsx";
-import { experienceOptions, opportunityCategoryOptions } from "../constants.js";
+import {
+  experienceOptions,
+  getProfileRoleLabel,
+  opportunityCategoryOptions,
+} from "../constants.js";
 
 export default function ProfilePage(props) {
   const {
@@ -946,6 +950,14 @@ export default function ProfilePage(props) {
                       <p className="m-0 text-base text-muted">
                         @{profileData.username}
                       </p>
+                      {profileData.primaryRole && (
+                        <span className="inline-flex min-h-7 items-center rounded-md bg-selected px-2.5 text-xs font-medium text-accent-light">
+                          {getProfileRoleLabel(
+                            profileData.primaryRole,
+                            profileData.customRole,
+                          )}
+                        </span>
+                      )}
                       {isOwnProfile && (
                         <button
                           className="hidden min-h-10 shrink-0 items-center gap-2 rounded-lg border-0 bg-[#151c18] px-3 text-sm font-semibold text-ink transition-colors hover:bg-[#20292d] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 min-[761px]:inline-flex"

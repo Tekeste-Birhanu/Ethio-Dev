@@ -7,7 +7,11 @@ import NotificationsPage from "./pages/NotificationsPage.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import { emptyOpportunityForm, emptyProfileFields } from "./constants.js";
 import { AppSidebar } from "./components/layout.jsx";
-import { OptionalProfileFields } from "./components/profiles.jsx";
+import {
+  OptionalProfileFields,
+  ProfileOnboardingDialog,
+} from "./components/profiles.jsx";
+import { readPendingRegistration } from "./pending-registration.js";
 import {
   CommentsDialog,
   OpportunityComposer,
@@ -286,6 +290,7 @@ function getDiscoverRequestKey(query, filters) {
   if (filters.skill.trim()) params.set("skill", filters.skill.trim());
   if (filters.city.trim()) params.set("city", filters.city.trim());
   if (filters.experience) params.set("experience", filters.experience);
+  if (filters.role) params.set("role", filters.role);
   return params.toString();
 }
 
@@ -299,6 +304,7 @@ const emptyDiscoverFilters = {
   skill: "",
   city: "",
   experience: "",
+  role: "",
 };
 
 // Retries once after a short delay if the first attempt is a network failure or
@@ -336,6 +342,7 @@ async function readApiJson(response, fallbackMessage) {
 
 function App() {
   const [initialRoute] = useState(readAppRoute);
+  const [pendingRegistrationOnLoad] = useState(readPendingRegistration);
   const [initialDiscoverUrl] = useState(readDiscoverUrlState);
   const [publicUsername, setPublicUsername] = useState(
     initialRoute.publicUsername,
@@ -348,14 +355,20 @@ function App() {
     initialRoute.settingsSection ?? "account",
   );
   const [requestedCollabspaceId, setRequestedCollabspaceId] = useState(initialRoute.collabspaceId ?? "");
-  const [mode, setMode] = useState(initialRoute.authMode ?? "register");
+  const [mode, setMode] = useState(
+    pendingRegistrationOnLoad &&
+    !initialRoute.resetToken &&
+    (!initialRoute.authMode || initialRoute.authMode === "register")
+      ? "register"
+      : (initialRoute.authMode ?? "register"),
+  );
   const [passwordResetToken] = useState(initialRoute.resetToken ?? "");
-  const [registration, setRegistration] = useState({
+  const [registration, setRegistration] = useState(() => ({
     name: "",
     username: "",
-    email: "",
+    email: pendingRegistrationOnLoad?.email ?? "",
     password: "",
-  });
+  }));
   const [credentials, setCredentials] = useState({
     identifier: "",
     password: "",
@@ -778,6 +791,8 @@ function App() {
           name: result.profile.name,
           username: result.profile.username,
           city: result.profile.city ?? "",
+          primaryRole: result.profile.primaryRole ?? "",
+          customRole: result.profile.customRole ?? "",
           experience: result.profile.experience ?? "",
           skills: result.profile.skills.join(", "),
           description: result.profile.description ?? "",
@@ -1151,38 +1166,112 @@ function App() {
       const result = await response.json();
 
       if (!response.ok) {
+        const errorCode = result.error?.code;
+        if (!isRegistration && ["EMAIL_VERIFICATION_REQUIRED", "REGISTRATION_EXPIRED"].includes(errorCode)) {
+          setCredentials((current) => ({ ...current, password: "" }));
+          return {
+            pendingVerification: errorCode === "EMAIL_VERIFICATION_REQUIRED",
+            registrationExpired: errorCode === "REGISTRATION_EXPIRED",
+            email: result.error?.email ?? credentials.identifier,
+            retryAfterSeconds: result.error?.retryAfterSeconds ?? 0,
+            message: result.error?.message ?? "This signup needs email verification.",
+          };
+        }
         setFieldErrors(result.error?.fields ?? {});
         setMessage(
           result.error?.fields
             ? ""
             : (result.error?.message ?? "Could not complete the request."),
         );
-        if (isRegistration) {
-          setRegistration((current) => ({ ...current, password: "" }));
-        } else {
+        if (!isRegistration) {
           setCredentials((current) => ({ ...current, password: "" }));
         }
-        return;
+        return false;
       }
 
       if (isRegistration) {
-        setMode("login");
-        setCredentials({ identifier: registration.email, password: "" });
-        setRegistration({ name: "", username: "", email: "", password: "" });
+        setRegistration((current) => ({ ...current, password: "" }));
+        setMessage(result.message ?? "Verification code sent. Check your email.");
+        return {
+          resendAfterSeconds: result.resendAfterSeconds ?? 60,
+        };
       } else {
         setUser(result.user);
         setCredentials((current) => ({ ...current, password: "" }));
         handleAppNavigation("discover");
       }
+      return true;
     } catch {
-      if (isRegistration) {
-        setRegistration((current) => ({ ...current, password: "" }));
-      } else {
+      if (!isRegistration) {
         setCredentials((current) => ({ ...current, password: "" }));
       }
       setMessage(
         "Could not reach the server. Check your connection and try again.",
       );
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleVerifyRegistration(code) {
+    const verificationStartedAt = Date.now();
+    setIsSubmitting(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: registration.email, code }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setMessage(result.error?.message ?? "Could not verify this code.");
+        return false;
+      }
+      const remainingProgressMs = 900 - (Date.now() - verificationStartedAt);
+      if (remainingProgressMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, remainingProgressMs));
+      }
+      setRegistration({ name: "", username: "", email: "", password: "" });
+      setUser(result.user);
+      setMessage("");
+      handleAppNavigation("discover");
+      return true;
+    } catch {
+      setMessage("Could not reach the server. Check your connection and try again.");
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendRegistrationCode() {
+    setIsSubmitting(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/auth/register/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: registration.email }),
+      });
+      const result = await response.json();
+      const retryAfterSeconds = result.error?.retryAfterSeconds;
+      setMessage(
+        response.ok
+          ? (result.message ?? "A new verification code was sent.")
+          : retryAfterSeconds
+            ? `You can request another code in ${retryAfterSeconds} seconds.`
+            : (result.error?.message ?? "Could not resend the code."),
+      );
+      return {
+        sent: response.ok,
+        resendAfterSeconds: result.resendAfterSeconds,
+        retryAfterSeconds,
+      };
+    } catch {
+      setMessage("Could not reach the server. Check your connection and try again.");
+      return { sent: false };
     } finally {
       setIsSubmitting(false);
     }
@@ -1303,15 +1392,31 @@ function App() {
 
   function handleProfileDetailsChange(event) {
     const { name, value } = event.target;
-    setProfileDetails((current) => ({ ...current, [name]: value }));
-    setFieldErrors((current) => ({ ...current, [name]: undefined }));
+    setProfileDetails((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "primaryRole" && value !== "OTHER" ? { customRole: "" } : {}),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      [name]: undefined,
+      ...(name === "primaryRole" ? { customRole: undefined } : {}),
+    }));
     setMessage("");
   }
 
   function handleProfileFormChange(event) {
     const { name, value } = event.target;
-    setProfileForm((current) => ({ ...current, [name]: value }));
-    setFieldErrors((current) => ({ ...current, [name]: undefined }));
+    setProfileForm((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "primaryRole" && value !== "OTHER" ? { customRole: "" } : {}),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      [name]: undefined,
+      ...(name === "primaryRole" ? { customRole: undefined } : {}),
+    }));
     setMessage("");
   }
 
@@ -2156,8 +2261,11 @@ function App() {
       handleAppNavigation={handleAppNavigation}
       setMessage={setMessage}
       handleSubmit={handleSubmit}
+      handleVerifyRegistration={handleVerifyRegistration}
+      handleResendRegistrationCode={handleResendRegistrationCode}
       registrationFields={registrationFields}
       registration={registration}
+      setRegistration={setRegistration}
       handleRegistrationChange={handleRegistrationChange}
       fieldErrors={fieldErrors}
       credentials={credentials}
@@ -2182,21 +2290,21 @@ function App() {
 
   if (user && !user.username) {
     return (
-      <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:radial-gradient(ellipse_at_50%_0%,_rgb(23_92_73_/_16%),_transparent_45%),_#0A0E0C]">
+      <main className="grid min-h-dvh place-items-center bg-[#0A0E0C] px-5 py-8">
         <section
-          className="auth-card [width:min(100%,_440px)] [padding:38px] [border:1px_solid_#252d31] [border-radius:20px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_24%)] [padding:28px_22px]"
+          className="w-full max-w-[480px] rounded-2xl border border-[#252d31] bg-[#151C18] px-6 py-7 sm:px-8 sm:py-8"
           aria-labelledby="signed-in-heading"
         >
           {user.username && user.profileDetailsPromptPending ? (
             <>
-              <h1
-                className="max-[520px]:[font-size:24px]"
-                id="signed-in-heading"
-              >
-                Complete your profile
+              <p className="mb-2 text-xs font-medium text-[#8fb19b]">
+                Optional profile details
+              </p>
+              <h1 className="m-0 text-2xl font-semibold leading-tight text-ink" id="signed-in-heading">
+                Help developers find you
               </h1>
-              <p className="profile-prompt [margin:8px_0_24px] [color:#aebabb] [line-height:1.5]">
-                Add a few details to help developers find you.
+              <p className="mb-6 mt-2 text-sm leading-relaxed text-[#aebabb]">
+                Add your city, experience, skills, or a short bio. You can edit these details anytime.
               </p>
               <form onSubmit={handleProfileDetailsSubmit} noValidate>
                 <OptionalProfileFields
@@ -2204,18 +2312,27 @@ function App() {
                   onChange={handleProfileDetailsChange}
                   errors={fieldErrors}
                   prefix="profile-details"
+                  showOptionalLabels={false}
+                  compact
                 />
-                <Button variant="primary" type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Saving..." : "Save profile"}
-                </Button>
-                <button
-                  className="skip-button hover:enabled:text-[#edf3f4] [display:block] [margin:16px_auto_0] [padding:8px_12px] [border:0] [background:transparent] [color:#aebabb] [cursor:pointer] focus-visible:[outline:2px_solid_#9af1d0] focus-visible:[outline-offset:2px] disabled:[cursor:wait] disabled:[opacity:0.7]"
-                  type="button"
-                  onClick={() => handleProfileDetailsSubmit(undefined, true)}
-                  disabled={isSubmitting}
-                >
-                  Skip for now
-                </button>
+                <div className="mt-2 flex flex-col gap-2 min-[440px]:flex-row min-[440px]:items-center">
+                  <Button
+                    className="min-[440px]:w-auto min-[440px]:flex-1"
+                    variant="primary"
+                    type="submit"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Saving..." : "Save profile"}
+                  </Button>
+                  <button
+                    className="min-h-11 cursor-pointer rounded-xl border border-transparent px-4 text-sm font-medium text-[#aebabb] transition-colors hover:enabled:text-ink focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-70"
+                    type="button"
+                    onClick={() => handleProfileDetailsSubmit(undefined, true)}
+                    disabled={isSubmitting}
+                  >
+                    Do this later
+                  </button>
+                </div>
               </form>
             </>
           ) : user.username ? (
@@ -2304,51 +2421,6 @@ function App() {
     );
   }
 
-  if (user?.profileDetailsPromptPending && !publicUsername) {
-    return (
-      <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:radial-gradient(ellipse_at_50%_0%,_rgb(23_92_73_/_16%),_transparent_45%),_#0A0E0C]">
-        <section
-          className="auth-card [width:min(100%,_440px)] [padding:38px] [border:1px_solid_#252d31] [border-radius:20px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_24%)] [padding:28px_22px]"
-          aria-labelledby="signed-in-heading"
-        >
-          <h1 className="max-[520px]:[font-size:24px]" id="signed-in-heading">
-            Complete your profile
-          </h1>
-          <p className="profile-prompt [margin:8px_0_24px] [color:#aebabb] [line-height:1.5]">
-            Add a few details to help developers find you.
-          </p>
-          <form onSubmit={handleProfileDetailsSubmit} noValidate>
-            <OptionalProfileFields
-              values={profileDetails}
-              onChange={handleProfileDetailsChange}
-              errors={fieldErrors}
-              prefix="profile-details"
-            />
-            <Button variant="primary" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : "Save profile"}
-            </Button>
-            <button
-              className="skip-button hover:enabled:text-[#edf3f4] [display:block] [margin:16px_auto_0] [padding:8px_12px] [border:0] [background:transparent] [color:#aebabb] [cursor:pointer] focus-visible:[outline:2px_solid_#9af1d0] focus-visible:[outline-offset:2px] disabled:[cursor:wait] disabled:[opacity:0.7]"
-              type="button"
-              onClick={() => handleProfileDetailsSubmit(undefined, true)}
-              disabled={isSubmitting}
-            >
-              Skip for now
-            </button>
-          </form>
-          {message && (
-            <p
-              className="form-message [color:#ffaaaa] [font-size:14px] leading-normal"
-              role="status"
-            >
-              {message}
-            </p>
-          )}
-        </section>
-      </main>
-    );
-  }
-
   if (user || publicUsername || page === "discover" || page === "not-found") {
     const isOwnProfile = Boolean(
       user && (!publicUsername || user.username === profileData?.username),
@@ -2356,9 +2428,20 @@ function App() {
     const visibleOpportunities = opportunities.filter(
       (item) => item.id !== sharedOpportunityId,
     );
-    const visibleDevelopers = developers.filter(
-      (developer) => developer.id !== user?.id,
-    );
+    const visibleDevelopers = developers.filter((developer) => {
+      const hasProfileDetails = Boolean(
+        developer.city ||
+          developer.primaryRole ||
+          developer.experience ||
+          developer.description?.trim() ||
+          developer.skills?.length,
+      );
+      const isCurrentUser =
+        developer.id === user?.id ||
+        (user?.username &&
+          developer.username?.toLowerCase() === user.username.toLowerCase());
+      return hasProfileDetails && !isCurrentUser;
+    });
     const needsProfile =
       page === "public-profile" ||
       Boolean(user?.username && !user.profileDetailsPromptPending);
@@ -2496,7 +2579,7 @@ function App() {
 
     return (
       <main className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
-        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
+        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "min-[761px]:pb-20 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
           <AppSidebar
             user={user}
             activePage={
@@ -2865,21 +2948,19 @@ function App() {
           )}
         </div>
         {!user && !isCheckingSession && (
-          <aside className="border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
+          <aside className="signed-out-account-banner fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
             <div className="mx-auto grid w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:w-full max-[760px]:grid-cols-1">
-              <div className="col-start-1 flex min-w-0 flex-col justify-center px-3 py-2 max-[1024px]:hidden">
-                <p className="m-0 text-lg font-semibold text-ink">Build together.</p>
-                <p className="m-0 mt-1 text-sm text-muted">Find your next collaborator.</p>
+              <div className="col-start-1 flex min-w-0 items-center px-3 py-2 max-[1024px]:hidden">
+                <p className="m-0 text-sm font-medium text-ink">Build together. Find your next collaborator.</p>
               </div>
-              <div className="col-start-2 mx-auto flex w-full max-w-[1200px] items-center justify-end gap-6 px-8 py-0 max-[1024px]:justify-between max-[760px]:col-start-1 max-[760px]:gap-3 max-[760px]:px-4 max-[420px]:px-3">
+              <div className="col-start-2 mx-auto flex min-h-14 w-full max-w-[1200px] items-center justify-end gap-6 px-8 py-0 max-[1024px]:justify-between max-[760px]:col-start-1 max-[760px]:gap-3 max-[760px]:px-4 max-[420px]:px-3">
                 <div className="hidden min-w-0 max-[1024px]:block">
-                  <p className="m-0 text-lg font-semibold text-ink max-[760px]:text-sm">Build together.</p>
-                  <p className="m-0 mt-1 text-sm text-muted max-[760px]:hidden">Find your next collaborator.</p>
+                  <p className="m-0 text-sm font-medium text-ink">Build together. Find your next collaborator.</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 max-[760px]:gap-2">
                   <Button
                     variant="secondary"
-                    className="shrink-0 whitespace-nowrap max-[760px]:!min-h-[40px] max-[760px]:px-2 max-[760px]:text-xs"
+                    className="!min-h-11 shrink-0 whitespace-nowrap px-3 text-sm"
                     type="button"
                     onClick={() => {
                       setMode("login");
@@ -2890,7 +2971,7 @@ function App() {
                   </Button>
                   <Button
                     variant="primary"
-                    className="!w-auto min-w-[88px] shrink-0 whitespace-nowrap max-[760px]:!min-h-[40px] max-[760px]:min-w-[72px] max-[760px]:px-2 max-[760px]:text-xs"
+                    className="!min-h-11 !w-auto min-w-[80px] shrink-0 whitespace-nowrap px-3 text-sm"
                     type="button"
                     onClick={() => {
                       setMode("register");
@@ -2904,6 +2985,17 @@ function App() {
             </div>
           </aside>
         )}
+        <ProfileOnboardingDialog
+          open={Boolean(user?.profileDetailsPromptPending && !publicUsername)}
+          userName={user?.name}
+          values={profileDetails}
+          onChange={handleProfileDetailsChange}
+          errors={fieldErrors}
+          message={message}
+          isSubmitting={isSubmitting}
+          onSubmit={handleProfileDetailsSubmit}
+          onSkip={() => handleProfileDetailsSubmit(undefined, true)}
+        />
       </main>
     );
   }

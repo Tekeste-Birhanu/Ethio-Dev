@@ -195,7 +195,7 @@ router.get('/callback', async (req, res) => {
         }
         user = await prisma.user.update({
           where: { id: emailAccount.id },
-          data: { googleSubject: profile.sub },
+          data: { googleSubject: profile.sub, emailVerifiedAt: new Date() },
           select: { id: true, username: true, profileDetailsPromptPending: true },
         })
       } else {
@@ -204,6 +204,7 @@ router.get('/callback', async (req, res) => {
             email,
             name,
             googleSubject: profile.sub,
+            emailVerifiedAt: new Date(),
             profileDetailsPromptPending: true,
           },
           select: { id: true, username: true, profileDetailsPromptPending: true },

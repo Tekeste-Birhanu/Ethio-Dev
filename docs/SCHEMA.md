@@ -15,8 +15,8 @@
 #### User
 
 - **Purpose:** Authentication identity and public developer profile.
-- **Fields:** `id`; private, unique `email`; nullable unique `username` until Google profile setup is complete; `name`; nullable `passwordHash`; nullable unique `googleSubject`; optional `city`, `experience`, and `description`; `profileDetailsPromptPending` (default false); `createdAt`; `updatedAt`. Skills relate through `UserSkill` to reusable `Skill` records.
-- **Constraints:** Name and username are required before a profile is complete. A null username identifies a Google-authenticated account that must finish username setup before using the product. `profileDetailsPromptPending` is set for newly created accounts and cleared when the member saves or skips the optional post-sign-in profile prompt. Username uniqueness is case-insensitive. Experience is Beginner, Junior, Intermediate, or Senior. At least one authentication method must be configured. Skills are stored through UserSkill rows, not as a list on User. Email is never returned in public profile data.
+- **Fields:** `id`; private, unique `email`; nullable `username` until Google profile setup is complete; `name`; nullable `passwordHash`; nullable `emailVerifiedAt`; nullable unique `googleSubject`; optional `primaryRole` (`WEB_DEVELOPER`, `MOBILE_DEVELOPER`, `FRONTEND_DEVELOPER`, `BACKEND_DEVELOPER`, `FULL_STACK_DEVELOPER`, `DATA_AI`, `UI_UX_DESIGNER`, `OTHER`), nullable `customRole` (up to 80 characters, only with `OTHER`), `city`, `experience`, and `description`; `profileDetailsPromptPending` (default false); `createdAt`; `updatedAt`. Skills relate through `UserSkill` to reusable `Skill` records.
+- **Constraints:** Name and username are required before a profile is complete. A null username identifies a Google-authenticated account that must finish username setup before using the product. Password sign-in and session restoration are allowed only when `emailVerifiedAt` is set. Google identities are marked verified only after Google returns `email_verified: true`; existing Google accounts are backfilled as verified. Existing password accounts without a verification timestamp must verify before sign-in, and the verification migration revokes their pre-existing sessions so they cannot regain access through an old cookie. `profileDetailsPromptPending` is set for newly created accounts and cleared when the member saves or skips the optional post-sign-in profile prompt. Username uniqueness is case-insensitive. Experience is Beginner, Junior, Intermediate, or Senior. `customRole` is required when `primaryRole` is `OTHER`, and must otherwise be null. At least one authentication method must be configured. Skills are stored through UserSkill rows, not as a list on User. Email is never returned in public profile data.
 - **Sensitive data:** Email and password hash are private. Store only a secure password hash; never store plaintext passwords or OAuth tokens.
 - **Related requirements:** F-01, F-02.
 
@@ -32,6 +32,13 @@
 - **Purpose:** Shared counters for password reset request limits across API instances.
 - **Fields:** `id` (SHA-256 hash of the limit scope); `count`; `startedAt`.
 - **Constraints:** Counters contain no raw email address or IP. Requests are limited to three per email/IP pair and three per IP in a 15-minute fixed window. Expired rows are removed during reset requests.
+- **Related requirements:** F-01.
+
+#### PendingRegistration
+
+- **Purpose:** Hold signup details until the member proves access to the submitted email address.
+- **Fields:** `email` (primary key); `username`; `name`; scrypt `passwordHash`; HMAC `codeHash`; `expiresAt`; `attempts`; `lastSentAt`; `createdAt`.
+- **Constraints:** The six-digit verification code is never stored in plaintext, expires after 10 minutes, and permits at most five incorrect attempts. Sending a new code replaces the prior hash and expiry and resets attempts. `lastSentAt` enforces a 60-second resend cooldown atomically across registration and resend requests. A successful new signup creates the User; a successful code for an existing unverified account sets its `emailVerifiedAt`; both consume this row and create a session atomically. A PostgreSQL transaction advisory lock serializes username reservations across API instances, including the permanent User and pending registrations. If email delivery rejects a replacement, the prior pending code and cooldown fields are restored conditionally. Expired rows are deleted at server startup and every 15 minutes while the server is running, and are also cleaned during signup requests.
 - **Related requirements:** F-01.
 
 #### Opportunity

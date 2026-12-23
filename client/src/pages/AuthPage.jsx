@@ -1,5 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PasswordRecoveryPage from "./PasswordRecoveryPage.jsx";
+import {
+  clearPendingRegistration,
+  readPendingRegistration,
+  savePendingRegistration,
+} from "../pending-registration.js";
 
 export default function AuthPage(props) {
   const {
@@ -8,8 +13,11 @@ export default function AuthPage(props) {
     handleAppNavigation,
     setMessage,
     handleSubmit,
+    handleVerifyRegistration,
+    handleResendRegistrationCode,
     registrationFields,
     registration,
+    setRegistration,
     handleRegistrationChange,
     fieldErrors,
     credentials,
@@ -19,13 +27,41 @@ export default function AuthPage(props) {
     switchMode,
     resetToken,
   } = props;
+  const [initialPendingRegistration] = useState(readPendingRegistration);
   const [showPassword, setShowPassword] = useState(false);
-  const [signupStep, setSignupStep] = useState(1);
+  const [isVerificationPending, setIsVerificationPending] = useState(
+    mode === "register" && Boolean(initialPendingRegistration),
+  );
   const [signupErrors, setSignupErrors] = useState({});
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [resendAvailableAt, setResendAvailableAt] = useState(
+    initialPendingRegistration?.resendAvailableAt ?? 0,
+  );
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+  const resendSeconds = Math.max(
+    0,
+    Math.ceil((resendAvailableAt - currentTime) / 1000),
+  );
+  const isCodeSentMessage =
+    message?.startsWith("Verification code sent") ||
+    message?.startsWith("A new verification code");
+  const verificationSubmissionInFlight = useRef(false);
 
   const isRegistration = mode === "register";
+  useEffect(() => {
+    if (!isVerificationPending || !resendAvailableAt) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [isVerificationPending, resendAvailableAt]);
+
+  useEffect(() => {
+    if (!isVerificationPending || !isCodeSentMessage) return undefined;
+    const timer = window.setTimeout(() => setMessage(""), 4500);
+    return () => window.clearTimeout(timer);
+  }, [isCodeSentMessage, isVerificationPending, setMessage]);
+
   if (["forgot-password", "reset-password", "password-reset-complete"].includes(mode)) {
     return (
       <PasswordRecoveryPage
@@ -49,12 +85,27 @@ export default function AuthPage(props) {
   }
 
   function changeMode(nextMode) {
+    clearPendingRegistration();
     setShowPassword(false);
     setSignupErrors({});
-    setConfirmPassword("");
-    setConfirmPasswordError("");
-    setSignupStep(1);
+    setVerificationCode("");
+    setIsVerificationPending(false);
+    setResendAvailableAt(0);
     switchMode(nextMode);
+  }
+
+  async function submitVerificationCode(code) {
+    if (verificationSubmissionInFlight.current || isSubmitting) return;
+    verificationSubmissionInFlight.current = true;
+    try {
+      const verified = await handleVerifyRegistration(code);
+      if (verified) {
+        clearPendingRegistration();
+        setIsVerificationPending(false);
+      }
+    } finally {
+      verificationSubmissionInFlight.current = false;
+    }
   }
 
   function handleAccountDetailsChange(event) {
@@ -63,11 +114,12 @@ export default function AuthPage(props) {
     setSignupErrors((current) => ({ ...current, [name]: undefined }));
   }
 
-  function validateAccountDetails() {
+  function validateRegistration() {
     const errors = {};
     const name = registration.name.trim();
     const username = registration.username.trim();
     const email = registration.email.trim();
+    const passwordLength = Array.from(registration.password).length;
 
     if (!name || name.length > 100) {
       errors.name = "Enter a name up to 100 characters.";
@@ -78,45 +130,53 @@ export default function AuthPage(props) {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errors.email = "Enter a valid email address.";
     }
-
-    setSignupErrors(errors);
-    return Object.keys(errors).length === 0;
-  }
-
-  function validatePasswordStep() {
-    const errors = {};
-    const passwordLength = Array.from(registration.password).length;
-
     if (passwordLength < 8 || passwordLength > 128) {
-      errors.password = "Password must be at least 8 characters.";
+      errors.password = "Password must be between 8 and 128 characters.";
     }
     setSignupErrors(errors);
-
-    if (!confirmPassword) {
-      setConfirmPasswordError("Confirm your password.");
-      return false;
-    }
-    if (registration.password !== confirmPassword) {
-      setConfirmPasswordError("Passwords do not match.");
-      return false;
-    }
-
-    setConfirmPasswordError("");
+    setMessage("");
     return Object.keys(errors).length === 0;
   }
 
-  async function handleRegistrationStepSubmit(event) {
+  async function handleSignupSubmit(event) {
     event.preventDefault();
-
-    if (signupStep === 1) {
-      if (validateAccountDetails()) setSignupStep(2);
+    if (isVerificationPending) {
+      if (!/^\d{6}$/.test(verificationCode)) return;
+      await submitVerificationCode(verificationCode);
       return;
     }
+    if (!validateRegistration()) return;
 
-    if (!validatePasswordStep()) return;
+    const codeWasSent = await handleSubmit(event);
+    if (codeWasSent) {
+      const seconds = codeWasSent.resendAfterSeconds ?? 60;
+      const nextResendAvailableAt = Date.now() + seconds * 1000;
+      savePendingRegistration(registration.email, seconds);
+      setIsVerificationPending(true);
+      setCurrentTime(Date.now());
+      setResendAvailableAt(nextResendAvailableAt);
+    }
+  }
 
-    await handleSubmit(event);
-    setConfirmPassword("");
+  async function handleLoginSubmit(event) {
+    const result = await handleSubmit(event);
+    if (!result?.pendingVerification && !result?.registrationExpired) return;
+
+    setRegistration({ name: "", username: "", email: result.email, password: "" });
+    setVerificationCode("");
+    if (result.pendingVerification) {
+      const seconds = result.retryAfterSeconds ?? 0;
+      savePendingRegistration(result.email, seconds);
+      setIsVerificationPending(true);
+      setCurrentTime(Date.now());
+      setResendAvailableAt(Date.now() + seconds * 1000);
+    } else {
+      clearPendingRegistration();
+      setIsVerificationPending(false);
+      setResendAvailableAt(0);
+    }
+    switchMode("register");
+    setMessage(result.message);
   }
 
   return (
@@ -214,54 +274,90 @@ export default function AuthPage(props) {
               className="m-0 text-2xl text-center font-semibold leading-tight tracking-normal text-ink min-[761px]:text-3xl"
               id="auth-heading"
             >
-              {isRegistration ? "Join EthioDev" : "Sign in to EthioDev"}
+              {isRegistration && isVerificationPending
+                ? "Verify your email"
+                : isRegistration
+                  ? "Join EthioDev"
+                  : "Sign in to EthioDev"}
             </h2>
           </header>
 
           <div className="grid gap-5 min-[761px]:gap-4">
-            <a
-              className="flex min-h-[52px] items-center justify-center gap-3 rounded-lg border border-[#303a3e] bg-composer text-sm font-medium text-ink no-underline transition-[border-color,background] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
-              href="/api/auth/google"
-            >
-              <img
-                className="block size-[18px]"
-                src="/assets/google-mark.png"
-                alt=""
-              />
-              <span>Continue with Google</span>
-            </a>
+            {(!isRegistration || !isVerificationPending) && (
+              <>
+                <a
+                  className="flex min-h-11 items-center justify-center gap-3 rounded-lg border border-[#303a3e] bg-composer text-sm font-medium text-ink no-underline transition-[border-color,background] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
+                  href="/api/auth/google"
+                >
+                  <img className="block size-[18px]" src="/assets/google-mark.png" alt="" />
+                  <span>Continue with Google</span>
+                </a>
 
-            <div
-              className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-xs"
-              aria-hidden="true"
-            >
-              <span>or use your email or username</span>
-            </div>
+                <div
+                  className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-xs"
+                  aria-hidden="true"
+                >
+                  <span>{isRegistration ? "or sign up with email" : "or sign in with email"}</span>
+                </div>
+              </>
+            )}
 
             <form
               className="grid gap-[18px] min-[761px]:gap-3"
               onSubmit={
-                isRegistration ? handleRegistrationStepSubmit : handleSubmit
+                isRegistration ? handleSignupSubmit : handleLoginSubmit
               }
               noValidate
             >
-              {isRegistration && (
-                <div className="grid gap-2" aria-live="polite">
-                  <p className="m-0 text-center text-xs font-medium text-[#9ca9a5]">
-                    Step {signupStep} of 2
-                  </p>
-                  <div className="grid grid-cols-2 gap-2" aria-hidden="true">
-                    <span
-                      className={`h-1 rounded-full ${signupStep >= 1 ? "bg-[#55d188]" : "bg-[#303a3e]"}`}
-                    />
-                    <span
-                      className={`h-1 rounded-full ${signupStep >= 2 ? "bg-[#55d188]" : "bg-[#303a3e]"}`}
-                    />
+              {isRegistration && isVerificationPending ? (
+                <div className="grid min-w-0 gap-2.5">
+                  <div className="grid gap-1 text-center" id="verification-instructions">
+                    <p className="m-0 text-sm leading-relaxed text-muted">
+                      Enter the six-digit code we sent to{" "}
+                      <strong className="font-semibold text-ink">
+                        {registration.email}
+                      </strong>
+                      .
+                    </p>
+                    <p className="m-0 text-xs leading-relaxed text-muted">
+                      It expires in 10 minutes. If it doesn’t arrive, check your spam folder.
+                    </p>
                   </div>
+                  <input
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-center text-lg tracking-[0.35em] text-ink outline-none focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)]"
+                    id="verification-code"
+                    name="verificationCode"
+                    type="text"
+                    aria-label="Email verification code"
+                    aria-describedby="verification-instructions"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={32}
+                    placeholder="000000"
+                    value={verificationCode}
+                    onChange={(event) => {
+                      const nextCode = event.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+                      setVerificationCode(nextCode);
+                      setMessage("");
+                      if (nextCode.length === 6) {
+                        void submitVerificationCode(nextCode);
+                      }
+                    }}
+                    required
+                  />
+                  {message && (
+                    <p
+                      className={`m-0 text-xs leading-normal ${isCodeSentMessage ? "text-accent-light" : "text-[#ffaaaa]"}`}
+                      role={isCodeSentMessage ? "status" : "alert"}
+                    >
+                      {message}
+                    </p>
+                  )}
                 </div>
-              )}
-
-              {isRegistration && signupStep === 1 ? (
+              ) : isRegistration ? (
                 registrationFields.map(({ label, ...field }) => {
                   const error =
                     fieldErrors[field.name] || signupErrors[field.name];
@@ -275,7 +371,7 @@ export default function AuthPage(props) {
                         {label}
                       </label>
                       <input
-                        className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                        className="min-h-11 w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                         {...field}
                         id={field.name}
                         name={field.name}
@@ -313,7 +409,7 @@ export default function AuthPage(props) {
                     Email or username
                   </label>
                   <input
-                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                     id="identifier"
                     name="identifier"
                     type="text"
@@ -327,17 +423,28 @@ export default function AuthPage(props) {
                 </div>
               ) : null}
 
-              {(!isRegistration || signupStep === 2) && (
+              {(!isRegistration || !isVerificationPending) && (
                 <div className="grid min-w-0 gap-2.5">
-                  <label
-                    className="text-sm font-medium text-ink"
-                    htmlFor="password"
-                  >
-                    Password
-                  </label>
+                  <div className="flex items-center justify-between gap-3">
+                    <label
+                      className="text-sm font-medium text-ink"
+                      htmlFor="password"
+                    >
+                      Password
+                    </label>
+                    {!isRegistration && (
+                      <button
+                        className="cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-[#55d188] hover:text-[#58ce87] focus-visible:outline-2 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
+                        type="button"
+                        onClick={() => changeMode("forgot-password")}
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
                     <input
-                      className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer py-0 pr-12 pl-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
+                      className="min-h-11 w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer py-0 pr-12 pl-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
                       id="password"
                       name="password"
                       type={showPassword ? "text" : "password"}
@@ -393,102 +500,90 @@ export default function AuthPage(props) {
                 </div>
               )}
 
-              {isRegistration && signupStep === 2 && (
-                <div className="grid min-w-0 gap-2.5">
-                  <label
-                    className="text-sm font-medium text-ink"
-                    htmlFor="confirm-password"
-                  >
-                    Confirm password
-                  </label>
-                  <input
-                    className="min-h-[52px] w-full min-w-0 rounded-lg border border-[#303a3e] bg-composer px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-[120ms] placeholder:text-[#6f817a] focus-visible:border-[#55d188] focus-visible:shadow-[0_0_0_3px_rgb(85_209_136_/_15%)] aria-[invalid=true]:border-[#f27a7a]"
-                    id="confirm-password"
-                    name="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    maxLength={128}
-                    placeholder="Enter your password again"
-                    value={confirmPassword}
-                    onChange={(event) => {
-                      setConfirmPassword(event.target.value);
-                      setConfirmPasswordError("");
-                    }}
-                    required
-                    aria-invalid={Boolean(confirmPasswordError)}
-                    aria-describedby={
-                      confirmPasswordError
-                        ? "confirm-password-error"
-                        : undefined
-                    }
-                  />
-                  {confirmPasswordError && (
-                    <span
-                      className="text-xs leading-normal text-[#ffaaaa]"
-                      id="confirm-password-error"
-                    >
-                      {confirmPasswordError}
-                    </span>
-                  )}
-                </div>
-              )}
-
               {isRegistration ? (
-                <div className="grid grid-cols-2 gap-3">
-                  {signupStep === 2 && (
-                    <button
-                      className="min-h-[52px] w-full cursor-pointer rounded-lg border border-[#303a3e] bg-composer px-4 py-3 text-sm font-medium text-ink transition-[background,border-color] duration-[120ms] hover:border-[#59696c] hover:bg-[#1d2527] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
-                      type="button"
-                      onClick={() => {
-                        setSignupStep(1);
-                        setConfirmPasswordError("");
-                      }}
-                    >
-                      Back
-                    </button>
-                  )}
+                <div className="grid gap-3">
                   <button
-                    className={`min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-3 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70 ${signupStep === 1 ? "col-span-2" : ""}`}
+                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-50"
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={
+                      isSubmitting ||
+                      (isVerificationPending && verificationCode.length !== 6)
+                    }
                   >
-                    {signupStep === 1
-                      ? "Next"
-                      : isSubmitting
-                        ? "Creating account..."
-                        : "Create account"}
+                    {isSubmitting && isVerificationPending ? (
+                      <span className="inline-flex items-center justify-center gap-2" role="status">
+                        <svg
+                          className="size-4 animate-spin motion-reduce:animate-none"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+                          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                        </svg>
+                        Verifying email...
+                      </span>
+                    ) : isSubmitting ? (
+                      "Sending verification code..."
+                    ) : isVerificationPending ? (
+                      "Verify email"
+                    ) : (
+                      "Create account"
+                    )}
                   </button>
+                  {isVerificationPending && (
+                    <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+                      <button
+                        className={`cursor-pointer border-0 bg-transparent p-1 font-medium disabled:cursor-wait ${isSubmitting || resendSeconds > 0 ? "text-[#82918b]" : "text-[#55d188] hover:text-[#58ce87]"}`}
+                        type="button"
+                        disabled={isSubmitting || resendSeconds > 0}
+                        onClick={async () => {
+                          const result = await handleResendRegistrationCode();
+                          const seconds = result.sent
+                            ? result.resendAfterSeconds ?? 60
+                            : result.retryAfterSeconds ?? 0;
+                          if (seconds > 0) {
+                            savePendingRegistration(registration.email, seconds);
+                            setCurrentTime(Date.now());
+                            setResendAvailableAt(Date.now() + seconds * 1000);
+                          }
+                          if (result.sent) setVerificationCode("");
+                        }}
+                      >
+                        {resendSeconds > 0
+                          ? `Resend code in ${resendSeconds}s`
+                          : "Resend code"}
+                      </button>
+                      <span aria-hidden="true" className="text-muted">·</span>
+                      <button className="cursor-pointer border-0 bg-transparent p-1 text-muted hover:text-ink" type="button" onClick={() => { clearPendingRegistration(); setIsVerificationPending(false); setResendAvailableAt(0); setVerificationCode(""); setMessage(""); }}>Change details</button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="grid gap-3">
                   <button
-                    className="min-h-[52px] w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-3 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
+                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
                     type="submit"
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? "Signing in..." : "Sign in"}
                   </button>
-                  <button
-                    className="cursor-pointer border-0 bg-transparent p-1 text-sm font-medium text-[#55d188] hover:text-[#58ce87] focus-visible:outline-2 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3"
-                    type="button"
-                    onClick={() => changeMode("forgot-password")}
-                  >
-                    Forgot password?
-                  </button>
                 </div>
               )}
 
-              {message && (
+              {message && !(isRegistration && isVerificationPending) && (
                 <p
-                  className="m-0 text-xs leading-normal text-[#ffaaaa]"
-                  role="alert"
+                  className={`m-0 text-xs leading-normal ${message.startsWith("Verification code sent") || message.startsWith("Verification required") || message.startsWith("A new verification code") ? "text-accent-light" : "text-[#ffaaaa]"}`}
+                  role={message.startsWith("Verification code sent") || message.startsWith("Verification required") || message.startsWith("A new verification code") ? "status" : "alert"}
                 >
                   {message}
                 </p>
               )}
             </form>
+
           </div>
 
+          {!isVerificationPending && (
           <p className="mt-[22px] mb-0 text-center text-sm text-[#9ca9a5]">
             {isRegistration
               ? "Already have an account?"
@@ -501,6 +596,7 @@ export default function AuthPage(props) {
               {isRegistration ? "Sign in" : "Create account"}
             </button>
           </p>
+          )}
         </div>
 
         <footer className="mt-8 flex justify-center text-xs text-[#6f817a] min-[761px]:mt-4">

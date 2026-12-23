@@ -14,9 +14,10 @@ Public entry
   │   ├── Opportunities tab → Opportunity post → Owner profile / collaboration request
   │   └── Developers tab → Developer profile → Chat request
   └── Sign in / register
-      ├── Email/password registration (Full name, Username, Email, Password) → Sign in → Optional profile details (can skip) → Discover
-      ├── Google sign-in (first time) → Create account with verified Google identity → Choose username → Optional profile details (can skip) → Discover
+      ├── Email/password registration (Full name, Username, Email, Password) → Verify email code (auto-submit at six digits; resend cooldown) → Discover with optional profile onboarding modal (can skip)
+      ├── Google sign-in (first time) → Create account with verified Google identity → Choose username → Discover with optional profile onboarding modal (can skip)
       └── Returning member sign-in → Discover
+          ├── Valid credentials for a pending email signup or unverified legacy password account → Verification code screen (send or resume code) → Optional profile details → Discover
           └── Forgot password → Reset email → Open one-time link → Choose a new password → Sign in
 
 Signed-in navigation
@@ -83,7 +84,7 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 - **Entry point:** Discover → Developers tab, or a developer profile shown on an opportunity
 - **Preconditions / access:** Signed in to send a chat request. Public profile viewing is available to signed-in and signed-out visitors.
 - **Steps:**
-  1. Browse developers or search by name, username, skills, or city; apply relevant filters.
+  1. Browse developers or search by name, username, role, custom role label, skills, or city; filter by role, city, skills, or experience.
   2. Open a developer profile and review its public information.
   3. Use the separate chat action on the profile: send a chat request without a note if no request exists, open Chat to review an incoming request, or open the existing private chat after acceptance. The outgoing request appears in Requests as Pending.
   4. The recipient sees the incoming request in Chat. Selecting it shows the sender and request actions in the conversation pane, where the recipient accepts or declines.
@@ -133,7 +134,7 @@ Requests are organized by direction. The Requests tab lists requests and invitat
 - **Actor / role:** Signed-in member
 - **Entry point:** Select the signed-in identity at the bottom of the sidebar to open its Settings / Sign out menu. On the member's own profile, desktop shows an inline Settings action; mobile shows a top-right hamburger that opens a Settings page. The primary Profile destination opens the member's own profile.
 - **Steps:**
-  1. Open Settings from the member's own profile. On mobile, choose Account from the Settings page; on desktop, the inline Settings action opens Account. Members can edit name, username, city, experience, skills, and description.
+  1. Open Settings from the member's own profile. On mobile, choose Account from the Settings page; on desktop, the inline Settings action opens Account. Members can edit name, username, one primary role (with a custom label for Other), city, experience, skills, and description.
   2. Settings → Password lets members with a password credential change it. Signed-in Google-only members can set a password in their current session; Google sign-in remains available.
   3. Sign out is available in the sidebar account menu and on the Settings page on mobile, and as a separated final action in desktop Settings navigation.
 - **Success outcome:** Profile changes are saved, members can add or change a password according to their linked sign-in methods, and they can sign out from either account entry point.
@@ -162,13 +163,17 @@ Discover uses `/discover` (`/` redirects there); Messages uses `/messages` (`/ch
 | Collabspaces                   | Create, view, and open standalone Collabspaces                                                                                                                    | Signed-in member                                                           | J-01, J-02, J-04       |
 | Collabspace                    | Use group chat, membership controls, and taskboard                                                                                                               | Current members                                                             | J-02, J-04             |
 | Notifications                  | Review incoming collaboration requests/invitations and acceptance alerts in one chronological list; unread items are indicated and each item opens its relevant context | Signed-in member | J-01, J-02, J-03, J-04 |
-| Sign in / profile setup        | Register with required account fields, then invite the signed-in member to add optional city, experience, skills, and description; the invitation can be skipped | Signed-out visitor / new member                                            | J-01, J-02, J-03       |
+| Sign in / profile setup        | Register with required account fields, verify the email using a six-digit code, sign in, then invite the member to add an optional role, experience, skills, and city; the invitation can be skipped | Signed-out visitor / new member                                            | J-01, J-02, J-03       |
 
 ## 5. Shared states and edge cases
 
 - **Loading:** Keep the current destination identifiable while opportunities, profiles, Requests, Saved, Notifications, chats, messages, or taskboard data load. Prevent duplicate submissions while an action is processing.
 - **Empty:** Explain how to find opportunities or developers, create an opportunity, send a first request, start a chat, or add the first milestone/task in the relevant destination. Empty states should offer the next relevant action.
 - **Success / confirmation:** Confirm when a request or invitation is sent, accepted, declined, or withdrawn; when an opportunity is published or its status changes; and when a member joins or leaves a Collabspace.
+- **Signup verification:** Keep a pending signup on the code step after refresh. Auto-submit six-digit codes, allow paste, show clear wrong-code/expired/attempt-limit errors, and enforce the resend countdown on the server. Store only the email and resend deadline in session storage, never the password or code.
+- **Signup email verification:** Collect all required email/password signup fields on one page. Show validation and uniqueness errors only beside the corresponding fields, preserving entered values. After valid details, send a six-digit code before creating the account. The code expires after 10 minutes, allows five attempts, and can be resent within shared rate limits. Username reservations are serialized in PostgreSQL across concurrent API requests. A rejected email send restores the prior code and cooldown where possible. Successful verification creates a session, opens Discover, and presents the optional profile onboarding modal; a failed or expired code leaves the account uncreated and provides a retry path. Unexpected verification failures are reported as server errors, not as expired signups.
+- **Session verification:** Password accounts without a verified email never receive a session. Session restoration rejects unverified accounts, and the database migration revokes sessions issued to these accounts before verification was enforced. Google identities accepted by Google as verified are marked verified during account setup.
+- **Optional profile onboarding:** Show a single-screen profile-details modal over Discover after verification or first-time Google setup. Let members select one primary role, with a custom label for Other, plus experience, skills, and city. Keep Save / Do this later actions. Bio remains available in profile editing. Closing the modal is equivalent to skipping. Skipping leaves the profile prompt available from the next signed-in visit.
 - **Request status:** Outgoing items appear in one chronological Requests list. Pending items can be withdrawn; resolved items remain visible as history without extra actions. Accepted requests notify the sender and lead to the resulting chat or membership. Declined items show Declined in Requests without notifying the sender. A withdrawn request disappears from the recipient's incoming list without a notification.
 - **Error:** Show a concise explanation and a retry or correction path. Preserve form content when a recoverable publish, comment, message, request, or task action fails.
 - **Unauthorized / unavailable:** When signed out, allow public browsing and route the user to sign-in (email/username and password or Google) when they begin a protected action, then return them to the intended context. If content was deleted or access was removed, explain that it is unavailable and provide a safe return destination.

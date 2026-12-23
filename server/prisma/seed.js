@@ -360,6 +360,7 @@ async function main() {
         experience: profile.experience,
         description: profile.description,
         passwordHash: seedPasswordHash,
+        emailVerifiedAt: new Date(),
       },
       create: {
         email: profile.email,
@@ -369,6 +370,7 @@ async function main() {
         experience: profile.experience,
         description: profile.description,
         passwordHash: seedPasswordHash,
+        emailVerifiedAt: new Date(),
       },
       select: { id: true, username: true },
     })

@@ -283,7 +283,7 @@ function OpportunityCard({
   }, [isOwnerMenuOpen]);
 
   return (
-    <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-6 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:py-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
+    <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-4 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
       <header className="opportunity-card-author flex min-w-0 items-center gap-3">
         <a
           className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline max-[760px]:size-10"
@@ -411,15 +411,16 @@ function OpportunityCard({
         experience ||
         city) && (
         <div
-          className="opportunity-card-metadata mt-4 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[760px]:mt-3 max-[760px]:gap-y-2 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
+          className="opportunity-card-metadata mt-3 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[760px]:gap-y-2 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
+          role="group"
           aria-label="Opportunity details"
         >
           {categories.length > 0 && (
             <div className="flex min-w-0 max-w-full items-center">
-              <ul className="flex flex-wrap gap-[7px]">
+              <ul className="flex flex-wrap gap-[7px]" aria-label="Categories">
                 {categories.map((category) => (
                   <li
-                    className="rounded-full border border-[#303c3f] bg-[#20292c] px-[9px] py-[5px] text-xs text-[#d0dbdc]"
+                    className="border border-[#303a3e] bg-[#1b2420] px-2 py-1 text-xs text-[#c2ccc5] [border-radius:4px]"
                     key={category}
                   >
                     {category}
@@ -430,10 +431,10 @@ function OpportunityCard({
           )}
           {opportunity.skillsSought.length > 0 && (
             <div className="flex min-w-0 max-w-full items-center">
-              <ul className="flex flex-wrap gap-[7px]">
+              <ul className="flex flex-wrap gap-[7px]" aria-label="Skills sought">
                 {opportunity.skillsSought.map((skill) => (
                   <li
-                    className="rounded-full border border-[#303c3f] bg-[#20292c] px-[9px] py-[5px] text-xs text-[#d0dbdc]"
+                    className="border border-[#28634f] bg-[#173d2c] px-2 py-1 text-xs text-[#75d6a1] [border-radius:4px]"
                     key={skill}
                   >
                     {skill}
@@ -443,22 +444,37 @@ function OpportunityCard({
             </div>
           )}
           {(experience || city) && (
-            <div className="flex flex-wrap items-center gap-[7px] max-w-full">
+            <div
+              className="flex max-w-full flex-wrap items-center gap-3 text-[13px] text-muted"
+              role="group"
+              aria-label="Experience and location"
+            >
               {experience && (
-                <span className="rounded-full border border-[#303a3d] bg-[#20292c] px-[9px] py-[5px] text-xs text-[#d0dbdc]">
-                  {experience}
-                </span>
+                <span>{experience}</span>
               )}
               {city && (
-                <span className="rounded-full border border-[#303a3d] bg-[#20292c] px-[9px] py-[5px] text-xs text-[#d0dbdc]">
-                  City: {city}
+                <span className="inline-flex items-center gap-1.5">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                    <circle cx="12" cy="10" r="2.5" />
+                  </svg>
+                  {city}
                 </span>
               )}
             </div>
           )}
         </div>
       )}
-      <footer className="opportunity-card-actions mt-4 flex flex-wrap items-center gap-2 max-[760px]:mt-3 max-[760px]:gap-1">
+      <footer className="opportunity-card-actions mt-3 flex w-full max-w-[72ch] flex-wrap items-center gap-2 max-[760px]:gap-1">
         {onRequest &&
           !isOwner &&
           opportunity.status === "OPEN" &&
@@ -475,7 +491,7 @@ function OpportunityCard({
             </span>
           ) : (
             <button
-              className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[#28634f] bg-[#18231C] px-3 text-xs font-semibold text-accent-light hover:bg-[#223b32] disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-9 cursor-pointer items-center border border-[#28634f] bg-transparent px-3 text-xs font-semibold text-accent-light hover:bg-[#18231c] disabled:cursor-wait disabled:opacity-60 [border-radius:4px]"
               type="button"
               disabled={isSendingRequest}
               onClick={() => {
@@ -487,7 +503,7 @@ function OpportunityCard({
             </button>
           ))}
         <button
-          className={`inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0${isSaved ? " text-accent-light" : ""}`}
+          className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus [&>svg]:size-5 [&>svg]:shrink-0${isSaved ? " text-accent-light" : ""}`}
           type="button"
           onClick={() => onSave(opportunity)}
           aria-pressed={Boolean(isSaved)}
@@ -507,13 +523,13 @@ function OpportunityCard({
           >
             <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
           </svg>
-          <span>{isSaved ? "Saved" : "Save"}</span>
         </button>
         <button
-          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus [&>svg]:size-5 [&>svg]:shrink-0"
           type="button"
           onClick={() => onComments(opportunity)}
-          aria-label={`Open ${opportunity.commentCount ?? 0} comments`}
+          aria-label={`Open comments (${opportunity.commentCount ?? 0})`}
+          title="Comments"
         >
           <svg
             aria-hidden="true"
@@ -526,10 +542,9 @@ function OpportunityCard({
           >
             <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
           </svg>
-          <span>{opportunity.commentCount ?? 0}</span>
         </button>
         <button
-          className="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border-0 bg-transparent px-2 py-1.5 text-xs text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light [&>svg]:size-[18px] [&>svg]:shrink-0"
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus [&>svg]:size-5 [&>svg]:shrink-0"
           type="button"
           onClick={() => onShare(opportunity)}
           aria-label={isLinkCopied ? "Link copied" : "Share opportunity"}
@@ -549,7 +564,6 @@ function OpportunityCard({
             <circle cx="18" cy="19" r="3" />
             <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
           </svg>
-          <span>{isLinkCopied ? "Copied" : "Share"}</span>
         </button>
       </footer>
       {isRequestComposerOpen && onRequest && (

@@ -66,6 +66,17 @@
 - [x] Hash passwords securely.
 - [x] Enforce unique email and username values.
 
+### 2.2a — Verify email before account creation
+
+- [x] Send a short-lived, one-time code through the configured Brevo sender and keep signup data pending until verification.
+- [x] Add resend limits, expiry and attempt limits, and field-specific duplicate email/username messages.
+- [x] Enforce the shared 60-second server resend cooldown, return remaining time, and count incorrect attempts atomically.
+- [x] Resume the verification step after refresh using only the email and cooldown in session storage; auto-submit six-digit codes and accept pasted codes.
+- [x] Collect all email/password signup fields on one page and continue verified members directly to optional profile onboarding.
+- [x] Block password sign-in and session restoration for accounts without `emailVerifiedAt`, route valid credentials through verification, and keep verified Google sign-in working.
+- [ ] Apply and verify the migration that revokes sessions issued to existing unverified accounts.
+- [ ] Verify email delivery and successful, invalid, expired, and throttled signup flows.
+
 ### 2.3 — Implement sign-in and session handling
 
 - [x] Add secure cookie-based authentication and sign-out.
@@ -152,6 +163,9 @@
 - [x] Show developer cards with useful profile details.
 - [x] Link each card to the developer's public profile.
 - [x] Show that developer's opportunity posts on their profile.
+- [x] Add one optional primary role to onboarding, profile editing, and public profile display.
+- [x] Support a custom role label under Other and filter developers by the controlled role category.
+- [ ] Verify role validation, persistence, display, and filtering with automated checks and the local database migration.
 
 ### 3.3 — Add search across opportunities and developers
 
@@ -162,6 +176,7 @@
 
 - [x] Filter the active Discover tab by skill.
 - [x] Filter the active Discover tab by city and experience.
+- [x] Filter developer results by one primary role, including Other as its own category.
 
 ### 3.5 — Add minimal opportunity lifecycle controls
 

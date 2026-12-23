@@ -1,6 +1,10 @@
 import { Router } from 'express'
 import { hashPassword, verifyPassword } from '../lib/password.js'
-import { parseProfileInput, syncUserSkills } from '../lib/profile-input.js'
+import {
+  parseProfileInput,
+  profileRoleValues,
+  syncUserSkills,
+} from '../lib/profile-input.js'
 import { prisma } from '../lib/prisma.js'
 import { authenticate } from '../middleware/authenticate.js'
 import { requireSameOrigin } from '../middleware/require-same-origin.js'
@@ -14,6 +18,8 @@ function toProfile(user) {
     id: user.id,
     name: user.name,
     username: user.username,
+    primaryRole: user.primaryRole,
+    customRole: user.customRole,
     city: user.city,
     experience: user.experience,
     description: user.description,
@@ -26,6 +32,8 @@ const publicProfileSelect = {
   id: true,
   name: true,
   username: true,
+  primaryRole: true,
+  customRole: true,
   city: true,
   experience: true,
   description: true,
@@ -37,11 +45,17 @@ router.get('/', async (req, res) => {
   try {
     const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
     const skill = typeof req.query.skill === 'string' ? req.query.skill.trim().slice(0, 60) : ''
+    const role = typeof req.query.role === 'string' ? req.query.role.trim().toUpperCase() : ''
     const city = typeof req.query.city === 'string' ? req.query.city.trim().slice(0, 60) : ''
     const experience = typeof req.query.experience === 'string'
       ? req.query.experience.trim().toUpperCase()
       : ''
     const experienceValues = ['BEGINNER', 'JUNIOR', 'INTERMEDIATE', 'SENIOR']
+    if (role && !profileRoleValues.includes(role)) {
+      return res.status(400).json({
+        error: { code: 'INVALID_FILTER', message: 'Choose a listed developer role.' },
+      })
+    }
     if (experience && !experienceValues.includes(experience)) {
       return res.status(400).json({
         error: { code: 'INVALID_FILTER', message: 'Choose a valid experience level.' },
@@ -57,10 +71,24 @@ router.get('/', async (req, res) => {
             { name: { contains: query, mode: 'insensitive' } },
             { username: { contains: query, mode: 'insensitive' } },
             { city: { contains: query, mode: 'insensitive' } },
+            { customRole: { contains: query, mode: 'insensitive' } },
+            ...[
+              ['WEB_DEVELOPER', 'web developer'],
+              ['MOBILE_DEVELOPER', 'mobile developer'],
+              ['FRONTEND_DEVELOPER', 'frontend developer'],
+              ['BACKEND_DEVELOPER', 'backend developer'],
+              ['FULL_STACK_DEVELOPER', 'full-stack developer'],
+              ['DATA_AI', 'data / ai'],
+              ['UI_UX_DESIGNER', 'ui/ux designer'],
+              ['OTHER', 'other'],
+            ]
+              .filter(([, label]) => label.includes(query.toLowerCase()))
+              .map(([primaryRole]) => ({ primaryRole })),
             { skills: { some: { skill: { name: { contains: query, mode: 'insensitive' } } } } },
           ],
         } : {}),
         ...(skill ? { skills: { some: { skill: { name: { contains: skill, mode: 'insensitive' } } } } } : {}),
+        ...(role ? { primaryRole: role } : {}),
         ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}),
         ...(experience ? { experience } : {}),
       },
@@ -165,6 +193,8 @@ router.patch('/me', requireSameOrigin, authenticate, async (req, res) => {
         data: {
           name,
           username,
+          primaryRole: profile.primaryRole,
+          customRole: profile.customRole,
           city: profile.city,
           experience: profile.experience,
           description: profile.description,

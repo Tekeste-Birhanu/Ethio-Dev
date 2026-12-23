@@ -14,6 +14,32 @@
 
 ## 3. Operations
 
+### Sign in
+
+`POST /api/auth/login`
+
+Requires same-origin. Accepts `{ "identifier": "email or username", "password": "..." }`. Valid credentials for a pending signup or existing account without `emailVerifiedAt` return `403` with `EMAIL_VERIFICATION_REQUIRED`, the account email, and `retryAfterSeconds`; the server sends a code when the resend cooldown permits. The client resumes the verification screen. An expired pending signup returns `410` with `REGISTRATION_EXPIRED` so the member can restart registration. Incorrect credentials return `401`; repeated failures are rate limited with `429`. No session is issued before email verification, and restored sessions for unverified users are rejected.
+
+### Email and password registration
+
+#### Request a signup verification code
+
+`POST /api/auth/register`
+
+Requires same-origin. Accepts `{ "name": "...", "username": "...", "email": "...", "password": "..." }`. Validates the fields and sends a six-digit code through Brevo; it does not create a User. The pending signup stores only a scrypt password hash and an HMAC of the code. A code expires after 10 minutes and allows at most five incorrect attempts. Sending a replacement code invalidates the previous code, resets attempts, and starts a new 10-minute expiry. Code sends have a 60-second server-enforced cooldown shared with the resend operation; an early request returns `429` with `error.retryAfterSeconds` and a `Retry-After` header. Requests are also limited to three per email/IP pair and three per IP per 15-minute window using shared PostgreSQL counters. Duplicate email and username errors are returned against the specific field. Username reservations are serialized across API instances using a PostgreSQL transaction advisory lock. If Brevo rejects a replacement, the prior pending code and cooldown state are restored when possible. Missing email configuration or delivery failure returns `503`; throttled requests return `429`.
+
+#### Resend a signup verification code
+
+`POST /api/auth/register/resend`
+
+Requires same-origin. Accepts `{ "email": "..." }`. Replaces the current code and expiry for an unexpired pending signup, subject to the 60-second send cooldown and the shared request limits. Success returns `resendAfterSeconds`. An absent or expired signup returns `410`; an early resend returns `429` with `error.retryAfterSeconds` and a `Retry-After` header; unavailable email delivery returns `503`; the shared 15-minute throttle also returns `429`. Expired pending registrations are cleaned at server startup and every 15 minutes.
+
+#### Verify email and create the account
+
+`POST /api/auth/register/verify`
+
+Requires same-origin. Accepts `{ "email": "...", "code": "123456" }`. A valid code atomically creates a new User or marks an existing unverified User's email verified, deletes the pending signup, and creates a server-managed session. The response is `201` with the account identity and `Set-Cookie`; an incorrect code returns `400` with `INVALID_VERIFICATION_CODE`, an expired or missing pending signup returns `410` with `REGISTRATION_EXPIRED`, and the fifth incorrect attempt returns `429` with `CODE_ATTEMPTS_EXCEEDED`. Failed attempts are incremented atomically. Username collisions return `409`; an already verified email returns `409`; unexpected database failures return `500` rather than being reported as expired registration.
+
 ### Password recovery
 
 #### Request a password reset link
@@ -462,8 +488,8 @@ Requires the opportunity owner. Accepts `{ "commentsEnabled": true }` or `{ "com
 
 #### List public developer profiles
 
-`GET /api/profiles?q=...&cursor=...`
+`GET /api/profiles?q=...&role=...&cursor=...`
 
-Public. Returns up to 20 developer profiles with a username, including only public fields: name, username, city, experience, description (bio), skills, and profile creation date. An optional case-insensitive `q` parameter (up to 100 characters) searches name, username, city, and skills. Optional `skill` and `city` parameters (up to 60 characters) filter profile skills and city; `experience` accepts `BEGINNER`, `JUNIOR`, `INTERMEDIATE`, or `SENIOR` and filters experience. Filters combine with `q` and `cursor`; invalid experience values return `400`. Bio and opportunity content are not searched. Use the optional `cursor` from the previous response to fetch the next page with the same search and filters. Email and authentication data are never included.
+Public. Returns up to 20 developer profiles with a username, including only public fields: name, username, primary role, custom role label, city, experience, description (bio), skills, and profile creation date. An optional case-insensitive `q` parameter (up to 100 characters) searches name, username, city, role labels, custom role labels, and skills. Optional `skill` and `city` parameters (up to 60 characters) filter profile skills and city; `role` accepts the `ProfileRole` enum values and filters by primary role; `experience` accepts `BEGINNER`, `JUNIOR`, `INTERMEDIATE`, or `SENIOR` and filters experience. For custom role text, `role=OTHER` returns profiles whose primary role is Other. Filters combine with `q` and `cursor`; invalid role or experience values return `400`. Bio and opportunity content are not searched. Use the optional `cursor` from the previous response to fetch the next page with the same search and filters. Email and authentication data are never included.
 
 Success returns `200` with `{ "profiles": [...], "hasMore": true, "nextCursor": "..." }`. `nextCursor` is `null` when there are no more profiles. A server error returns `500`.

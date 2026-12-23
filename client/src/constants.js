@@ -5,6 +5,22 @@ export const experienceOptions = [
   ["SENIOR", "Senior"],
 ];
 
+export const profileRoleOptions = [
+  ["FRONTEND_DEVELOPER", "Frontend developer"],
+  ["BACKEND_DEVELOPER", "Backend developer"],
+  ["FULL_STACK_DEVELOPER", "Full-stack developer"],
+  ["MOBILE_DEVELOPER", "Mobile developer"],
+  ["WEB_DEVELOPER", "Web developer"],
+  ["DATA_AI", "Data / AI"],
+  ["UI_UX_DESIGNER", "UI/UX designer"],
+  ["OTHER", "Other"],
+];
+
+export function getProfileRoleLabel(primaryRole, customRole) {
+  if (primaryRole === "OTHER") return customRole || "Other";
+  return profileRoleOptions.find(([value]) => value === primaryRole)?.[1] ?? "";
+}
+
 export const opportunityCategoryOptions = [
   ["WEB", "Web"],
   ["MOBILE", "Mobile"],
@@ -17,6 +33,8 @@ export const opportunityCategoryOptions = [
 ];
 
 export const emptyProfileFields = {
+  primaryRole: "",
+  customRole: "",
   city: "",
   experience: "",
   skills: "",

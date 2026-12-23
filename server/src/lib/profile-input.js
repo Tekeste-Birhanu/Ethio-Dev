@@ -1,9 +1,21 @@
 export const experienceLevels = ['BEGINNER', 'JUNIOR', 'INTERMEDIATE', 'SENIOR']
+export const profileRoleValues = [
+  'WEB_DEVELOPER',
+  'MOBILE_DEVELOPER',
+  'FRONTEND_DEVELOPER',
+  'BACKEND_DEVELOPER',
+  'FULL_STACK_DEVELOPER',
+  'DATA_AI',
+  'UI_UX_DESIGNER',
+  'OTHER',
+]
 
 export function parseProfileInput(body) {
   const errors = {}
   const city = typeof body.city === 'string' ? body.city.trim() : ''
   const description = typeof body.description === 'string' ? body.description.trim() : ''
+  const primaryRole = typeof body.primaryRole === 'string' ? body.primaryRole : ''
+  const customRole = typeof body.customRole === 'string' ? body.customRole.trim() : ''
   const experience = typeof body.experience === 'string' ? body.experience : ''
   const rawSkills = Array.isArray(body.skills)
     ? body.skills
@@ -17,6 +29,18 @@ export function parseProfileInput(body) {
   }
   if (experience && !experienceLevels.includes(experience)) {
     errors.experience = 'Choose a listed experience level.'
+  }
+  if (primaryRole && !profileRoleValues.includes(primaryRole)) {
+    errors.primaryRole = 'Choose a listed role.'
+  }
+  if (primaryRole === 'OTHER' && !customRole) {
+    errors.customRole = 'Enter your role.'
+  }
+  if (customRole.length > 80) {
+    errors.customRole = 'Your role must be 80 characters or fewer.'
+  }
+  if (primaryRole !== 'OTHER' && customRole) {
+    errors.customRole = 'Custom role is only available when Other is selected.'
   }
 
   const skills = []
@@ -41,6 +65,8 @@ export function parseProfileInput(body) {
     errors,
     profile: {
       city: city || null,
+      primaryRole: primaryRole || null,
+      customRole: primaryRole === 'OTHER' ? customRole : null,
       description: description || null,
       experience: experience || null,
       skills,

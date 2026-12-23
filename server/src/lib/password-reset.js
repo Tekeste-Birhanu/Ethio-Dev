@@ -82,6 +82,36 @@ export async function sendPasswordChangedEmail({ email, name }) {
   if (!response.ok) throw new Error('Brevo could not send the password changed email')
 }
 
+export async function sendRegistrationVerificationEmail({ email, name, code }) {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': process.env.BREVO_API_KEY,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: {
+        email: process.env.BREVO_SENDER_EMAIL,
+        name: process.env.BREVO_SENDER_NAME || 'EthioDev',
+      },
+      to: [{ email, name }],
+      subject: 'Verify your EthioDev email',
+      textContent: [
+        `Hi ${name},`,
+        '',
+        `Your EthioDev verification code is ${code}.`,
+        'It expires in 10 minutes. You have five attempts to enter it.',
+        '',
+        'If you did not try to create an EthioDev account, you can ignore this email.',
+      ].join('\n'),
+      htmlContent: `<p>Hi ${escapeHtml(name)},</p><p>Your EthioDev verification code is:</p><p style="font-size:24px;font-weight:700;letter-spacing:5px">${code}</p><p>It expires in 10 minutes. You have five attempts to enter it. If you did not try to create an EthioDev account, you can ignore this email.</p>`,
+    }),
+  })
+
+  if (!response.ok) throw new Error('Brevo could not send the verification email')
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',

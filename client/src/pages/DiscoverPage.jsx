@@ -3,7 +3,7 @@ import { Button } from "../components/ui.jsx";
 
 import { DeveloperCard } from "../components/profiles.jsx";
 import { OpportunityCard } from "../components/opportunities.jsx";
-import { experienceOptions } from "../constants.js";
+import { experienceOptions, profileRoleOptions } from "../constants.js";
 
 export default function DiscoverPage(props) {
   const {
@@ -300,7 +300,7 @@ export default function DiscoverPage(props) {
         <>
           {areDiscoverFiltersOpen && (
             <div
-              className="mx-auto mb-3 grid w-full max-w-[720px] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1"
+              className="mb-3 ml-0 mr-auto grid w-full max-w-[720px] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1"
               id="discover-filter-panel"
             >
               <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
@@ -352,6 +352,25 @@ export default function DiscoverPage(props) {
                   ))}
                 </select>
               </label>
+              {discoverTab === "developers" && (
+                <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
+                  Role
+                  <select
+                    className="min-h-10 w-full rounded-lg border border-[#303b40] bg-[#141A16] px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                    value={discoverFilters.role}
+                    onChange={(event) =>
+                      handleDiscoverFilterChange("role", event.target.value)
+                    }
+                  >
+                    <option value="">Any role</option>
+                    {profileRoleOptions.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {activeDiscoverFilterCount > 0 && (
                 <button
                   className="min-h-10 w-fit cursor-pointer rounded-lg border-0 bg-transparent px-2 text-sm font-semibold text-accent-light hover:bg-[#1b2529] hover:text-accent max-[620px]:col-span-2 max-[380px]:col-span-1"
@@ -378,6 +397,13 @@ export default function DiscoverPage(props) {
                     ([value]) => value === discoverFilters.experience,
                   )?.[1],
                 ],
+                [
+                  "role",
+                  "Role",
+                  profileRoleOptions.find(
+                    ([value]) => value === discoverFilters.role,
+                  )?.[1],
+                ],
               ]
                 .filter(([, , value]) => Boolean(value))
                 .map(([key, label, value]) => (
@@ -401,7 +427,7 @@ export default function DiscoverPage(props) {
         </>
       )}
       {!sharedOpportunityId && (
-        <div className="discover-controls mb-4 flex flex-nowrap items-stretch justify-between gap-3 max-[760px]:mb-3 max-[760px]:gap-2">
+        <div className="discover-controls mb-2 flex flex-nowrap items-stretch justify-between gap-3 max-[760px]:mb-2 max-[760px]:gap-2">
           <nav
             className="discover-tabs flex min-w-0 gap-[22px] border-b border-border max-[760px]:gap-3"
             aria-label="Discover content"
@@ -412,6 +438,7 @@ export default function DiscoverPage(props) {
               aria-pressed={discoverTab === "opportunities"}
               onClick={() => {
                 if (discoverTab === "opportunities") return;
+                handleDiscoverFilterChange("role", "");
                 latestDiscoverQueryRef.current = getDiscoverRequestKey(
                   discoverQuery.trim(),
                   discoverFilters,

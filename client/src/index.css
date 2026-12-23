@@ -357,6 +357,21 @@ input:-webkit-autofill:focus {
   }
 }
 
+.signed-out-account-banner {
+  animation: account-banner-enter 160ms ease-out both;
+}
+
+@keyframes account-banner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 600px) {
   .auth-join-overlay {
     display: flex;
@@ -375,7 +390,8 @@ input:-webkit-autofill:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .auth-join-overlay,
-  .auth-join-dialog {
+  .auth-join-dialog,
+  .signed-out-account-banner {
     animation: none;
   }
 }
