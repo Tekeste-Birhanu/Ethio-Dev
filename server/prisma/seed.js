@@ -27,6 +27,7 @@ const developers = [
     email: 'abel.tesfaye@ethiodev.test',
     username: 'abel_tesfaye',
     name: 'Abel Tesfaye',
+    primaryRole: 'FULL_STACK_DEVELOPER',
     city: 'Addis Ababa',
     experience: 'SENIOR',
     description:
@@ -37,6 +38,7 @@ const developers = [
     email: 'meron.alemu@ethiodev.test',
     username: 'meron_alemu',
     name: 'Meron Alemu',
+    primaryRole: 'MOBILE_DEVELOPER',
     city: 'Addis Ababa',
     experience: 'INTERMEDIATE',
     description:
@@ -47,6 +49,7 @@ const developers = [
     email: 'dawit.bekele@ethiodev.test',
     username: 'dawit_bekele',
     name: 'Dawit Bekele',
+    primaryRole: 'FRONTEND_DEVELOPER',
     city: 'Bahir Dar',
     experience: 'JUNIOR',
     description:
@@ -57,6 +60,7 @@ const developers = [
     email: 'hana.girma@ethiodev.test',
     username: 'hana_girma',
     name: 'Hana Girma',
+    primaryRole: 'DATA_AI',
     city: 'Hawassa',
     experience: 'INTERMEDIATE',
     description:
@@ -67,6 +71,7 @@ const developers = [
     email: 'yonas.haile@ethiodev.test',
     username: 'yonas_haile',
     name: 'Yonas Haile',
+    primaryRole: 'BACKEND_DEVELOPER',
     city: 'Addis Ababa',
     experience: 'SENIOR',
     description:
@@ -87,6 +92,7 @@ const developers = [
     email: 'biruk.mekonnen@ethiodev.test',
     username: 'biruk_mekonnen',
     name: 'Biruk Mekonnen',
+    primaryRole: 'MOBILE_DEVELOPER',
     city: 'Addis Ababa',
     experience: 'INTERMEDIATE',
     description:
@@ -97,6 +103,7 @@ const developers = [
     email: 'tigist.worku@ethiodev.test',
     username: 'tigist_worku',
     name: 'Tigist Worku',
+    primaryRole: 'UI_UX_DESIGNER',
     city: 'Dire Dawa',
     experience: 'JUNIOR',
     description:
@@ -107,6 +114,8 @@ const developers = [
     email: 'samuel.kebede@ethiodev.test',
     username: 'samuel_kebede',
     name: 'Samuel Kebede',
+    primaryRole: 'OTHER',
+    customRole: 'DevOps engineer',
     city: 'Addis Ababa',
     experience: 'SENIOR',
     description:
@@ -117,6 +126,8 @@ const developers = [
     email: 'feven.negash@ethiodev.test',
     username: 'feven_negash',
     name: 'Feven Negash',
+    primaryRole: 'OTHER',
+    customRole: 'Game developer',
     city: 'Addis Ababa',
     experience: 'INTERMEDIATE',
     description:
@@ -127,6 +138,7 @@ const developers = [
     email: 'robel.asfaw@ethiodev.test',
     username: 'robel_asfaw',
     name: 'Robel Asfaw',
+    primaryRole: 'BACKEND_DEVELOPER',
     city: 'Gondar',
     experience: 'JUNIOR',
     description:
@@ -137,6 +149,8 @@ const developers = [
     email: 'liya.solomon@ethiodev.test',
     username: 'liya_solomon',
     name: 'Liya Solomon',
+    primaryRole: 'OTHER',
+    customRole: 'Cybersecurity engineer',
     city: 'Addis Ababa',
     experience: 'INTERMEDIATE',
     description:
@@ -356,6 +370,8 @@ async function main() {
       update: {
         name: profile.name,
         username: profile.username,
+        primaryRole: profile.primaryRole ?? null,
+        customRole: profile.customRole ?? null,
         city: profile.city,
         experience: profile.experience,
         description: profile.description,
@@ -366,6 +382,8 @@ async function main() {
         email: profile.email,
         name: profile.name,
         username: profile.username,
+        primaryRole: profile.primaryRole ?? null,
+        customRole: profile.customRole ?? null,
         city: profile.city,
         experience: profile.experience,
         description: profile.description,

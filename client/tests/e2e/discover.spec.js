@@ -4,13 +4,13 @@ import { useSignedInState, useSignedOutState } from "./fixtures.js";
 test("Discover tabs update the selected view and URL", async ({ page }) => {
   await page.goto("/discover");
 
-  const tabs = page.getByRole("navigation", { name: "Discover content" });
-  const opportunities = tabs.getByRole("button", { name: "Opportunities" });
-  const developers = tabs.getByRole("button", { name: "Developers" });
+  const tabs = page.getByRole("tablist", { name: "Discover content" });
+  const opportunities = tabs.getByRole("tab", { name: "Opportunities" });
+  const developers = tabs.getByRole("tab", { name: "Developers" });
 
-  await expect(opportunities).toHaveAttribute("aria-pressed", "true");
+  await expect(opportunities).toHaveAttribute("aria-selected", "true");
   await developers.click();
-  await expect(developers).toHaveAttribute("aria-pressed", "true");
+  await expect(developers).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/tab=developers/);
 });
 
@@ -19,7 +19,7 @@ test("Discover fits a narrow mobile viewport without horizontal overflow", async
   await page.goto("/discover");
 
   await expect(
-    page.getByRole("navigation", { name: "Discover content" }),
+    page.getByRole("tablist", { name: "Discover content" }),
   ).toBeVisible();
 
   const dimensions = await page.evaluate(() => ({
@@ -27,6 +27,40 @@ test("Discover fits a narrow mobile viewport without horizontal overflow", async
     document: document.documentElement.scrollWidth,
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+});
+
+test("Discover provides page context and keeps fixed actions clear of the final post", async ({ page }) => {
+  await useSignedOutState(page, { populated: true });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/discover");
+
+    await expect(page).toHaveTitle("Discover | EthioDev");
+    await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth),
+      )
+      .not.toBe("none");
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const layout = await page.evaluate(() => {
+      const isMobile = window.innerWidth <= 760;
+      const fixedActions = isMobile
+        ? document.querySelector(".app-nav")
+        : document.querySelector(".signed-out-account-banner");
+      return {
+        lastCardBottom: document.querySelector(".opportunity-feed > article:last-child")?.getBoundingClientRect().bottom ?? 0,
+        fixedActionsTop: fixedActions?.getBoundingClientRect().top ?? 0,
+      };
+    });
+
+    expect(layout.lastCardBottom).toBeLessThanOrEqual(layout.fixedActionsTop);
+  }
 });
 
 test("populated Discover cards render at desktop and mobile widths", async ({
@@ -42,15 +76,17 @@ test("populated Discover cards render at desktop and mobile widths", async ({
     await page.goto("/discover");
     await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
     await expect(page.getByText("Selamawit Bekele")).toBeVisible();
+    await expect(page.getByText("Frontend developer", { exact: true })).toBeVisible();
+    await expect(page.getByText("Community builder", { exact: true })).toBeVisible();
     await expect(page.getByText("Addis Ababa").first()).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`populated-opportunities-${label}.png`),
       fullPage: true,
     });
 
-    await page.getByRole("button", { name: "Developers" }).click();
+    await page.getByRole("tab", { name: "Developers" }).click();
     await expect(page.getByRole("heading", { name: "Mekdes Alemu" })).toBeVisible();
-    const cards = page.locator(".developer-grid > article");
+    const cards = page.locator(".developer-grid > .developer-card");
     await expect(cards).toHaveCount(2);
     const cardPositions = await cards.evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().x),
@@ -78,6 +114,17 @@ test("sign-in screen uses the shared app palette at desktop and mobile widths", 
     await expect(
       page.getByRole("heading", { name: "Sign in to EthioDev" }),
     ).toBeVisible();
+    if (label === "mobile") {
+      const dialog = page.getByRole("dialog", { name: "Sign in to EthioDev" });
+      const trigger = page.getByRole("button", { name: "Sign in", exact: true });
+      await expect(dialog).toHaveAttribute("aria-modal", "true");
+      await expect(
+        dialog.getByRole("button", { name: "Close and return to Discover" }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
     await page.screenshot({
       path: testInfo.outputPath(`sign-in-${label}.png`),
       fullPage: true,
@@ -118,7 +165,7 @@ test("malformed opportunity responses show a retryable message", async ({
   await expect(page.getByText("Selamawit Bekele")).toBeVisible();
 });
 
-test("guest account actions and navigation do not cover the final opportunity", async ({
+test("guest navigation does not cover the final opportunity on a narrow screen", async ({
   page,
 }) => {
   await useSignedOutState(page, { populated: true });
@@ -129,14 +176,11 @@ test("guest account actions and navigation do not cover the final opportunity", 
 
   const layout = await page.evaluate(() => {
     const lastCard = document.querySelector(".opportunity-feed > article:last-child");
-    const accountActions = document.querySelector('[aria-label="EthioDev account actions"]');
     const navigation = document.querySelector('[aria-label="Main navigation"] .app-nav');
     return {
       cardBottom: lastCard?.getBoundingClientRect().bottom ?? 0,
-      accountTop: accountActions?.getBoundingClientRect().top ?? 0,
       navigationTop: navigation?.getBoundingClientRect().top ?? 0,
     };
   });
-  expect(layout.cardBottom).toBeLessThanOrEqual(layout.accountTop);
-  expect(layout.accountTop).toBeLessThan(layout.navigationTop);
+  expect(layout.cardBottom).toBeLessThanOrEqual(layout.navigationTop);
 });

@@ -359,7 +359,7 @@
 ### 5.4 — Run configured verification
 
 - [x] Run server tests, client linting, and the production build.
-- [ ] Complete the configured Playwright browser suite.
+- [x] Complete the configured Playwright browser suite.
 - [x] Fix release-blocking issues found by the completed checks.
 
 ### 5.5 — Final product and UI review

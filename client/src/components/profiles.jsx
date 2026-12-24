@@ -1,4 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import {
+  ChartNoAxesCombined,
+  CodeXml,
+  Layers3,
+  MoreHorizontal,
+  PanelsTopLeft,
+  PenLine,
+  Server,
+  Smartphone,
+  X,
+} from "lucide-react";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 import { Button, FormField, ModalCloseButton } from "./ui.jsx";
 import {
@@ -149,7 +160,7 @@ function ProfileSkillsField({
                   updateSkills(skills.filter((item) => item !== skill))
                 }
               >
-                &times;
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -216,35 +227,17 @@ function ProfileExperienceField({
 }
 
 function ProfileRoleIcon({ role, compact = false }) {
-  const shared = {
-    className: `${compact ? "size-3.5" : "size-4"} shrink-0 text-current opacity-75`,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.6,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
+  const icons = {
+    WEB_DEVELOPER: CodeXml,
+    MOBILE_DEVELOPER: Smartphone,
+    FRONTEND_DEVELOPER: PanelsTopLeft,
+    BACKEND_DEVELOPER: Server,
+    FULL_STACK_DEVELOPER: Layers3,
+    DATA_AI: ChartNoAxesCombined,
+    UI_UX_DESIGNER: PenLine,
   };
-
-  switch (role) {
-    case "WEB_DEVELOPER":
-      return <svg {...shared}><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>;
-    case "MOBILE_DEVELOPER":
-      return <svg {...shared}><rect x="6.5" y="2.5" width="11" height="19" rx="2" /><path d="M10 5h4M11 18.5h2" /></svg>;
-    case "FRONTEND_DEVELOPER":
-      return <svg {...shared}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 8h18M7 6h.01M10 6h.01M8 12l-2 2 2 2M16 12l2 2-2 2" /></svg>;
-    case "BACKEND_DEVELOPER":
-      return <svg {...shared}><rect x="4" y="3" width="16" height="8" rx="2" /><rect x="4" y="13" width="16" height="8" rx="2" /><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4" /></svg>;
-    case "FULL_STACK_DEVELOPER":
-      return <svg {...shared}><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></svg>;
-    case "DATA_AI":
-      return <svg {...shared}><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7" /><path d="M16 6h3v3" /></svg>;
-    case "UI_UX_DESIGNER":
-      return <svg {...shared}><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /><path d="m14 6 4 4" /></svg>;
-    default:
-      return <svg {...shared}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>;
-  }
+  const Icon = icons[role] ?? MoreHorizontal;
+  return <Icon className={`${compact ? "size-3.5" : "size-4"} shrink-0 text-current opacity-75`} aria-hidden="true" strokeWidth={1.6} />;
 }
 
 function ProfileRoleField({ values, onChange, errors, prefix, compact = false }) {
@@ -558,17 +551,7 @@ export function ProfileOnboardingDialog({
           onClick={onSkip}
           disabled={isSubmitting}
         >
-          <svg
-            className="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
+          <X className="size-4" aria-hidden="true" strokeWidth={1.8} />
         </ModalCloseButton>
 
         <form

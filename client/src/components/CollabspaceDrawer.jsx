@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Bell, BellOff, ChevronRight, MoreHorizontal, Search, UserRoundPlus, X } from "lucide-react";
 import { Drawer, DrawerAction, DrawerAvatar } from "./drawer.jsx";
 import { modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "./ui.jsx";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 function RoleBadge({ role }) {
   const labels = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" };
@@ -20,7 +22,16 @@ function InviteUsersDialog({ open, onClose, selected, user }) {
   const [pendingUserId, setPendingUserId] = useState("");
   const [invitedUserIds, setInvitedUserIds] = useState(() => new Set());
   const inputRef = useRef(null);
+  const dialogRef = useRef(null);
   const normalizedQuery = query.trim().replace(/^@/, "").trim();
+
+  useDialogA11y(dialogRef, {
+    open,
+    onClose: () => {
+      if (!pendingUserId) onClose();
+    },
+    initialFocusRef: inputRef,
+  });
 
   useEffect(() => {
     if (!open || normalizedQuery.length < 2) return undefined;
@@ -59,16 +70,6 @@ function InviteUsersDialog({ open, onClose, selected, user }) {
     };
   }, [normalizedQuery, open, selected.memberships, user?.id]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    inputRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape" && !pendingUserId) onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose, open, pendingUserId]);
-
   async function inviteDeveloper(developer) {
     if (pendingUserId) return;
     setPendingUserId(developer.id);
@@ -105,6 +106,7 @@ function InviteUsersDialog({ open, onClose, selected, user }) {
       }}
     >
       <section
+        ref={dialogRef}
         className={`${modalCompactPanelClass} ${modalBodyClass} grid gap-4`}
         role="dialog"
         aria-modal="true"
@@ -121,7 +123,7 @@ function InviteUsersDialog({ open, onClose, selected, user }) {
             onClick={onClose}
             aria-label="Close invite dialog"
           >
-            <span aria-hidden="true">×</span>
+            <X aria-hidden="true" className="size-4" />
           </button>
         </header>
         <label className="grid gap-2 text-sm text-muted" htmlFor="collabspace-invite-search">
@@ -203,10 +205,7 @@ function CollabspaceMembersView({
       )}
       <div className="shrink-0 px-4 pb-4">
         <label className="relative block">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <circle cx="10.8" cy="10.8" r="6.3" />
-            <path d="m16 16 4 4" />
-          </svg>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input
             className="min-h-11 w-full rounded-xl border border-border bg-composer py-2 pl-10 pr-3 text-sm text-ink outline-none placeholder:text-muted focus:border-focus focus:ring-2 focus:ring-focus/20"
             type="search"
@@ -253,11 +252,7 @@ function CollabspaceMembersView({
                         className="grid size-9 cursor-pointer list-none place-items-center rounded-full text-muted hover:bg-message hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         aria-label={`Actions for ${membership.user.name}`}
                       >
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
-                          <circle cx="5" cy="12" r="1.7" />
-                          <circle cx="12" cy="12" r="1.7" />
-                          <circle cx="19" cy="12" r="1.7" />
-                        </svg>
+                        <MoreHorizontal aria-hidden="true" className="size-4" />
                       </summary>
                       <div className="absolute right-0 top-full z-40 mt-1 grid min-w-48 overflow-hidden rounded-xl border border-border bg-surface p-1">
                         {canManageRole && membership.role === "MEMBER" && (
@@ -336,9 +331,7 @@ export default function CollabspaceDrawer({
         aria-label="Back to Collabspace details"
         onClick={() => setPage("main")}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
+        <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
       </button>
     </div>
   );
@@ -351,7 +344,7 @@ export default function CollabspaceDrawer({
         label={`${selected.name} details`}
         closeLabel="Close Collabspace drawer"
         onClose={onClose}
-        className="w-[380px] max-w-[380px]"
+        className="w-[340px] max-w-[min(340px,100vw)]"
         headerContent={page === "members" ? memberHeader : null}
       >
         {page === "main" ? (
@@ -410,22 +403,7 @@ export default function CollabspaceDrawer({
                 type="button"
                 disabled={isUpdatingMute}
                 onClick={onMute}
-                icon={
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-5 text-muted"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                    <path d="M10 21h4" />
-                    {selected.isMuted && <path d="m4 4 16 16" />}
-                  </svg>
-                }
+                icon={selected.isMuted ? <BellOff aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} /> : <Bell aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} />}
               >
                 {isUpdatingMute ? "Updating…" : selected.isMuted ? "Unmute" : "Mute"}
               </DrawerAction>
@@ -433,7 +411,7 @@ export default function CollabspaceDrawer({
                 <DrawerAction
                   type="button"
                   onClick={() => setIsInviteOpen(true)}
-                  icon={<svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6m-3-3h6" /></svg>}
+                  icon={<UserRoundPlus aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} />}
                 >
                   Invite users
                 </DrawerAction>
@@ -457,7 +435,7 @@ export default function CollabspaceDrawer({
                 <span className="whitespace-nowrap text-muted">
                   {members.length} {members.length === 1 ? "member" : "members"}
                 </span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                <ChevronRight aria-hidden="true" className="size-4 text-muted" strokeWidth={1.5} />
               </button>
             </div>
             {muteError && <p className="m-0 px-4 pt-3 text-sm text-[#ffb6be]" role="alert">{muteError}</p>}

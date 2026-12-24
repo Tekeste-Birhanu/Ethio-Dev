@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+
 const drawerActionClass =
   "grid min-h-16 place-items-center content-center gap-1 rounded-xl border border-border bg-transparent text-sm font-medium text-ink transition-colors duration-150 hover:bg-message focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-wait disabled:opacity-60";
 
@@ -27,18 +29,7 @@ export function Drawer({
           aria-label={closeLabel}
           onClick={onClose}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m18 6-12 12M6 6l12 12" />
-          </svg>
+          <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
         </button>
       </header>
       {children}

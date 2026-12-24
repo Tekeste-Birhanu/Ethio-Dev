@@ -21,7 +21,7 @@ for (const { path, heading } of routes) {
           name: "Main navigation",
         });
         await expect(
-          navigation.getByRole("button", { name: "Notifications" }),
+          navigation.getByRole("button", { name: "Discover" }),
         ).toBeVisible();
       }
       if (path === "/messages") {
@@ -38,11 +38,18 @@ for (const { path, heading } of routes) {
         const pageHeading = page.getByRole("heading", { name: heading }).first();
         await expect(pageHeading).toBeVisible();
         if (path === "/settings") {
-          await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
-          await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-        }
-        if (path === "/collabspaces") {
-          await expect(pageHeading).not.toHaveClass(/sr-only/);
+          const settingsMenu = page.getByRole("navigation", {
+            name: "Settings sections",
+          });
+          await expect(
+            settingsMenu.getByRole("button", { name: /^Account/ }),
+          ).toBeVisible();
+          await expect(
+            settingsMenu.getByRole("button", { name: /^Password/ }),
+          ).toBeVisible();
+          await expect(
+            settingsMenu.getByRole("button", { name: "Sign out" }),
+          ).toBeVisible();
         }
       }
 
@@ -54,6 +61,8 @@ for (const { path, heading } of routes) {
     }
 
     if (path === "/profile") {
+      await page.setViewportSize({ width: 1280, height: 844 });
+      await page.goto(path);
       const profileName = await page.getByRole("heading", { name: "Tekeste Audit" }).boundingBox();
       const profileUsername = await page.locator("article[aria-labelledby='profile-name']").getByText("@tekeste_audit", { exact: true }).boundingBox();
       const profileSettings = await page.getByRole("button", { name: "Settings", exact: true }).boundingBox();
@@ -65,20 +74,22 @@ for (const { path, heading } of routes) {
         ),
       ).toBeLessThan(12);
       await page.getByRole("button", { name: "Settings", exact: true }).click();
-      await expect(
-        page.getByRole("heading", { name: "Settings" }),
-      ).toBeVisible();
+      await expect(page).toHaveURL(/\/settings$/);
+      const settingsMenu = page.getByRole("navigation", { name: "Settings sections" });
+      await expect(settingsMenu.getByRole("button", { name: /^Account/ })).toBeVisible();
+      await settingsMenu.getByRole("button", { name: /^Account/ }).click();
+      await expect(page).toHaveURL(/\/settings#account$/);
       await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Tekeste Audit");
-      await page.getByRole("button", { name: "Menu", exact: true }).click();
-      const settingsMenu = page.getByRole("dialog", { name: "Settings" });
-      await expect(settingsMenu).toBeVisible();
-      await settingsMenu.getByRole("button", { name: "Password", exact: true }).click();
+      await page.getByRole("button", { name: "Back to settings" }).click();
+      await expect(page).toHaveURL(/\/settings$/);
+      const settingsMenuAfterAccount = page.getByRole("navigation", { name: "Settings sections" });
+      await settingsMenuAfterAccount.getByRole("button", { name: /^Password/ }).click();
       await expect(page).toHaveURL(/#password$/);
       await expect(page.getByRole("textbox", { name: "New password" })).toBeVisible();
-
-      await page.getByRole("button", { name: "Menu", exact: true }).click();
-      await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Account", exact: true }).click();
+      await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
+      await page.getByRole("button", { name: "Back to settings" }).click();
       await page.getByRole("button", { name: "Back to profile" }).click();
       await expect(page).toHaveURL(/\/profile$/);
       await page.getByRole("button", { name: "Saved" }).click();
@@ -124,23 +135,43 @@ test("Settings opens the requested section from a direct URL", async ({ page }) 
 
   await expect(page.getByRole("heading", { name: "Password" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "New password" })).toBeVisible();
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const settingsMenu = page.getByRole("dialog", { name: "Settings" });
-  await settingsMenu.getByRole("button", { name: "Account", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  const settingsMenu = page.getByRole("navigation", { name: "Settings sections" });
+  await settingsMenu.getByRole("button", { name: /^Account/ }).click();
   await expect(page).toHaveURL(/\/settings#account$/);
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const openMenu = page.getByRole("dialog", { name: "Settings" });
+  await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back to settings" }).click();
+  const openMenu = page.getByRole("navigation", { name: "Settings sections" });
   const signOut = openMenu.getByRole("button", { name: "Sign out" });
-  const password = openMenu.getByRole("button", { name: "Password", exact: true });
+  const password = openMenu.getByRole("button", { name: /^Password/ });
   await expect(signOut).toBeVisible();
   const signOutBox = await signOut.boundingBox();
   const passwordBox = await password.boundingBox();
-  const drawerBox = await openMenu.boundingBox();
   expect(signOutBox.y).toBeGreaterThan(passwordBox.y + passwordBox.height);
-  expect(signOutBox.y + signOutBox.height).toBeLessThan(drawerBox.y + drawerBox.height - 100);
-  await page.keyboard.press("Escape");
-  await expect(openMenu).toBeHidden();
-  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
+});
+
+test("leaving Settings does not leave a stale Settings menu in browser history", async ({ page }) => {
+  await useSignedInState(page);
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto("/discover");
+
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: /^Account/ }).click();
+  await expect(page).toHaveURL(/\/settings#account$/);
+  await expect(page.getByRole("navigation", { name: "Settings sections" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole("button", { name: "Back to profile" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/settings(?:#|$)/);
 });
 
 test("Google-only member can submit the password setup form", async ({ page }) => {
@@ -157,7 +188,7 @@ test("Google-only member can submit the password setup form", async ({ page }) =
 
   await page.goto("/settings#password");
   await page.getByRole("textbox", { name: "New password" }).fill("long-enough-password");
-  await page.getByRole("textbox", { name: "Confirm new password" }).fill("long-enough-password");
+  await page.getByRole("textbox", { name: "Confirm password" }).fill("long-enough-password");
   await page.getByRole("button", { name: "Add password" }).click();
 
   await expect(page.getByRole("status")).toHaveText("Password added. Google sign-in remains available.");

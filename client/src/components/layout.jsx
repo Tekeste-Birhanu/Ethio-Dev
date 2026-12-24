@@ -1,4 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  Bell,
+  Compass,
+  LayoutGrid,
+  MessageCircle,
+  Plus,
+  UserRound,
+} from "lucide-react";
 
 const navigationItems = [
   { id: "discover", label: "Discover", icon: "discover", requiresAuth: false },
@@ -20,57 +28,15 @@ const navigationItems = [
 ];
 
 function NavigationIcon({ name }) {
-  const commonProps = {
-    className: "size-[21px] shrink-0",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-    focusable: false,
+  const icons = {
+    discover: Compass,
+    chat: MessageCircle,
+    collabspaces: LayoutGrid,
+    profile: UserRound,
+    notifications: Bell,
   };
-
-  if (name === "discover") {
-    return (
-      <svg {...commonProps}>
-        <circle cx="12" cy="12" r="9" />
-        <path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2 5.2-2.4Z" />
-      </svg>
-    );
-  }
-  if (name === "chat") {
-    return (
-      <svg {...commonProps}>
-        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 2v-6A7.5 7.5 0 1 1 20 11.5Z" />
-        <path d="M8 11h8M8 14h5" />
-      </svg>
-    );
-  }
-  if (name === "collabspaces") {
-    return (
-      <svg {...commonProps}>
-        <rect x="3.5" y="4" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="4" width="7" height="7" rx="1.5" />
-        <rect x="3.5" y="13" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="13" width="7" height="7" rx="1.5" />
-      </svg>
-    );
-  }
-  if (name === "profile") {
-    return (
-      <svg {...commonProps}>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...commonProps}>
-      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
-    </svg>
-  );
+  const Icon = icons[name] ?? Compass;
+  return <Icon className="size-[21px] shrink-0" aria-hidden="true" focusable="false" strokeWidth={1.8} />;
 }
 
 function AppSidebar({
@@ -122,7 +88,7 @@ function AppSidebar({
       >
         Ethio<span className="text-[#68D996]">Dev</span>
       </a>
-      <nav className="app-nav grid w-full gap-[7px] min-[761px]:max-[1024px]:w-14 max-[760px]:fixed max-[760px]:inset-x-0 max-[760px]:bottom-0 max-[760px]:z-[30] max-[760px]:flex max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:justify-stretch max-[760px]:gap-1 max-[760px]:border-t max-[760px]:border-[#303a3e] max-[760px]:bg-[rgb(16_22_25_/_96%)] max-[760px]:px-2 max-[760px]:pb-[calc(8px+env(safe-area-inset-bottom))] max-[760px]:pt-2 max-[760px]:backdrop-blur-xl">
+      <nav className="app-nav grid w-full gap-[7px] min-[761px]:max-[1024px]:w-14 max-[760px]:fixed max-[760px]:inset-x-0 max-[760px]:bottom-0 max-[760px]:z-[30] max-[760px]:flex max-[760px]:w-full max-[760px]:min-w-0 max-[760px]:justify-stretch max-[760px]:gap-1 max-[760px]:border-t max-[760px]:border-border max-[760px]:bg-sidebar max-[760px]:px-2 max-[760px]:pb-[calc(8px+env(safe-area-inset-bottom))] max-[760px]:pt-2">
         {navigationItems.map((item) => {
           const isLocked = item.requiresAuth && !user;
           const isActive = activePage === item.id;
@@ -159,9 +125,7 @@ function AppSidebar({
             aria-label="Post opportunity"
             title="Post opportunity"
           >
-            <svg className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <Plus className="size-5 shrink-0" aria-hidden="true" />
             <span className="min-[761px]:max-[1024px]:sr-only">Post opportunity</span>
           </button>
         </div>
@@ -201,7 +165,7 @@ function AppSidebar({
                 type="button"
                 onClick={() => {
                   setIsAccountMenuOpen(false);
-                  onNavigate("settings:account");
+                  onNavigate("settings");
                 }}
               >
                 Settings

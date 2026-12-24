@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import PasswordRecoveryPage from "./PasswordRecoveryPage.jsx";
 import {
   clearPendingRegistration,
@@ -26,6 +27,7 @@ export default function AuthPage(props) {
     message,
     switchMode,
     resetToken,
+    onReturnToDiscover,
   } = props;
   const [initialPendingRegistration] = useState(readPendingRegistration);
   const [showPassword, setShowPassword] = useState(false);
@@ -80,6 +82,10 @@ export default function AuthPage(props) {
   const passwordError = fieldErrors.password || signupErrors.password;
 
   function returnToDiscover() {
+    if (onReturnToDiscover) {
+      onReturnToDiscover();
+      return;
+    }
     handleAppNavigation("discover");
     setMessage("");
   }
@@ -196,7 +202,7 @@ export default function AuthPage(props) {
               <span className="text-[#55d188]">Build it together.</span>
             </h1>
             <p className="mt-5 mb-0 max-w-[470px] text-lg leading-relaxed text-[#aab7b2]">
-              Discover opportunities and meet developers across Ethiopia.
+              Find projects to join and developers to build with across Ethiopia.
             </p>
           </div>
           {heroOpportunity?.owner?.name && heroOpportunity.description && (
@@ -252,20 +258,11 @@ export default function AuthPage(props) {
         <button
           className="absolute top-[22px] right-[22px] grid size-10 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-composer text-ink transition-colors duration-[120ms] hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 min-[761px]:top-8 min-[761px]:right-6 min-[761px]:size-12 min-[761px]:rounded-xl"
           type="button"
+          autoFocus={Boolean(onReturnToDiscover)}
           aria-label="Close and return to Discover"
           onClick={returnToDiscover}
         >
-          <svg
-            aria-hidden="true"
-            className="size-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
+          <X aria-hidden="true" className="size-5" strokeWidth={1.8} />
         </button>
 
         <div className="my-auto w-full max-w-[400px]">
@@ -297,7 +294,7 @@ export default function AuthPage(props) {
                   className="flex items-center gap-3 whitespace-nowrap text-xs text-[#6f817a] before:h-px before:flex-1 before:bg-[#293330] before:content-[''] after:h-px after:flex-1 after:bg-[#293330] after:content-[''] max-[420px]:gap-2 max-[420px]:text-xs"
                   aria-hidden="true"
                 >
-                  <span>{isRegistration ? "or sign up with email" : "or sign in with email"}</span>
+                  <span>or</span>
                 </div>
               </>
             )}
@@ -320,7 +317,7 @@ export default function AuthPage(props) {
                       .
                     </p>
                     <p className="m-0 text-xs leading-relaxed text-muted">
-                      It expires in 10 minutes. If it doesn’t arrive, check your spam folder.
+                      The code expires in 10 minutes. Check your spam folder if it doesn’t arrive.
                     </p>
                   </div>
                   <input
@@ -481,11 +478,7 @@ export default function AuthPage(props) {
                       aria-pressed={showPassword}
                       onClick={() => setShowPassword((visible) => !visible)}
                     >
-                      <img
-                        className="block"
-                        src="/assets/password-eye.svg"
-                        alt=""
-                      />
+                      {showPassword ? <EyeOff className="size-5 text-muted" aria-hidden="true" /> : <Eye className="size-5 text-muted" aria-hidden="true" />}
                     </button>
                   </div>
                   {passwordError && (
@@ -512,15 +505,7 @@ export default function AuthPage(props) {
                   >
                     {isSubmitting && isVerificationPending ? (
                       <span className="inline-flex items-center justify-center gap-2" role="status">
-                        <svg
-                          className="size-4 animate-spin motion-reduce:animate-none"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-                          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                        </svg>
+                        <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                         Verifying email...
                       </span>
                     ) : isSubmitting ? (

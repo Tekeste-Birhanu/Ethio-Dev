@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { ArrowLeft, Bell, BellOff, MessageCircle, MoreHorizontal, PanelRight, Search, Send, UserRound, UserRoundPlus } from "lucide-react";
 import { Button, ConfirmDialog, modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "../components/ui.jsx";
 import {
   Drawer,
@@ -1344,18 +1345,7 @@ export default function ChatPage({
                   Search chat
                 </label>
                 <div className="relative">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-4-4" />
-                  </svg>
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
                   <input
                     id="conversation-search"
                     name="conversation-search"
@@ -1512,18 +1502,7 @@ export default function ChatPage({
                         onClick={closeConversation}
                         aria-label="Back to chats"
                       >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-6"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m15 18-6-6 6-6" />
-                        </svg>
+                        <ArrowLeft aria-hidden="true" className="size-6" />
                       </button>
                       <span
                         className="grid size-10 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
@@ -1592,18 +1571,7 @@ export default function ChatPage({
                         onClick={closeConversation}
                         aria-label="Back to chats"
                       >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-6"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m15 18-6-6 6-6" />
-                        </svg>
+                        <ArrowLeft aria-hidden="true" className="size-6" />
                       </button>
                       <span
                         className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
@@ -1635,19 +1603,7 @@ export default function ChatPage({
                           setConversationDetailsOpen((current) => !current)
                         }
                       >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <rect x="3.5" y="4" width="17" height="16" rx="2" />
-                          <path d="M15 4v16" />
-                        </svg>
+                        <PanelRight aria-hidden="true" className="size-5" strokeWidth={1.8} />
                       </button>
                     </header>
                     <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--chat-pane-px)] pt-5 pb-0">
@@ -1928,11 +1884,7 @@ export default function ChatPage({
                                             toggleMessageMenu(chatMessage, event, isOwnMessage)
                                           }
                                         >
-                                          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
-                                            <circle cx="5" cy="12" r="1.8" />
-                                            <circle cx="12" cy="12" r="1.8" />
-                                            <circle cx="19" cy="12" r="1.8" />
-                                          </svg>
+                                          <MoreHorizontal aria-hidden="true" className="size-4" />
                                         </button>
                                       )}
                                     </div>
@@ -2043,19 +1995,7 @@ export default function ChatPage({
                           title="Send message"
                           disabled={!draft.trim()}
                         >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            className="size-5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="m22 2-7 20-4-9-9-4Z" />
-                            <path d="M22 2 11 13" />
-                          </svg>
+                          <Send aria-hidden="true" className="size-5" />
                         </Button>
                       </form>
                     </div>
@@ -2236,17 +2176,7 @@ export default function ChatPage({
                         className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[#26342d] bg-[#141d17] text-accent"
                         aria-hidden="true"
                       >
-                        <svg
-                          className="size-6"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
-                        </svg>
+                        <MessageCircle className="size-6" aria-hidden="true" strokeWidth={1.7} />
                       </div>
                       <h2 className="m-0 text-lg font-semibold text-ink">
                         Your private chats
@@ -2300,19 +2230,7 @@ export default function ChatPage({
                       className="min-h-[72px]"
                       href={`/profile/${encodeURIComponent(selectedConversation.participant.username)}`}
                       icon={
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5 text-muted"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <circle cx="12" cy="8" r="4" />
-                          <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
-                        </svg>
+                        <UserRound aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} />
                       }
                     >
                       Profile
@@ -2321,24 +2239,7 @@ export default function ChatPage({
                       type="button"
                       disabled={isUpdatingMute || isDeletingConversation}
                       onClick={() => toggleConversationMute()}
-                      icon={
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5 text-muted"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                          <path d="M10 21h4" />
-                          {selectedConversation.isMuted && (
-                            <path d="m4 4 16 16" />
-                          )}
-                        </svg>
-                      }
+                      icon={selectedConversation.isMuted ? <BellOff aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} /> : <Bell aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} />}
                     >
                       {isUpdatingMute
                         ? "Updating..."
@@ -2358,20 +2259,7 @@ export default function ChatPage({
                         openCollabspaceInvite(selectedConversation)
                       }
                       icon={
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5 text-muted"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                          <circle cx="9" cy="7" r="4" />
-                          <path d="M19 8v6m-3-3h6" />
-                        </svg>
+                        <UserRoundPlus aria-hidden="true" className="size-5 text-muted" strokeWidth={1.5} />
                       }
                     >
                       Invite to Collabspace

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUp, Bookmark, MapPin, MessageCircle, Share2, X } from "lucide-react";
 import { Button, ModalCloseButton, ModalFooter, ModalHeader } from "./ui.jsx";
-import { experienceOptions, opportunityCategoryOptions } from "../constants.js";
+import {
+  experienceOptions,
+  getProfileRoleLabel,
+  opportunityCategoryOptions,
+} from "../constants.js";
 
 const SKILL_CATALOG = [
   "Accessibility",
@@ -227,6 +232,10 @@ function OpportunityCard({
       opportunity.experienceSought.slice(1).toLowerCase()
     : null;
   const city = opportunity.city;
+  const ownerRole = getProfileRoleLabel(
+    opportunity.owner.primaryRole,
+    opportunity.owner.customRole,
+  );
   const statusActions =
     {
       OPEN: [
@@ -283,7 +292,7 @@ function OpportunityCard({
   }, [isOwnerMenuOpen]);
 
   return (
-    <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-4 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
+    <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-5 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
       <header className="opportunity-card-author flex min-w-0 items-center gap-3">
         <a
           className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline max-[760px]:size-10"
@@ -293,12 +302,19 @@ function OpportunityCard({
           {opportunity.owner.name.slice(0, 1).toUpperCase()}
         </a>
         <div className="opportunity-card-identity grid min-w-0 gap-[3px]">
-          <a
-            className="overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink no-underline hover:text-accent-light"
-            href={`/profile/${encodeURIComponent(opportunity.owner.username)}`}
-          >
-            {opportunity.owner.name}
-          </a>
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0">
+            <a
+              className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-semibold text-ink no-underline hover:text-accent-light"
+              href={`/profile/${encodeURIComponent(opportunity.owner.username)}`}
+            >
+              {opportunity.owner.name}
+            </a>
+            {ownerRole && (
+              <span className="min-w-0 text-xs font-medium text-muted">
+                {ownerRole}
+              </span>
+            )}
+          </div>
           <span className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted">
             @{opportunity.owner.username} ·{" "}
             {formatPostTime(opportunity.createdAt)}
@@ -371,7 +387,7 @@ function OpportunityCard({
           </details>
         )}
       </header>
-      <div className="opportunity-card-copy relative mt-[17px] max-w-[72ch] max-[760px]:mt-3">
+      <div className="opportunity-card-copy relative mt-4 max-w-[72ch] max-[760px]:mt-4">
         <p
           ref={descriptionRef}
           className={`opportunity-card-description wrap-anywhere whitespace-pre-wrap text-[15px] font-normal leading-6 text-[#e1e8e8] max-[760px]:text-base max-[760px]:leading-normal${isDescriptionExpanded ? "" : " line-clamp-5"}`}
@@ -411,7 +427,7 @@ function OpportunityCard({
         experience ||
         city) && (
         <div
-          className="opportunity-card-metadata mt-3 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[760px]:gap-y-2 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
+          className="opportunity-card-metadata mt-4 flex min-w-0 flex-wrap items-center gap-y-2 [&>*+*]:ml-3 [&>*+*]:border-l [&>*+*]:border-[#394447] [&>*+*]:pl-3 max-[760px]:gap-y-2 max-[420px]:items-start max-[420px]:gap-x-3 max-[420px]:gap-y-3 max-[420px]:[&>*+*]:ml-0 max-[420px]:[&>*+*]:border-l-0 max-[420px]:[&>*+*]:pl-0"
           role="group"
           aria-label="Opportunity details"
         >
@@ -454,19 +470,7 @@ function OpportunityCard({
               )}
               {city && (
                 <span className="inline-flex items-center gap-1.5">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-3.5 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
+                  <MapPin aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.8} />
                   {city}
                 </span>
               )}
@@ -474,7 +478,7 @@ function OpportunityCard({
           )}
         </div>
       )}
-      <footer className="opportunity-card-actions mt-3 flex w-full max-w-[72ch] flex-wrap items-center gap-2 max-[760px]:gap-1">
+      <footer className="opportunity-card-actions mt-4 flex w-full max-w-[72ch] flex-wrap items-center gap-2 max-[760px]:gap-1">
         {onRequest &&
           !isOwner &&
           opportunity.status === "OPEN" &&
@@ -512,17 +516,7 @@ function OpportunityCard({
           }
           title={isSaved ? "Remove from saved" : "Save opportunity"}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill={isSaved ? "currentColor" : "none"}
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
-          </svg>
+          <Bookmark aria-hidden="true" fill={isSaved ? "currentColor" : "none"} strokeWidth={1.8} />
         </button>
         <button
           className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus [&>svg]:size-5 [&>svg]:shrink-0"
@@ -531,17 +525,7 @@ function OpportunityCard({
           aria-label={`Open comments (${opportunity.commentCount ?? 0})`}
           title="Comments"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
-          </svg>
+          <MessageCircle aria-hidden="true" strokeWidth={1.8} />
         </button>
         <button
           className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#91a4aa] hover:bg-[#1b2529] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus [&>svg]:size-5 [&>svg]:shrink-0"
@@ -550,20 +534,7 @@ function OpportunityCard({
           aria-label={isLinkCopied ? "Link copied" : "Share opportunity"}
           title={isLinkCopied ? "Link copied" : "Share opportunity"}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
-          </svg>
+          <Share2 aria-hidden="true" strokeWidth={1.8} />
         </button>
       </footer>
       {isRequestComposerOpen && onRequest && (
@@ -826,6 +797,7 @@ function CommentsDialog({
         aria-modal="true"
         aria-labelledby="comments-heading"
       >
+        <div className="comments-sheet-handle" aria-hidden="true" />
         <ModalHeader>
           <div className="comments-modal-title">
             <h2
@@ -843,10 +815,12 @@ function CommentsDialog({
             label="Close comments"
             onClick={onClose}
           >
-            &times;
+            <X className="size-5" aria-hidden="true" />
           </ModalCloseButton>
         </ModalHeader>
-        <div className="profile-modal-scroll [&::-webkit-scrollbar]:hidden comments-modal-scroll [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px] [display:flex] [flex-direction:column] [gap:16px]">
+        <div
+          className={`profile-modal-scroll [&::-webkit-scrollbar]:hidden comments-modal-scroll [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px] [display:flex] [flex-direction:column] [gap:16px] ${!isLoading && comments.length === 0 ? "comments-modal-empty" : ""}`}
+        >
           {isLoading ? (
             <p
               className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
@@ -1025,7 +999,7 @@ function CommentsDialog({
           commentsEnabled &&
           (user ? (
             <form
-              className="comment-compose [display:flex] [flex:0_0_auto] [align-items:flex-end] [gap:10px] [padding:14px_24px_18px] [border-top:1px_solid_#252d31] [gap:8px] [padding:12px_16px_calc(14px_+_env(safe-area-inset-bottom))]"
+              className="comment-compose [display:flex] [flex:0_0_auto] [align-items:center] [gap:10px] [padding:14px_24px_18px] [border-top:1px_solid_#252d31] [gap:8px] [padding:12px_16px_calc(14px_+_env(safe-area-inset-bottom))]"
               onSubmit={submitComment}
             >
               <label
@@ -1034,24 +1008,27 @@ function CommentsDialog({
               >
                 Write a comment
               </label>
-              <textarea
-                className="focus:[outline:2px_solid_#55D188] focus:[outline-offset:1px] w-auto min-w-0 min-h-10 flex-1 resize-y py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                id="new-opportunity-comment"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                maxLength={1000}
-                rows={1}
-                placeholder="Write a comment…"
-                disabled={isSubmitting}
-              />
-              <Button
-                variant="primary"
-                className="w-auto! [flex:0_0_auto] [min-width:92px] [min-height:44px] [margin:0] max-[600px]:[min-width:78px] max-[600px]:[padding-inline:12px]"
-                type="submit"
-                disabled={!draft.trim() || isSubmitting}
-              >
-                {isSubmitting ? "Posting…" : "Comment"}
-              </Button>
+              <div className="comment-compose-field">
+                <textarea
+                  className="comment-compose-input"
+                  id="new-opportunity-comment"
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  maxLength={1000}
+                  rows={1}
+                  placeholder="Write a comment…"
+                  disabled={isSubmitting}
+                />
+                <Button
+                  variant="primary"
+                  className="comment-submit-button"
+                  type="submit"
+                  disabled={!draft.trim() || isSubmitting}
+                  aria-label={isSubmitting ? "Posting comment" : "Post comment"}
+                >
+                  <ArrowUp aria-hidden="true" size={20} strokeWidth={2.5} />
+                </Button>
+              </div>
             </form>
           ) : (
             <p className="comments-signin-note [margin:0] [color:#91a4aa] [text-align:center] [padding:18px_24px] [border-top:1px_solid_#252d31] max-[600px]:[padding:16px]">
@@ -1151,7 +1128,7 @@ function OpportunityComposer({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            &times;
+            <X className="size-5" aria-hidden="true" />
           </ModalCloseButton>
         </ModalHeader>
         <form
@@ -1345,7 +1322,7 @@ function OpportunityComposer({
                             }))
                           }
                         >
-                          &times;
+                          <X className="size-4" aria-hidden="true" />
                         </button>
                       </li>
                     ))}

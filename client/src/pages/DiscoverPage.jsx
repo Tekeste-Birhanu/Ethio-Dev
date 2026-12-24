@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Button } from "../components/ui.jsx";
 
 import { DeveloperCard } from "../components/profiles.jsx";
@@ -80,6 +81,37 @@ export default function DiscoverPage(props) {
   const discoverSearchLabel =
     discoverTab === "developers" ? "Search developers" : "Search opportunities";
 
+  function handleDiscoverQueryChange(event) {
+    const value = event.target.value;
+    const requestKey = getDiscoverRequestKey(
+      value.trim().slice(0, 100),
+      discoverFilters,
+    );
+    latestDiscoverQueryRef.current = requestKey;
+
+    if (discoverTab === "opportunities") {
+      setOpportunitiesLoading(requestKey !== opportunitiesLoadedQuery);
+      setOpportunitiesError("");
+      if (requestKey !== opportunitiesLoadedQuery) {
+        setNextOpportunityCursor(null);
+        setHasMoreOpportunities(false);
+      }
+      setIsLoadingMoreOpportunities(false);
+      setLoadMoreOpportunitiesError("");
+    } else {
+      setDevelopersLoading(requestKey !== developersLoadedQuery);
+      setDevelopersError("");
+      if (requestKey !== developersLoadedQuery) {
+        setNextDeveloperCursor(null);
+        setHasMoreDevelopers(false);
+        setIsLoadingMoreDevelopers(false);
+        setLoadMoreDevelopersError("");
+      }
+    }
+
+    setDiscoverQuery(value);
+  }
+
   const onOpportunitySave = handleSaveOpportunity;
   const onOpportunityComments = user
     ? setActiveCommentsOpportunity
@@ -92,23 +124,97 @@ export default function DiscoverPage(props) {
       };
 
   const mobileHeaderRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
+  const mobileSearchButtonRef = useRef(null);
+  const mobileSearchScrollY = useRef(0);
   const lastScrollY = useRef(0);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+
+  function openMobileSearch() {
+    mobileSearchScrollY.current = window.scrollY;
+    setIsMobileSearchOpen(true);
+  }
+
+  function closeMobileSearch() {
+    setIsMobileSearchOpen(false);
+    requestAnimationFrame(() => {
+      mobileSearchButtonRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: mobileSearchScrollY.current, behavior: "auto" });
+    });
+  }
+
+  useEffect(() => {
+    if (!isMobileSearchOpen) return;
+    mobileSearchInputRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: mobileSearchScrollY.current, behavior: "auto" });
+  }, [isMobileSearchOpen]);
 
   useEffect(() => {
     const header = mobileHeaderRef.current;
     if (!header) return;
     function onScroll() {
       const y = window.scrollY;
-      if (y > lastScrollY.current && y > 8) {
-        header.style.transform = "translateY(-100%)";
-      } else {
-        header.style.transform = "translateY(0)";
+      const scrollDelta = y - lastScrollY.current;
+      if (y <= 8 || Math.abs(scrollDelta) >= 6) {
+        header.style.transform =
+          scrollDelta > 0 && y > 8
+            ? "translateY(-100%)"
+            : "translateY(0)";
+        lastScrollY.current = y;
       }
-      lastScrollY.current = y;
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  function selectDiscoverTab(nextTab) {
+    if (discoverTab === nextTab) return;
+
+    latestDiscoverQueryRef.current = getDiscoverRequestKey(
+      discoverQuery.trim(),
+      discoverFilters,
+    );
+
+    if (nextTab === "opportunities") {
+      handleDiscoverFilterChange("role", "");
+      setOpportunitiesLoading(
+        opportunitiesLoadedQuery !==
+          getDiscoverRequestKey(debouncedDiscoverQuery, discoverFilters),
+      );
+      setIsLoadingMoreOpportunities(false);
+      setLoadMoreOpportunitiesError("");
+    } else {
+      setDevelopersLoading(
+        developersLoadedQuery !==
+          getDiscoverRequestKey(debouncedDiscoverQuery, discoverFilters),
+      );
+    }
+
+    setDiscoverTab(nextTab);
+    writeDiscoverUrlState(nextTab, "pushState");
+  }
+
+  function handleDiscoverTabKeyDown(event) {
+    const tabOrder = ["opportunities", "developers"];
+    const currentIndex = tabOrder.indexOf(discoverTab);
+    let nextIndex;
+
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % tabOrder.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex + tabOrder.length - 1) % tabOrder.length;
+    }
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabOrder.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextTab = tabOrder[nextIndex];
+    selectDiscoverTab(nextTab);
+    event.currentTarget.parentElement
+      ?.querySelector(`[data-discover-tab="${nextTab}"]`)
+      ?.focus();
+  }
 
   return (
     <section
@@ -119,7 +225,7 @@ export default function DiscoverPage(props) {
       {user && (
         <div
           ref={mobileHeaderRef}
-          className="fixed inset-x-0 top-0 z-30 hidden h-14 items-center justify-between bg-page px-4 transition-transform duration-200 max-[760px]:flex"
+          className="discover-mobile-header fixed inset-x-0 top-0 z-30 hidden h-14 items-center justify-between bg-page px-4 transition-transform duration-200 max-[760px]:flex"
         >
           <button
             className="grid size-11 place-items-center rounded-full border-0 bg-transparent text-[#c0cece] hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -127,9 +233,7 @@ export default function DiscoverPage(props) {
             aria-label="Create opportunity"
             onClick={handleOpenOpportunityComposer}
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <Plus aria-hidden="true" className="size-6" />
           </button>
           <a
             className="app-wordmark absolute left-1/2 -translate-x-1/2 text-xl font-semibold tracking-normal text-ink no-underline"
@@ -148,18 +252,7 @@ export default function DiscoverPage(props) {
             aria-label="Notifications"
             onClick={() => handleAppNavigation("notifications")}
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-[21px]"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
-            </svg>
+            <Bell aria-hidden="true" className="size-[21px]" strokeWidth={1.8} />
           </button>
         </div>
       )}
@@ -197,7 +290,7 @@ export default function DiscoverPage(props) {
         </div>
       )}
       <header
-        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " mr-auto w-full max-w-[720px] max-[760px]:max-w-none max-[760px]:flex-wrap"} max-[760px]:mb-2`}
+        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " mr-auto w-full max-w-[720px] min-[761px]:max-w-[calc(72ch+40px)] min-[761px]:px-5 max-[760px]:max-w-none max-[760px]:flex-wrap"} max-[760px]:mb-2`}
       >
         {sharedOpportunityId && (
           <h1
@@ -205,6 +298,11 @@ export default function DiscoverPage(props) {
             id="discover-heading"
           >
             Opportunity
+          </h1>
+        )}
+        {!sharedOpportunityId && (
+          <h1 className="sr-only" id="discover-page-heading">
+            Discover
           </h1>
         )}
         {sharedOpportunityId && user && (
@@ -219,57 +317,19 @@ export default function DiscoverPage(props) {
           </div>
         )}
         {!sharedOpportunityId && (
-          <label className="discover-search min-w-0 flex-1">
+          <label className="discover-search min-w-0 flex-1 max-[760px]:hidden">
             <span className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]">
               {discoverSearchLabel}
             </span>
             <span className="relative block">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-4-4" />
-              </svg>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
               <input
                 className="min-h-12 w-full rounded-xl border border-[#303b40] bg-[#141A16] py-[11px] pl-10 pr-[14px] text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
                 type="search"
                 value={discoverQuery}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  const nextQuery = value.trim().slice(0, 100);
-                  const requestKey = getDiscoverRequestKey(
-                    nextQuery,
-                    discoverFilters,
-                  );
-                  latestDiscoverQueryRef.current = requestKey;
-                  if (discoverTab === "opportunities") {
-                    setOpportunitiesLoading(
-                      requestKey !== opportunitiesLoadedQuery,
-                    );
-                    setOpportunitiesError("");
-                    if (requestKey !== opportunitiesLoadedQuery) {
-                      setNextOpportunityCursor(null);
-                      setHasMoreOpportunities(false);
-                    }
-                    setIsLoadingMoreOpportunities(false);
-                    setLoadMoreOpportunitiesError("");
-                  } else {
-                    setDevelopersLoading(requestKey !== developersLoadedQuery);
-                    setDevelopersError("");
-                    if (requestKey !== developersLoadedQuery) {
-                      setNextDeveloperCursor(null);
-                      setHasMoreDevelopers(false);
-                      setIsLoadingMoreDevelopers(false);
-                      setLoadMoreDevelopersError("");
-                    }
-                  }
-                  setDiscoverQuery(value);
+                onChange={handleDiscoverQueryChange}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") closeMobileSearch();
                 }}
                 placeholder={discoverSearchLabel}
                 maxLength={100}
@@ -279,7 +339,7 @@ export default function DiscoverPage(props) {
         )}
         {!sharedOpportunityId && (
           <button
-            className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink hover:bg-[#1b2529]"}`}
+            className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 max-[760px]:hidden ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink hover:bg-[#1b2529]"}`}
             type="button"
             aria-expanded={areDiscoverFiltersOpen}
             aria-controls={
@@ -296,11 +356,53 @@ export default function DiscoverPage(props) {
           </button>
         )}
       </header>
+      {!sharedOpportunityId && isMobileSearchOpen && (
+        <div className="mb-2 flex items-center gap-2 min-[761px]:hidden">
+          <label className="discover-search min-w-0 flex-1">
+            <span className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]">
+              {discoverSearchLabel}
+            </span>
+            <span className="relative block">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
+              <input
+                ref={mobileSearchInputRef}
+                className="min-h-11 w-full rounded-xl border border-[#303b40] bg-[#141A16] py-2.5 pl-10 pr-3 text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+                type="search"
+                value={discoverQuery}
+                onChange={handleDiscoverQueryChange}
+                placeholder={discoverSearchLabel}
+                maxLength={100}
+              />
+            </span>
+          </label>
+          <button
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink"}`}
+            type="button"
+            aria-expanded={areDiscoverFiltersOpen}
+            aria-controls={areDiscoverFiltersOpen ? "discover-filter-panel" : undefined}
+            onClick={() => setAreDiscoverFiltersOpen((isOpen) => !isOpen)}
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4" /> Filters
+            {activeDiscoverFilterCount > 0 && (
+              <span className="inline-flex size-5 items-center justify-center rounded-full bg-selection text-xs font-semibold text-[#061d16]">
+                {activeDiscoverFilterCount}
+              </span>
+            )}
+          </button>
+          <button
+            className="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent px-1 text-sm font-semibold text-[#aab8ba] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            type="button"
+            onClick={closeMobileSearch}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
       {!sharedOpportunityId && (
         <>
           {areDiscoverFiltersOpen && (
             <div
-              className="mb-3 ml-0 mr-auto grid w-full max-w-[720px] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1"
+              className={`mb-3 ml-0 mr-auto grid w-full max-w-[720px] min-[761px]:ml-5 min-[761px]:max-w-[72ch] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1 ${isMobileSearchOpen ? "" : "max-[760px]:hidden"}`}
               id="discover-filter-panel"
             >
               <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
@@ -384,7 +486,7 @@ export default function DiscoverPage(props) {
           )}
           {activeDiscoverFilterCount > 0 && (
             <div
-              className="mb-3 flex flex-wrap items-center gap-2"
+              className={`mb-3 flex flex-wrap items-center gap-2 ${isMobileSearchOpen ? "" : "max-[760px]:hidden"}`}
               aria-label="Active filters"
             >
               {[
@@ -427,61 +529,57 @@ export default function DiscoverPage(props) {
         </>
       )}
       {!sharedOpportunityId && (
-        <div className="discover-controls mb-2 flex flex-nowrap items-stretch justify-between gap-3 max-[760px]:mb-2 max-[760px]:gap-2">
+        <div className="discover-controls mt-4 mb-6 flex w-full max-w-[calc(72ch+40px)] flex-nowrap items-stretch justify-between gap-3 px-5 max-[760px]:mt-2 max-[760px]:mb-2 max-[760px]:max-w-none max-[760px]:gap-2 max-[760px]:px-0">
           <nav
-            className="discover-tabs flex min-w-0 gap-[22px] border-b border-border max-[760px]:gap-3"
+            className="discover-tabs relative grid h-11 w-full max-w-[320px] min-w-0 grid-cols-2 rounded-xl bg-[#141A16] p-1 max-[760px]:max-w-[calc(100vw-84px)]"
+            role="tablist"
+            aria-orientation="horizontal"
             aria-label="Discover content"
           >
+            <span
+              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#263a2d] transition-transform duration-200 ease-out motion-reduce:transition-none ${discoverTab === "developers" ? "translate-x-full" : "translate-x-0"}`}
+              aria-hidden="true"
+            />
             <button
-              className={`mb-[-1px] min-h-[46px] cursor-pointer whitespace-nowrap border-0 border-b-2 border-transparent bg-transparent px-0.5 pb-2.5 pt-2 font-semibold text-[#9baeb3] max-[760px]:min-h-[42px] max-[760px]:text-sm ${discoverTab === "opportunities" ? "is-active border-b-accent text-accent-light" : ""}`}
+              className={`relative z-10 min-w-0 cursor-pointer whitespace-nowrap rounded-lg border-0 bg-transparent px-2 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1 ${discoverTab === "opportunities" ? "is-active font-semibold text-[#d8f2df]" : "font-medium text-[#91a2a5] hover:text-ink"}`}
               type="button"
-              aria-pressed={discoverTab === "opportunities"}
-              onClick={() => {
-                if (discoverTab === "opportunities") return;
-                handleDiscoverFilterChange("role", "");
-                latestDiscoverQueryRef.current = getDiscoverRequestKey(
-                  discoverQuery.trim(),
-                  discoverFilters,
-                );
-                setDiscoverTab("opportunities");
-                setOpportunitiesLoading(
-                  opportunitiesLoadedQuery !==
-                    getDiscoverRequestKey(
-                      debouncedDiscoverQuery,
-                      discoverFilters,
-                    ),
-                );
-                setIsLoadingMoreOpportunities(false);
-                setLoadMoreOpportunitiesError("");
-                writeDiscoverUrlState("opportunities", "pushState");
-              }}
+              role="tab"
+              id="discover-tab-opportunities"
+              data-discover-tab="opportunities"
+              aria-selected={discoverTab === "opportunities"}
+              aria-controls="discover-results-panel"
+              tabIndex={discoverTab === "opportunities" ? 0 : -1}
+              onKeyDown={handleDiscoverTabKeyDown}
+              onClick={() => selectDiscoverTab("opportunities")}
             >
               Opportunities
             </button>
             <button
-              className={`mb-[-1px] min-h-[46px] cursor-pointer whitespace-nowrap border-0 border-b-2 border-transparent bg-transparent px-0.5 pb-2.5 pt-2 font-semibold text-[#9baeb3] max-[760px]:min-h-[42px] max-[760px]:text-sm ${discoverTab === "developers" ? "is-active border-b-accent text-accent-light" : ""}`}
+              className={`relative z-10 min-w-0 cursor-pointer whitespace-nowrap rounded-lg border-0 bg-transparent px-2 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1 ${discoverTab === "developers" ? "is-active font-semibold text-[#d8f2df]" : "font-medium text-[#91a2a5] hover:text-ink"}`}
               type="button"
-              aria-pressed={discoverTab === "developers"}
-              onClick={() => {
-                if (discoverTab === "developers") return;
-                latestDiscoverQueryRef.current = getDiscoverRequestKey(
-                  discoverQuery.trim(),
-                  discoverFilters,
-                );
-                setDiscoverTab("developers");
-                setDevelopersLoading(
-                  developersLoadedQuery !==
-                    getDiscoverRequestKey(
-                      debouncedDiscoverQuery,
-                      discoverFilters,
-                    ),
-                );
-                writeDiscoverUrlState("developers", "pushState");
-              }}
+              role="tab"
+              id="discover-tab-developers"
+              data-discover-tab="developers"
+              aria-selected={discoverTab === "developers"}
+              aria-controls="discover-results-panel"
+              tabIndex={discoverTab === "developers" ? 0 : -1}
+              onKeyDown={handleDiscoverTabKeyDown}
+              onClick={() => selectDiscoverTab("developers")}
             >
               Developers
             </button>
           </nav>
+          {!isMobileSearchOpen && (
+            <button
+              ref={mobileSearchButtonRef}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 self-center rounded-full border-0 bg-transparent px-2 text-[#aab8ba] hover:bg-[#182126] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent min-[761px]:hidden"
+              type="button"
+              aria-label={`Open ${discoverSearchLabel.toLowerCase()}`}
+              onClick={openMobileSearch}
+            >
+              <Search aria-hidden="true" className="size-[21px]" />
+            </button>
+          )}
         </div>
       )}
       {message && (
@@ -539,7 +637,14 @@ export default function DiscoverPage(props) {
           />
         </div>
       )}
-      {!sharedOpportunityId && discoverTab === "developers" ? (
+      {!sharedOpportunityId && (
+        <div
+          id="discover-results-panel"
+          role="tabpanel"
+          aria-labelledby={`discover-tab-${discoverTab}`}
+          tabIndex={0}
+        >
+      {discoverTab === "developers" ? (
         developersLoading ? (
           <p
             className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
@@ -748,6 +853,8 @@ export default function DiscoverPage(props) {
             </div>
           )}
         </>
+      )}
+        </div>
       )}
     </section>
   );

@@ -22,8 +22,13 @@ app.use("/api/chat", chatRouter);
 app.use("/api/collabspaces", collabspaceRouter);
 app.use("/api/invitations", invitationRouter);
 
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
+app.get("/api/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({ status: "ok" });
+  } catch {
+    return res.status(503).json({ status: "unavailable" });
+  }
 });
 
 attachChatWebSocket(server);

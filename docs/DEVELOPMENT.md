@@ -53,6 +53,12 @@ npm.cmd --prefix server run dev
 
 The server dev command runs without a file watcher. Restart it manually after changing server source files; Prisma client generation will not trigger a competing server restart.
 
-Vite prints the client URL, normally `http://localhost:5173`. The server listens on `http://localhost:3000`; its health endpoint is `/api/health`.
+Vite prints the client URL, normally `http://localhost:5173`. The server listens on `http://localhost:3000`; its `/api/health` endpoint returns `503` when PostgreSQL cannot answer a readiness query.
+
+## Deploy the demo
+
+For Cloudflare Pages, use `client/` as the project root, `npm ci` as the install command, `npm run build` as the build command, and `dist` as the output directory. Set the Pages environment variable `API_ORIGIN` to the HTTPS origin of the Render API (for example, `https://your-service.onrender.com`, without an API path). `client/functions/api/[[path]].js` forwards `/api` requests and WebSocket upgrades to that origin.
+
+For Render, use `server/` as the root directory, `npm ci --include=dev` as the build command, and `npm start` as the start command. The Prisma CLI is needed to generate the client at startup and apply migrations. Set `DATABASE_URL`, `CLIENT_ORIGIN`, and any enabled integration secrets in Render. `CLIENT_ORIGIN` must exactly match the deployed Pages origin, including scheme and any custom domain. Set `GOOGLE_CALLBACK_URL` to `<CLIENT_ORIGIN>/api/auth/google/callback` and register that exact URL in Google Cloud Console. Set the Brevo values for email verification and password recovery. Before a release that changes the schema, run `npm run migrate:deploy` from the server service environment. Use `/api/health` as the service health check; it returns success only when PostgreSQL is reachable.
 
 Use `npm.cmd` in PowerShell if the `npm` command is blocked by the local script execution policy.

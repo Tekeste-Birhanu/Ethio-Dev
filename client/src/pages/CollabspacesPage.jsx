@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ChevronRight, Grid2X2, List, PanelRight, Plus, Search, X } from "lucide-react";
 import { ConfirmDialog, modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 import CollabspaceDrawer from "../components/CollabspaceDrawer.jsx";
@@ -38,13 +39,13 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
 
   return (
     <button
-      className={`flex min-h-[76px] w-full items-center gap-4 rounded-[20px] border border-[#20352b] bg-[rgb(12_20_16_/_72%)] px-4 py-3 text-left text-ink transition-colors hover:bg-[#101c17] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:gap-5 sm:px-6 ${isSelected ? "bg-[#101c17]" : ""}`}
+      className={`flex min-h-[76px] w-full items-center gap-4 rounded-none border-x-0 border-t-0 border-b border-[#20352b] bg-transparent px-3 py-3 text-left text-ink transition-colors hover:bg-[#101c17] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:gap-5 sm:px-4 ${isSelected ? "bg-[#101c17]" : ""}`}
       type="button"
       onClick={() => onOpen(collabspace.id)}
       aria-current={isSelected ? "page" : undefined}
     >
       <span className="grid min-w-0 flex-1 gap-2">
-        <span className="truncate text-base font-semibold text-[#edf5f1]">
+        <span className="truncate text-base font-semibold leading-5 text-[#edf5f1]">
           {collabspace.name}
         </span>
         <span className="text-xs text-[#768b81]">
@@ -95,17 +96,7 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
         className="grid size-8 shrink-0 place-items-center rounded-[9px] text-[#597067] transition hover:translate-x-0.5"
         aria-hidden="true"
       >
-        <svg
-          className="size-[18px]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m9 18 6-6-6-6" />
-        </svg>
+        <ChevronRight className="size-[18px]" aria-hidden="true" strokeWidth={1.8} />
       </span>
     </button>
   );
@@ -118,12 +109,12 @@ function CollabspaceCard({ collabspace, onOpen }) {
 
   return (
     <button
-      className="grid min-h-[112px] content-between gap-3 rounded-[20px] border border-[#20352b] bg-[rgb(12_20_16_/_72%)] p-5 text-left text-ink transition-colors hover:bg-[#101c17] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="grid min-h-36 content-between gap-3 rounded-[20px] border border-[#20352b] bg-[rgb(12_20_16_/_72%)] p-5 text-left text-ink transition-colors hover:bg-[#101c17] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       type="button"
       onClick={() => onOpen(collabspace.id)}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-base font-semibold text-[#edf5f1]">
+        <span className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-5 text-[#edf5f1]">
           {collabspace.name}
         </span>
         {collabspace.unreadCount > 0 && (
@@ -135,8 +126,8 @@ function CollabspaceCard({ collabspace, onOpen }) {
           </span>
         )}
       </span>
-      <span className="flex items-center justify-between gap-3">
-        <span className="text-sm text-[#84978e]">
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 text-sm text-[#84978e]">
           {memberCount} {memberCount === 1 ? "member" : "members"} · {taskCount}{" "}
           {taskCount === 1 ? "task" : "tasks"}
         </span>
@@ -179,7 +170,7 @@ export default function CollabspacesPage({
 }) {
   const [collabspaces, setCollabspaces] = useState([]);
   const [collabspaceQuery, setCollabspaceQuery] = useState("");
-  const [collabspaceView, setCollabspaceView] = useState("grid");
+  const [collabspaceView, setCollabspaceView] = useState("list");
   const [selected, setSelected] = useState(null);
   const [tabSelection, setTabSelection] = useState({
     collabspaceId: "",
@@ -279,13 +270,22 @@ export default function CollabspacesPage({
     };
 
     if (!selectedId) refreshList();
+    const refreshWhenVisible = () => {
+      if (!document.hidden) refreshList();
+    };
     const intervalId = selectedId
       ? null
-      : window.setInterval(refreshList, 15000);
+      : window.setInterval(refreshWhenVisible, 15000);
+    if (!selectedId) {
+      document.addEventListener("visibilitychange", refreshWhenVisible);
+    }
 
     return () => {
       active = false;
       if (intervalId) window.clearInterval(intervalId);
+      if (!selectedId) {
+        document.removeEventListener("visibilitychange", refreshWhenVisible);
+      }
     };
   }, [selectedId]);
 
@@ -587,7 +587,7 @@ export default function CollabspacesPage({
   };
 
   return (
-    <main
+    <div
       className={`min-w-0 bg-page text-ink ${selectedId ? "flex h-full min-h-0 w-full flex-col overflow-hidden max-[760px]:h-[calc(100dvh-68px-env(safe-area-inset-bottom))] max-[760px]:px-0 max-[760px]:pt-0 max-[760px]:pb-0 max-[1024px]:mx-auto max-[1024px]:max-w-[1200px] min-[761px]:max-[1024px]:px-8 min-[761px]:max-[1024px]:pt-4 min-[761px]:max-[1024px]:pb-4 min-[1025px]:max-w-none" : "mx-auto min-h-[100dvh] w-full max-w-[1200px] px-8 pt-4 pb-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]"}`}
     >
       <ConfirmDialog confirmation={confirmation} onClose={closeConfirmation} />
@@ -619,18 +619,7 @@ export default function CollabspacesPage({
                     onClick={onBack}
                     aria-label="Back to Collabspaces"
                   >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      className="size-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
+                    <ArrowLeft aria-hidden="true" className="size-6" />
                   </button>
                   <div className="min-w-0 flex-1">
                     <h1 className="m-0 truncate text-base font-semibold tracking-normal text-ink">
@@ -648,10 +637,7 @@ export default function CollabspacesPage({
                       setCollabspaceDrawerOpen(!isDrawerOpen)
                     }
                   >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3.5" y="4" width="17" height="16" rx="2" />
-                      <path d="M15 4v16" />
-                    </svg>
+                    <PanelRight aria-hidden="true" className="size-5" strokeWidth={1.8} />
                   </button>
                 </div>
                 {/* Row 2: underline tabs (Chat, Tasks) */}
@@ -862,18 +848,7 @@ export default function CollabspacesPage({
                 {!isLoading && !errorState.key && collabspaces.length > 0 ? (
                   <label className="relative min-w-0 flex-1 max-w-[360px]">
                     <span className="sr-only">Search spaces</span>
-                    <svg
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    >
-                      <circle cx="11" cy="11" r="7" />
-                      <path d="m20 20-4-4" />
-                    </svg>
+                    <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
                     <input
                       className="h-11 w-full rounded-xl border border-[#29332f] bg-composer pl-10 pr-10 text-sm text-ink placeholder:text-[#788588] focus:border-[#48C97B] focus:outline-none focus:ring-2 focus:ring-[#48C97B]/20"
                       type="search"
@@ -891,7 +866,7 @@ export default function CollabspacesPage({
                         onClick={() => setCollabspaceQuery("")}
                         aria-label="Clear space search"
                       >
-                        <span aria-hidden="true">x</span>
+                        <X aria-hidden="true" className="size-4" />
                       </button>
                     )}
                   </label>
@@ -915,52 +890,9 @@ export default function CollabspacesPage({
                         onClick={() => setCollabspaceView(view)}
                       >
                         {view === "grid" ? (
-                          <svg
-                            aria-hidden="true"
-                            className="size-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect x="4" y="4" width="6" height="6" rx="1" />
-                            <rect x="14" y="4" width="6" height="6" rx="1" />
-                            <rect x="4" y="14" width="6" height="6" rx="1" />
-                            <rect x="14" y="14" width="6" height="6" rx="1" />
-                          </svg>
+                          <Grid2X2 aria-hidden="true" className="size-5" />
                         ) : (
-                          <svg
-                            aria-hidden="true"
-                            className="size-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M9 6h11M9 12h11M9 18h11" />
-                            <circle
-                              cx="4.5"
-                              cy="6"
-                              r=".7"
-                              fill="currentColor"
-                            />
-                            <circle
-                              cx="4.5"
-                              cy="12"
-                              r=".7"
-                              fill="currentColor"
-                            />
-                            <circle
-                              cx="4.5"
-                              cy="18"
-                              r=".7"
-                              fill="currentColor"
-                            />
-                          </svg>
+                          <List aria-hidden="true" className="size-5" />
                         )}
                       </button>
                     ))}
@@ -974,17 +906,7 @@ export default function CollabspacesPage({
                     setIsCreateOpen(true);
                   }}
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="size-[18px]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  <Plus aria-hidden="true" className="size-[18px]" />
                   <span className="max-[760px]:sr-only">
                     Create collabspace
                   </span>
@@ -1047,6 +969,6 @@ export default function CollabspacesPage({
           </section>
         </div>
       )}
-    </main>
+    </div>
   );
 }

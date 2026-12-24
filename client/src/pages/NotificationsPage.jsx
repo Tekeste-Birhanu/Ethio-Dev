@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 function formatRequestDate(value) {
   return new Date(value).toLocaleString([], {
@@ -25,6 +27,8 @@ export default function NotificationsPage({ handleAppNavigation }) {
     message: "",
   });
   const [activeRequestId, setActiveRequestId] = useState("");
+  const [activeInvitationId, setActiveInvitationId] = useState("");
+  const dialogRef = useRef(null);
   const [routingRequestId, setRoutingRequestId] = useState("");
   const [spaces, setSpaces] = useState([]);
   const [spacesLoading, setSpacesLoading] = useState(false);
@@ -211,6 +215,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
       setInvitations((current) =>
         current.filter((item) => item.id !== invitation.id),
       );
+      setActiveInvitationId("");
       if (status === "ACCEPTED" && invitation.type === "CHAT_INVITATION") {
         handleAppNavigation?.("chat", result.invitation?.conversationId ?? "");
       } else if (status === "ACCEPTED" && invitation.workspace?.id) {
@@ -312,17 +317,14 @@ export default function NotificationsPage({ handleAppNavigation }) {
     };
   }, [reloadKey]);
 
-  useEffect(() => {
-    if (!activeRequestId) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") {
-        setActiveRequestId("");
-        setRoutingRequestId("");
-      }
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [activeRequestId]);
+  useDialogA11y(dialogRef, {
+    open: Boolean(activeRequestId || activeInvitationId),
+    onClose: () => {
+      setActiveRequestId("");
+      setActiveInvitationId("");
+      setRoutingRequestId("");
+    },
+  });
 
   const incomingItems = [
     ...requests.map((request) => ({
@@ -342,34 +344,23 @@ export default function NotificationsPage({ handleAppNavigation }) {
   );
 
   return (
-    <main className="app-main-content mx-auto flex min-h-[100dvh] w-full max-w-[1200px] min-w-0 flex-col p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
+    <div className="app-main-content mx-auto flex min-h-[100dvh] w-full max-w-[1200px] min-w-0 flex-col p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
       <header className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
-              className="hidden max-[760px]:grid size-11 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-[#151C18] text-ink hover:bg-[#222d31]"
+              className="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-[760px]:inline-grid"
               type="button"
-              aria-label="Back"
+              aria-label="Back to Discover"
               onClick={() => handleAppNavigation("discover")}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <ArrowLeft aria-hidden="true" className="size-6" />
             </button>
             <h1 className="m-0 text-xl font-semibold tracking-normal text-ink">
               Notifications
             </h1>
           </div>
           <button
-            className="grid size-11 cursor-pointer place-items-center rounded-lg border border-[#303a3e] bg-[#151C18] text-ink hover:bg-[#222d31] disabled:cursor-wait disabled:opacity-70"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-[120ms] hover:text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B] focus-visible:outline-offset-2 active:text-accent-light disabled:cursor-wait disabled:opacity-50"
             type="button"
             onClick={() => {
               setIsLoading(true);
@@ -383,19 +374,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
               isLoading ? "Refreshing notifications" : "Refresh notifications"
             }
           >
-            <svg
-              className={`size-[18px] ${isLoading ? "animate-spin" : ""}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M20 11a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
-            </svg>
+            <RefreshCw className={`size-6 ${isLoading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" focusable="false" strokeWidth={2.1} />
           </button>
         </header>
 
@@ -409,7 +388,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
             </p>
           ) : incomingItems.length === 0 && Object.keys(loadErrors).length === 0 ? (
             <div className="grid flex-1 place-items-center" role="status">
-              <p className="m-0 rounded-2xl border border-[#252d31] bg-[#101512] px-8 py-6 text-center text-muted">
+              <p className="m-0 max-w-[26ch] text-center text-lg font-medium leading-6 text-ink">
                 You’re all caught up.
               </p>
             </div>
@@ -493,12 +472,11 @@ export default function NotificationsPage({ handleAppNavigation }) {
                         {formatRequestDate(request.createdAt)}
                       </time>
                     </div>
-                    <a
-                      className="inline-flex min-h-9 items-center rounded-lg border border-[#28634f] bg-[#18231C] px-3 text-sm font-semibold text-accent-light no-underline hover:bg-[#223b32]"
-                      href={`/profile/${encodeURIComponent(request.sender.username)}`}
-                    >
-                      View profile
-                    </a>
+                    {request.status === "PENDING" && (
+                      <span className="rounded-full border border-[#28634f] px-2.5 py-1 text-xs text-accent-light">
+                        Needs review
+                      </span>
+                    )}
                   </header>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#252d31] pt-3">
                     <div className="grid min-w-0 flex-1 gap-2">
@@ -519,32 +497,17 @@ export default function NotificationsPage({ handleAppNavigation }) {
                           “{request.message}”
                         </p>
                       )}
-                      {actionError.requestId === request.id && (
-                        <p className="m-0 text-sm text-[#ffaaaa]" role="alert">
-                          {actionError.message}
-                        </p>
-                      )}
                     </div>
-                    <footer className="flex shrink-0 flex-wrap justify-end gap-2">
-                      <button
-                        className="min-h-10 cursor-pointer rounded-lg border border-[#923e48] bg-transparent px-4 text-sm font-semibold text-[#ffaaaa] hover:bg-[#301b20] disabled:opacity-60"
-                        type="button"
-                        disabled={Boolean(actionRequestId)}
-                        onClick={() => resolveInvitation(request, "DECLINED")}
-                      >
-                        Decline
-                      </button>
-                      <button
-                        className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:enabled:bg-button-hover disabled:opacity-60"
-                        type="button"
-                        disabled={Boolean(actionRequestId)}
-                        onClick={() => resolveInvitation(request, "ACCEPTED")}
-                      >
-                        {actionRequestId === request.id
-                          ? "Updating..."
-                          : "Accept"}
-                      </button>
-                    </footer>
+                    <button
+                      className="min-h-10 shrink-0 cursor-pointer rounded-lg border border-[#28634f] bg-[#18231C] px-4 text-sm font-semibold text-accent-light hover:bg-[#223b32]"
+                      type="button"
+                      onClick={() => {
+                        setActiveInvitationId(request.id);
+                        setActionError({ requestId: "", message: "" });
+                      }}
+                    >
+                      Review invitation
+                    </button>
                   </div>
                 </article>
               ) : (
@@ -573,6 +536,11 @@ export default function NotificationsPage({ handleAppNavigation }) {
                           {request.status === "ACCEPTED"
                             ? "Accepted"
                             : "Declined"}
+                        </span>
+                      )}
+                      {request.status === "PENDING" && (
+                        <span className="rounded-full border border-[#28634f] px-2 py-0.5 text-xs text-accent-light">
+                          Needs review
                         </span>
                       )}
                     </div>
@@ -604,6 +572,7 @@ export default function NotificationsPage({ handleAppNavigation }) {
             }}
           >
             <section
+              ref={dialogRef}
               className={`${modalWidePanelClass} ${modalBodyClass} grid gap-4`}
               role="dialog"
               aria-modal="true"
@@ -905,6 +874,105 @@ export default function NotificationsPage({ handleAppNavigation }) {
             </section>
           </div>
         )}
-    </main>
+        {invitations.find((item) => item.id === activeInvitationId) && (
+          (() => {
+            const activeInvitation = invitations.find(
+              (item) => item.id === activeInvitationId,
+            );
+            return (
+              <div
+                className={modalBackdropClass}
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget) {
+                    setActiveInvitationId("");
+                  }
+                }}
+              >
+                <section
+                  ref={dialogRef}
+                  className={`${modalWidePanelClass} ${modalBodyClass} grid gap-4`}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="invitation-title"
+                  tabIndex={-1}
+                >
+                  <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="m-0 text-xl font-semibold text-ink" id="invitation-title">
+                        {activeInvitation.type === "CHAT_INVITATION"
+                          ? "Private chat invitation"
+                          : "Collabspace invitation"}
+                      </h2>
+                      <p className="mt-1 mb-0 text-sm text-muted">
+                        {activeInvitation.sender.name} @{activeInvitation.sender.username}
+                      </p>
+                    </div>
+                    <button
+                      className="min-h-9 cursor-pointer rounded-md px-2 text-lg text-muted hover:bg-[#222d31] hover:text-ink"
+                      type="button"
+                      onClick={() => setActiveInvitationId("")}
+                      aria-label="Close invitation"
+                    >
+                      ×
+                    </button>
+                  </header>
+                  <time className="text-xs text-muted" dateTime={activeInvitation.createdAt}>
+                    {formatRequestDate(activeInvitation.createdAt)}
+                  </time>
+                  <a
+                    className="w-fit text-sm font-semibold text-accent-light"
+                    href={`/profile/${encodeURIComponent(activeInvitation.sender.username)}`}
+                  >
+                    View profile
+                  </a>
+                  <div className="grid gap-2 rounded-xl border border-[#252d31] bg-[#141A16] p-4">
+                    <h3 className="m-0 text-sm font-semibold text-accent-light">
+                      {activeInvitation.type === "CHAT_INVITATION"
+                        ? activeInvitation.opportunity?.description
+                          ? "Opportunity context"
+                          : "Private chat"
+                        : activeInvitation.workspace?.name ?? "Collabspace"}
+                    </h3>
+                    {activeInvitation.type === "CHAT_INVITATION" && (
+                      <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-[#d5dfe0]">
+                        {activeInvitation.opportunity?.description ??
+                          "The inviter would like to start a private chat."}
+                      </p>
+                    )}
+                    {activeInvitation.message && (
+                      <p className="m-0 border-l-2 border-accent/60 pl-3 text-sm text-[#c0cece]">
+                        “{activeInvitation.message}”
+                      </p>
+                    )}
+                  </div>
+                  {actionError.requestId === activeInvitation.id && (
+                    <p className="m-0 text-sm text-[#ffaaaa]" role="alert">
+                      {actionError.message}
+                    </p>
+                  )}
+                  <footer className="flex flex-wrap justify-end gap-2 border-t border-[#252d31] pt-4">
+                    <button
+                      className="min-h-10 cursor-pointer rounded-lg border border-[#923e48] bg-transparent px-4 text-sm font-semibold text-[#ffaaaa] disabled:opacity-60"
+                      type="button"
+                      disabled={Boolean(actionRequestId)}
+                      onClick={() => resolveInvitation(activeInvitation, "DECLINED")}
+                    >
+                      Decline
+                    </button>
+                    <button
+                      className="min-h-10 cursor-pointer rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] disabled:opacity-60"
+                      type="button"
+                      disabled={Boolean(actionRequestId)}
+                      onClick={() => resolveInvitation(activeInvitation, "ACCEPTED")}
+                    >
+                      {actionRequestId === activeInvitation.id ? "Updating…" : "Accept"}
+                    </button>
+                  </footer>
+                </section>
+              </div>
+            );
+          })()
+        )}
+    </div>
   );
 }

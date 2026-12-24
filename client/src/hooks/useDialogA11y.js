@@ -14,7 +14,7 @@ export function useDialogA11y(dialogRef, { open, onClose, initialFocusRef }) {
     document.body.style.overflow = "hidden";
     const frame = requestAnimationFrame(() => {
       const firstFocusable = dialogRef.current?.querySelector(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), a[href], [tabindex]:not([tabindex="-1"])',
       );
       (initialFocusRef?.current ?? firstFocusable)?.focus();
     });
@@ -26,15 +26,34 @@ export function useDialogA11y(dialogRef, { open, onClose, initialFocusRef }) {
         return;
       }
       if (event.key !== "Tab") return;
-      const focusable = dialogRef.current?.querySelectorAll(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusable?.length) {
+      const selector = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), a[href], [tabindex]:not([tabindex="-1"])';
+      const dialog = dialogRef.current;
+      const mainFocusable = Array.from(dialog?.querySelectorAll(selector) ?? []);
+      const portalRoots = dialog?.id
+        ? Array.from(document.querySelectorAll(`[data-dialog-focus-scope="${dialog.id}"]`))
+        : [];
+      const portalFocusable = portalRoots.flatMap((root) => Array.from(root.querySelectorAll(selector)));
+      const focusable = [...mainFocusable, ...portalFocusable];
+      if (!focusable.length) {
         event.preventDefault();
         return;
       }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const portalRoot = event.target.closest?.("[data-dialog-focus-scope]");
+      if (portalRoot && portalRoots.includes(portalRoot)) {
+        const currentPortalFocusable = Array.from(portalRoot.querySelectorAll(selector));
+        if (event.shiftKey && event.target === currentPortalFocusable[0] && mainFocusable.length) {
+          event.preventDefault();
+          mainFocusable[mainFocusable.length - 1].focus();
+          return;
+        }
+        if (!event.shiftKey && event.target === currentPortalFocusable[currentPortalFocusable.length - 1] && mainFocusable.length) {
+          event.preventDefault();
+          mainFocusable[0].focus();
+          return;
+        }
+      }
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();

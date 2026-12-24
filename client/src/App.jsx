@@ -1,10 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Bell, Bookmark, Grid2X2, MessageCircle, UserRound, X } from "lucide-react";
 import DiscoverPage from "./pages/DiscoverPage.jsx";
-import ProfilePage from "./pages/ProfilePage.jsx";
-import ChatPage from "./pages/ChatPage.jsx";
-import CollabspacesPage from "./pages/CollabspacesPage.jsx";
-import NotificationsPage from "./pages/NotificationsPage.jsx";
-import AuthPage from "./pages/AuthPage.jsx";
 import { emptyOpportunityForm, emptyProfileFields } from "./constants.js";
 import { AppSidebar } from "./components/layout.jsx";
 import {
@@ -22,6 +18,13 @@ import {
   ModalFooter,
   ModalHeader,
 } from "./components/ui.jsx";
+import { useDialogA11y } from "./hooks/useDialogA11y.js";
+
+const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
+const ChatPage = lazy(() => import("./pages/ChatPage.jsx"));
+const CollabspacesPage = lazy(() => import("./pages/CollabspacesPage.jsx"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage.jsx"));
+const AuthPage = lazy(() => import("./pages/AuthPage.jsx"));
 
 const registrationFields = [
   {
@@ -83,56 +86,15 @@ const authPromptContent = {
 };
 
 function AuthPromptIcon({ name }) {
-  const commonProps = {
-    className: "size-6",
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-    focusable: false,
+  const icons = {
+    grid: Grid2X2,
+    message: MessageCircle,
+    bookmark: Bookmark,
+    profile: UserRound,
+    bell: Bell,
   };
-
-  if (name === "grid") {
-    return (
-      <svg {...commonProps}>
-        <rect x="3.5" y="4" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="4" width="7" height="7" rx="1.5" />
-        <rect x="3.5" y="13" width="7" height="7" rx="1.5" />
-        <rect x="13.5" y="13" width="7" height="7" rx="1.5" />
-      </svg>
-    );
-  }
-  if (name === "message") {
-    return (
-      <svg {...commonProps}>
-        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 2v-6A7.5 7.5 0 1 1 20 11.5Z" />
-        <path d="M8 11h8M8 14h5" />
-      </svg>
-    );
-  }
-  if (name === "bookmark") {
-    return (
-      <svg {...commonProps}>
-        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
-      </svg>
-    );
-  }
-  if (name === "profile") {
-    return (
-      <svg {...commonProps}>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...commonProps}>
-      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
-    </svg>
-  );
+  const Icon = icons[name] ?? Bell;
+  return <Icon className="size-6" aria-hidden="true" focusable="false" strokeWidth={1.8} />;
 }
 
 function readDiscoverUrlState() {
@@ -351,6 +313,10 @@ function App() {
     initialRoute.sharedOpportunityId,
   );
   const [page, setPage] = useState(initialRoute.page);
+  const [isMobileAuthOpen, setIsMobileAuthOpen] = useState(false);
+  const [isMobileAuthClosing, setIsMobileAuthClosing] = useState(false);
+  const mobileAuthDialogRef = useRef(null);
+  const mobileAuthCloseTimerRef = useRef(null);
   const [settingsSection, setSettingsSection] = useState(
     initialRoute.settingsSection ?? "account",
   );
@@ -363,6 +329,50 @@ function App() {
       : (initialRoute.authMode ?? "register"),
   );
   const [passwordResetToken] = useState(initialRoute.resetToken ?? "");
+
+  useEffect(() => {
+    const authTitles = {
+      login: "Sign in",
+      register: "Create account",
+      "forgot-password": "Reset password",
+      "reset-password": "Choose a new password",
+      "password-reset-complete": "Password updated",
+    };
+    let pageTitle;
+
+    if (isMobileAuthOpen || page === "auth") {
+      pageTitle = authTitles[mode] ?? "Account";
+    } else if (page === "public-profile") {
+      pageTitle = `@${publicUsername}`;
+    } else if (page === "settings") {
+      pageTitle =
+        settingsSection === "menu"
+          ? "Settings"
+          : settingsSection === "password"
+            ? "Password"
+            : "Account settings";
+    } else if (page === "discover" && sharedOpportunityId) {
+      pageTitle = "Opportunity";
+    } else {
+      pageTitle =
+        {
+          discover: "Discover",
+          chat: "Messages",
+          collabspaces: "Collabspaces",
+          notifications: "Notifications",
+          "not-found": "Page not found",
+        }[page] ?? "EthioDev";
+    }
+
+    document.title = `${pageTitle} | EthioDev`;
+  }, [
+    isMobileAuthOpen,
+    mode,
+    page,
+    publicUsername,
+    settingsSection,
+    sharedOpportunityId,
+  ]);
   const [registration, setRegistration] = useState(() => ({
     name: "",
     username: "",
@@ -765,10 +775,9 @@ function App() {
 
   useEffect(() => {
     const isPublicProfile = page === "public-profile";
-    if (
-      !isPublicProfile &&
-      (!user?.username || user.profileDetailsPromptPending)
-    )
+    const isOwnProfilePage = page === "profile" || page === "settings";
+    if (!isPublicProfile && !isOwnProfilePage) return;
+    if (isOwnProfilePage && (!user?.username || user.profileDetailsPromptPending))
       return;
 
     let isCurrent = true;
@@ -778,7 +787,7 @@ function App() {
         ? `/api/profiles/u/${encodeURIComponent(publicUsername)}`
         : "/api/profiles/me";
 
-    fetch(endpoint)
+    fetchWithRetry(endpoint)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok)
@@ -821,6 +830,7 @@ function App() {
       normalizeAppPath();
       const route = readAppRoute();
       const nextState = readDiscoverUrlState();
+      setMessage("");
       setPage(route.page);
       setSettingsSection(route.settingsSection ?? "account");
       setRequestedCollabspaceId(route.collabspaceId ?? "");
@@ -2070,6 +2080,11 @@ function App() {
   }
 
   function handleAppNavigation(destination, chatConversationId = "") {
+    setMessage("");
+    if (destination === "discover") {
+      setIsMobileAuthOpen(false);
+      setIsMobileAuthClosing(false);
+    }
     if (destination === "settings" || destination.startsWith("settings:")) {
       if (!user) {
         setMode("login");
@@ -2096,8 +2111,15 @@ function App() {
           ? APP_PATHS.settings
           : `${APP_PATHS.settings}#${section}`;
       if (`${window.location.pathname}${window.location.hash}` !== path) {
-        const historyMethod = page === "settings" ? "replaceState" : "pushState";
-        window.history[historyMethod](window.history.state, "", path);
+        if (page === "settings") {
+          window.history.replaceState(window.history.state, "", path);
+        } else {
+          const nextHistoryState =
+            page === "profile"
+              ? { ...window.history.state, settingsReturnToProfile: true }
+              : window.history.state;
+          window.history.pushState(nextHistoryState, "", path);
+        }
       }
       return;
     }
@@ -2175,6 +2197,11 @@ function App() {
         window.location.pathname === APP_PATHS.profile;
       if (alreadyOnOwnProfile) return;
 
+      if (page === "settings" && window.history.state?.settingsReturnToProfile) {
+        window.history.back();
+        return;
+      }
+
       setProfileData(null);
       setProfileLoadFailed(false);
       setMyOpportunities([]);
@@ -2185,7 +2212,7 @@ function App() {
       setSharedOpportunity(null);
       setPage("profile");
       if (window.location.pathname !== APP_PATHS.profile) {
-        window.history.pushState(window.history.state, "", APP_PATHS.profile);
+        window.history.replaceState(window.history.state, "", APP_PATHS.profile);
       }
       return;
     }
@@ -2225,6 +2252,46 @@ function App() {
     }
   }
 
+  function openAuthPage(nextMode) {
+    setMode(nextMode);
+    setMessage("");
+    if (page === "discover" && window.matchMedia("(max-width: 760px)").matches) {
+      window.clearTimeout(mobileAuthCloseTimerRef.current);
+      setIsMobileAuthClosing(false);
+      setIsMobileAuthOpen(true);
+      return;
+    }
+    setPage("auth");
+  }
+
+  function closeMobileAuthPage() {
+    if (!isMobileAuthOpen || isMobileAuthClosing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIsMobileAuthOpen(false);
+      setIsMobileAuthClosing(false);
+      setMessage("");
+      return;
+    }
+    setIsMobileAuthClosing(true);
+    mobileAuthCloseTimerRef.current = window.setTimeout(() => {
+      setIsMobileAuthOpen(false);
+      setIsMobileAuthClosing(false);
+      setMessage("");
+    }, 180);
+  }
+
+  useDialogA11y(mobileAuthDialogRef, {
+    open: isMobileAuthOpen,
+    onClose: closeMobileAuthPage,
+  });
+
+  useEffect(() => {
+    if (!isMobileAuthOpen) return undefined;
+    return () => {
+      window.clearTimeout(mobileAuthCloseTimerRef.current);
+    };
+  }, [isMobileAuthOpen]);
+
   async function handleSendChatRequest() {
     if (!user || !profileData?.id || isSendingChatRequest) return;
     setIsSendingChatRequest(true);
@@ -2254,26 +2321,37 @@ function App() {
   );
 
   const authPage = (
-    <AuthPage
-      mode={mode}
-      heroOpportunity={opportunities.find((opportunity) => opportunity.status === "OPEN") ?? null}
-      resetToken={passwordResetToken}
-      handleAppNavigation={handleAppNavigation}
-      setMessage={setMessage}
-      handleSubmit={handleSubmit}
-      handleVerifyRegistration={handleVerifyRegistration}
-      handleResendRegistrationCode={handleResendRegistrationCode}
-      registrationFields={registrationFields}
-      registration={registration}
-      setRegistration={setRegistration}
-      handleRegistrationChange={handleRegistrationChange}
-      fieldErrors={fieldErrors}
-      credentials={credentials}
-      handleCredentialsChange={handleCredentialsChange}
-      isSubmitting={isSubmitting}
-      message={message}
-      switchMode={switchMode}
-    />
+    <Suspense
+      fallback={
+        <main className="grid min-h-dvh place-items-center bg-page px-5 py-8">
+          <p className="m-0 text-sm text-muted" role="status">
+            Loading account page…
+          </p>
+        </main>
+      }
+    >
+      <AuthPage
+        mode={mode}
+        heroOpportunity={opportunities.find((opportunity) => opportunity.status === "OPEN") ?? null}
+        resetToken={passwordResetToken}
+        handleAppNavigation={handleAppNavigation}
+        setMessage={setMessage}
+        handleSubmit={handleSubmit}
+        handleVerifyRegistration={handleVerifyRegistration}
+        handleResendRegistrationCode={handleResendRegistrationCode}
+        registrationFields={registrationFields}
+        registration={registration}
+        setRegistration={setRegistration}
+        handleRegistrationChange={handleRegistrationChange}
+        fieldErrors={fieldErrors}
+        credentials={credentials}
+        handleCredentialsChange={handleCredentialsChange}
+        isSubmitting={isSubmitting}
+        message={message}
+        switchMode={switchMode}
+        onReturnToDiscover={isMobileAuthOpen ? closeMobileAuthPage : undefined}
+      />
+    </Suspense>
   );
 
   if (["forgot-password", "reset-password", "password-reset-complete"].includes(mode)) {
@@ -2282,7 +2360,7 @@ function App() {
 
   if (isCheckingSession) {
     return (
-      <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:radial-gradient(ellipse_at_50%_0%,_rgb(23_92_73_/_16%),_transparent_45%),_#0A0E0C]">
+      <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:#0A0E0C]">
         <p className="session-loading [color:#c0cece]">Checking sign-in...</p>
       </main>
     );
@@ -2482,12 +2560,10 @@ function App() {
       handleSaveOpportunity,
       onAuthRequired: openAuthPrompt,
       onSignIn: () => {
-        setMode("login");
-        setPage("auth");
+        openAuthPage("login");
       },
       onJoin: () => {
-        setMode("register");
-        setPage("auth");
+        openAuthPage("register");
       },
       handleSendCollaborationRequest,
       handleShareOpportunity,
@@ -2578,8 +2654,11 @@ function App() {
       page === "chat" || (page === "collabspaces" && requestedCollabspaceId);
 
     return (
-      <main className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
+      <div className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
         <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "min-[761px]:pb-20 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
+          <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#18231c] focus:px-4 focus:py-3 focus:text-ink focus:outline-2 focus:outline-focus" href="#app-main-content">
+            Skip to main content
+          </a>
           <AppSidebar
             user={user}
             activePage={
@@ -2651,6 +2730,17 @@ function App() {
               </button>
             </div>
           )}
+          <main id="app-main-content" className="min-h-0 min-w-0" tabIndex={-1}>
+          <Suspense
+            fallback={
+              <div
+                className="grid min-h-[200px] place-items-center px-4 text-sm text-muted"
+                role="status"
+              >
+                Loading page…
+              </div>
+            }
+          >
           {page === "discover" ? (
             <DiscoverPage {...pageProps} />
           ) : page === "chat" ? (
@@ -2690,6 +2780,8 @@ function App() {
               </Button>
             </section>
           )}
+          </Suspense>
+          </main>
           {page === "discover" && pendingDeleteOpportunity && (
             <div
               className="profile-modal-backdrop [&::-webkit-scrollbar]:hidden confirmation-backdrop [position:fixed] [z-index:50] [inset:0] [display:grid] [place-items:center] [overflow:hidden] [padding:24px] [background:rgb(3_8_10_/_78%)] [scrollbar-width:none] [padding:0] [padding:16px]"
@@ -2721,7 +2813,7 @@ function App() {
                     onClick={() => setPendingDeleteOpportunity(null)}
                     disabled={isDeletingOpportunity}
                   >
-                    &times;
+                    <X className="size-5" aria-hidden="true" />
                   </ModalCloseButton>
                 </ModalHeader>
                 <div className="profile-modal-scroll [&::-webkit-scrollbar]:hidden confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px]">
@@ -2796,7 +2888,7 @@ function App() {
                     onClick={() => setPendingCompleteOpportunity(null)}
                     disabled={isCompletingOpportunity}
                   >
-                    &times;
+                    <X className="size-5" aria-hidden="true" />
                   </ModalCloseButton>
                 </ModalHeader>
                 <div className="profile-modal-scroll confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:16px_20px]">
@@ -2895,18 +2987,7 @@ function App() {
                   onClick={() => closeAuthPrompt()}
                   aria-label="Close sign-in prompt"
                 >
-                  <svg
-                    className="[width:16px] [height:16px]"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
+                  <X className="[width:16px] [height:16px]" aria-hidden="true" focusable="false" />
                 </button>
                 <div className="auth-join-icon">
                   <AuthPromptIcon name={authPromptContent[authPromptType].icon} />
@@ -2948,7 +3029,7 @@ function App() {
           )}
         </div>
         {!user && !isCheckingSession && (
-          <aside className="signed-out-account-banner fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-0 py-2 shadow-[0_-8px_24px_rgb(0_0_0_/_20%)] backdrop-blur max-[760px]:hidden" aria-label="EthioDev account actions">
+          <aside className="signed-out-account-banner fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface px-0 py-2 max-[760px]:hidden" aria-label="EthioDev account actions">
             <div className="mx-auto grid w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:w-full max-[760px]:grid-cols-1">
               <div className="col-start-1 flex min-w-0 items-center px-3 py-2 max-[1024px]:hidden">
                 <p className="m-0 text-sm font-medium text-ink">Build together. Find your next collaborator.</p>
@@ -2962,10 +3043,7 @@ function App() {
                     variant="secondary"
                     className="!min-h-11 shrink-0 whitespace-nowrap px-3 text-sm"
                     type="button"
-                    onClick={() => {
-                      setMode("login");
-                      setPage("auth");
-                    }}
+                    onClick={() => openAuthPage("login")}
                   >
                     Sign in
                   </Button>
@@ -2973,10 +3051,7 @@ function App() {
                     variant="primary"
                     className="!min-h-11 !w-auto min-w-[80px] shrink-0 whitespace-nowrap px-3 text-sm"
                     type="button"
-                    onClick={() => {
-                      setMode("register");
-                      setPage("auth");
-                    }}
+                    onClick={() => openAuthPage("register")}
                   >
                     Join
                   </Button>
@@ -2984,6 +3059,18 @@ function App() {
               </div>
             </div>
           </aside>
+        )}
+        {isMobileAuthOpen && page === "discover" && (
+          <div
+            ref={mobileAuthDialogRef}
+            className={`mobile-auth-overlay${isMobileAuthClosing ? " is-closing" : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-heading"
+            tabIndex={-1}
+          >
+            {authPage}
+          </div>
         )}
         <ProfileOnboardingDialog
           open={Boolean(user?.profileDetailsPromptPending && !publicUsername)}
@@ -2996,7 +3083,7 @@ function App() {
           onSubmit={handleProfileDetailsSubmit}
           onSkip={() => handleProfileDetailsSubmit(undefined, true)}
         />
-      </main>
+      </div>
     );
   }
 

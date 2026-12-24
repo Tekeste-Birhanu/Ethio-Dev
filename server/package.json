@@ -7,7 +7,7 @@
         "predev": "prisma generate",
         "dev": "node --env-file-if-exists=.env src/server.js",
         "migrate:deploy": "prisma migrate deploy",
-        "test": "node --test",
+        "test": "node --env-file-if-exists=.env --test",
         "prestart": "prisma generate",
         "start": "node --env-file-if-exists=.env src/server.js"
     },

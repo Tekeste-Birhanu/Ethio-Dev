@@ -18,20 +18,21 @@
 | Real-time | WebSocket connection hosted by Express using `ws` | Used for live chat and taskboard updates. Changes are persisted in PostgreSQL before they are broadcast. |
 | Database / ORM | PostgreSQL, Prisma | PostgreSQL is the source of truth for application data. Prisma schema and migrations describe database changes. |
 | Authentication | Password credentials, Google OAuth, email verification, password recovery, and server-managed sessions | Express supports email/username and password sign-in as well as Google OAuth. Password accounts must verify email before receiving a session; session restoration also rejects unverified accounts. Existing unverified sessions are revoked by migration. Both verified sign-in methods issue the same application session: an opaque session identifier in an HttpOnly cookie, with session records in PostgreSQL. A signed-in Google-only member can add a password using the current authenticated session. Store only secure password hashes, never plaintext passwords. |
-| Hosting / deployment | Cloudflare Pages, Render, Neon | Free-tier portfolio/demo deployment. Frontend and API use separate services; cookie and cross-origin configuration remains open (see Section 10). |
+| Hosting / deployment | Cloudflare Pages, Render, Neon | Free-tier portfolio/demo deployment. A Pages Function proxies `/api/*` and WebSocket upgrades to Render so browser traffic and session cookies stay on the Pages origin. |
 | File storage | None for MVP | Chat supports text and links. Attachments and R2 are excluded. |
-| Testing | Tooling undecided | Add automated coverage for authorization, validation, and important multi-record workflows. |
+| Testing | Node.js built-in test runner, ESLint, Vite production build, and Playwright | Server tests use Node's `node:test`; client checks use ESLint and a production build, with browser smoke coverage in Playwright. There is no separate client unit-test or type-check script. |
 
 ## 3. System boundaries
 
 ```text
 Browser
   |-- React static application (Cloudflare Pages)
-  |      |-- REST / HTTPS -------------------+
-  |      `-- WebSocket / WSS ----------------|
-  `-- Password sign-in or Google OAuth       |
-                                               v
-                                    Express application (Render)
+  |      `-- /api requests and WebSocket upgrades
+  |             `-- same-origin Pages Function proxy
+  `-- Password sign-in or Google OAuth
+                  |
+                  v
+       Express application (Render)
                                       |-- REST API
                                       |-- WebSocket chat
                                       |-- OAuth callback and sessions
@@ -125,7 +126,7 @@ Express identifies the member from the session, loads the relevant opportunity/C
 - **Authentication and authorization:** Authentication is shared by REST and WebSocket transports. Enforce all owner, admin, member, assignee, and public-access rules in Express. Hiding a client control is not authorization. Recheck membership for each protected operation; do not rely only on a connection-time role for long-lived sockets.
 - **Validation and data integrity:** Treat all client input as untrusted. Validate at the HTTP and WebSocket boundaries. Use PostgreSQL uniqueness, foreign-key, and check constraints where they express durable invariants; use transactions for coupled updates. Keep field and entity definitions in `SCHEMA.md`.
 - **Configuration and secrets:** Read environment-specific configuration from environment variables. Keep a safe `.env.example` in sync with the application. Use separate OAuth credentials and database credentials for local, preview, and production environments where practical.
-- **Cookies and cross-origin requests:** Configure credentialed requests only for the intended frontend origin. Use secure cookie settings in production and protect state-changing requests against CSRF. Final cookie/CORS deployment arrangement is open in Section 10.
+- **Cookies and cross-origin requests:** The browser communicates with the API through the same-origin Cloudflare Pages Function proxy. Set the API's `CLIENT_ORIGIN` to the exact Pages custom-domain origin and configure Google OAuth's callback URL to the Pages origin under `/api/auth/google/callback`. The proxy forwards the browser Origin and Set-Cookie headers. The API keeps secure, HttpOnly, SameSite=Lax cookies and validates state-changing request origins.
 
 ## 9. Cross-cutting requirements
 
@@ -134,8 +135,8 @@ Express identifies the member from the session, loads the relevant opportunity/C
 - **Real-time reliability:** Treat WebSocket delivery as interruptible. Persist messages and task changes before emitting, make clients reconnect, and reload missed chat or taskboard state through REST. Do not keep essential message, task, or membership state only in server memory.
 - **No speculative infrastructure:** The MVP has no separate job queue, cache, microservices, or attachment service. Add these only when a requirement or measured need justifies them.
 
-## 10. Open technical questions
+## 10. Deployment decision
 
-- **Question:** How should the Pages frontend and Render API share the session cookie across their deployment origins?
-  - **Impact:** OAuth callback configuration, cookie `SameSite`/`Secure` settings, CORS, CSRF protection, and whether to add a custom domain or same-origin proxy.
-  - **Blocking:** Resolve and verify before implementing production sign-in against the deployed frontend/API. Local development can proceed with a documented local cookie/CORS setup.
+- **Decision:** Keep Cloudflare Pages, Render, and Neon, with a Pages Function forwarding `/api/*` (including WebSocket upgrades) to the Render API. Browser requests, OAuth callback handling, and session cookies use the Pages origin.
+- **Configuration:** Set the Pages `API_ORIGIN` variable to the HTTPS origin of the Render service. Set Render `CLIENT_ORIGIN` to the exact Pages site origin and `GOOGLE_CALLBACK_URL` to `<Pages origin>/api/auth/google/callback`; register that callback with Google. Keep `DATABASE_URL`, Google credentials, and Brevo credentials in Render secrets.
+- **Release gate:** Deployments still require provider configuration, database migration, and live verification. The implementation alone does not indicate that the services or secrets are configured.

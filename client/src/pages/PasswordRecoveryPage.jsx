@@ -79,9 +79,6 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
             <br />
             <span className="text-[#55d188]">Build it together.</span>
           </h1>
-          <p className="mt-3 max-w-[520px] text-sm leading-relaxed text-[#9ca9a5] min-[761px]:mt-5 min-[761px]:max-w-[470px] min-[761px]:text-lg">
-            Discover collaboration opportunities and meet developers across Ethiopia.
-          </p>
         </div>
       </section>
 
@@ -104,7 +101,7 @@ export default function PasswordRecoveryPage({ mode, token, switchMode }) {
               <p className="mb-6 text-center text-sm leading-relaxed text-[#aeb9b6]">
                 {isReset
                   ? "Choose a new password for your account."
-                  : "Enter the email address on your account and we’ll send a reset link if it can sign in with a password."}
+                  : "If this email belongs to an account with a password, we’ll send a reset link."}
               </p>
               <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
                 {isReset ? (

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = Boolean(globalThis.process?.env.CI);
+const port = globalThis.process?.env.PLAYWRIGHT_PORT ?? "4174";
+const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -9,7 +11,7 @@ export default defineConfig({
   retries: isCI ? 1 : 0,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4174",
+    baseURL,
     trace: "retain-on-failure",
   },
   projects: [
@@ -19,8 +21,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 4174 --strictPort",
-    url: "http://127.0.0.1:4174",
+    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 30_000,
   },

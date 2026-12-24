@@ -5,6 +5,17 @@
     Inter, "Noto Sans Ethiopic", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
 
+  /* Shared type scale. Larger steps are reduced on phones below. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+
   --color-page: #0a0e0c;
   --color-surface: #101512;
   --color-border: #252d31;
@@ -25,6 +36,13 @@
   --color-navigation-active: #68d996;
   --color-selection: #45bd76;
   --color-focus: #48c97b;
+  --color-scrollbar: #35463c;
+  --color-discover-tab-track: #0d120f;
+  --color-discover-tab-border: #222b25;
+  --color-discover-tab-active: #26352b;
+  --color-discover-tab-outline: #3b5543;
+  --color-discover-tab-active-ink: #d8f2df;
+  --color-discover-tab-idle-ink: #91a097;
 
   --animate-chat-empty-state-in: chat-empty-state-in 240ms ease-out both;
 
@@ -42,6 +60,18 @@
 }
 * {
   box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --text-base: 0.9375rem;
+    --text-lg: 1rem;
+    --text-xl: 1.125rem;
+    --text-2xl: 1.25rem;
+    --text-3xl: 1.5rem;
+    --text-4xl: 1.875rem;
+    --text-5xl: 2.25rem;
+  }
 }
 
 .incoming-message-bubble {
@@ -99,6 +129,168 @@
   }
 }
 
+.comments-sheet-handle {
+  display: none;
+}
+
+.comment-compose-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  resize: none;
+  overflow-y: auto;
+  padding: 10px 52px 10px 14px;
+  border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: transparent;
+  color: #edf3f4;
+  font: inherit;
+}
+
+.comment-compose-field {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
+  border: 1px solid #303a3e;
+  border-radius: 12px;
+  background: #141a16;
+}
+
+.comment-compose-field:focus-within {
+  border-color: #55d188;
+  outline: 2px solid #55d188;
+  outline-offset: 1px;
+}
+
+.comment-compose-input::placeholder {
+  color: #788588;
+}
+
+.comment-submit-button:focus-visible {
+  outline: 3px solid var(--color-focus, #48c97b);
+  outline-offset: 3px;
+}
+
+.comment-submit-button {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 600px) {
+  .profile-modal-backdrop:has(> .comments-modal) {
+    place-items: end center;
+    padding: 0;
+    animation: comments-backdrop-in 180ms ease-out both;
+  }
+
+  .comments-modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    height: min(72dvh, 720px);
+    max-width: none;
+    max-height: 88dvh;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    animation: comments-sheet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .comments-sheet-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    flex: 0 0 auto;
+    margin: 10px auto 2px;
+    border-radius: 999px;
+    background: #7f898f;
+  }
+
+  .comments-modal > header {
+    position: relative;
+    justify-content: center;
+    min-height: 54px;
+    padding: 8px 60px 14px;
+  }
+
+  .comments-modal-title {
+    min-width: 0;
+    text-align: center;
+  }
+
+  .comments-modal-title h2 {
+    font-size: 20px;
+  }
+
+  .comments-modal-title p {
+    display: none;
+  }
+
+  .comments-modal > header > button {
+    position: absolute;
+    top: 4px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .comments-modal-empty {
+    justify-content: center;
+  }
+
+  .comment-compose {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .comments-modal > .comments-signin-note {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+}
+
+@keyframes comments-sheet-in {
+  from {
+    opacity: 0.8;
+    transform: translateY(100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes comments-backdrop-in {
+  from {
+    background-color: rgb(3 8 10 / 0%);
+  }
+
+  to {
+    background-color: rgb(3 8 10 / 78%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-modal-backdrop:has(> .comments-modal),
+  .comments-modal {
+    animation: none;
+  }
+}
+
 @media (max-width: 800px) {
   .edit-profile-modal {
     position: fixed;
@@ -133,15 +325,26 @@
 }
 
 html {
-  scrollbar-width: none;
+  scrollbar-color: var(--color-scrollbar) transparent;
+  scrollbar-width: thin;
 }
 
 html::-webkit-scrollbar {
-  display: none;
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--color-scrollbar);
 }
 
 .taskboard-columns-scroll {
-  scrollbar-color: #35463c transparent;
+  scrollbar-color: var(--color-scrollbar) transparent;
   scrollbar-width: thin;
 }
 
@@ -155,7 +358,7 @@ html::-webkit-scrollbar {
 
 .taskboard-columns-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: #35463c;
+  background: var(--color-scrollbar);
 }
 
 body {
@@ -241,8 +444,7 @@ input:-webkit-autofill:focus {
   border-radius: 16px;
   background: #151c18;
   box-shadow:
-    0 20px 60px rgb(0 0 0 / 38%),
-    0 0 32px rgb(74 222 128 / 8%);
+    0 20px 60px rgb(0 0 0 / 38%);
   text-align: center;
   animation: auth-join-pop-in 180ms ease-out both;
 }
@@ -361,6 +563,42 @@ input:-webkit-autofill:focus {
   animation: account-banner-enter 160ms ease-out both;
 }
 
+.mobile-auth-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--color-page, #0a0e0c);
+  box-shadow: 0 -10px 32px rgb(0 0 0 / 24%);
+  animation: mobile-auth-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobile-auth-overlay.is-closing {
+  animation: mobile-auth-exit 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes mobile-auth-enter {
+  from {
+    opacity: 0.72;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mobile-auth-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0.72;
+    transform: translateY(24px);
+  }
+}
+
 @keyframes account-banner-enter {
   from {
     opacity: 0;
@@ -389,9 +627,17 @@ input:-webkit-autofill:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-join-overlay,
-  .auth-join-dialog,
-  .signed-out-account-banner {
-    animation: none;
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+
+  .discover-mobile-header {
+    transition: none !important;
   }
 }

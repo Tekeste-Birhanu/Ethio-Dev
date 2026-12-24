@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { MoreHorizontal, Send } from "lucide-react";
 import { createPortal } from "react-dom";
 
 // --- Bubble context menu ---------------------------------------------------
@@ -95,11 +96,7 @@ function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, c
           aria-expanded={open}
           onClick={handleMenuButtonClick}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">
-            <circle cx="5" cy="12" r="1.8" />
-            <circle cx="12" cy="12" r="1.8" />
-            <circle cx="19" cy="12" r="1.8" />
-          </svg>
+          <MoreHorizontal aria-hidden="true" className="size-4" />
         </button>
       )}
       {open && createPortal(
@@ -984,19 +981,7 @@ export default function CollabspaceGroupChat({
                   title="Send message"
                   disabled={!draft.trim()}
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m22 2-7 20-4-9-9-4Z" />
-                    <path d="M22 2 11 13" />
-                  </svg>
+                  <Send aria-hidden="true" className="size-5" />
                 </button>
               </form>
             </div>

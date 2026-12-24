@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import { ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass } from "../components/ui.jsx";
+import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 const columns = [
   { id: "TODO", label: "To do", color: "bg-[#71817a]" },
@@ -59,7 +61,7 @@ function TaskColumn({ column, tasks, onOpenTask, onCreateTask, onMoveTask, onTas
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-ink"><span className={`size-2 rounded-full ${column.color}`} aria-hidden="true" />{column.label}<span className="text-xs font-normal text-muted">{tasks.length}</span></h3>
-        {onCreateTask && <button className="grid size-7 place-items-center rounded-lg border border-[#354044] bg-transparent text-accent hover:bg-[#192125] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" type="button" aria-label={`Add task to ${column.label}`} title="Add task" onClick={() => onCreateTask(column.id)}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>}
+        {onCreateTask && <button className="grid size-7 place-items-center rounded-lg border border-[#354044] bg-transparent text-accent hover:bg-[#192125] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" type="button" aria-label={`Add task to ${column.label}`} title="Add task" onClick={() => onCreateTask(column.id)}><Plus aria-hidden="true" className="size-3.5" /></button>}
       </div>
       {tasks.length ? (
         <div className="grid content-start gap-2">
@@ -146,17 +148,38 @@ function getDateFromValue(value) {
   return getDateValue(date) === value ? date : null;
 }
 
-function TaskDatePicker({ id, value, onChange }) {
+function TaskDatePicker({ id, value, onChange, focusScopeId }) {
   const [isOpen, setIsOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => getDateFromValue(value) ?? new Date());
+  const [focusedDate, setFocusedDate] = useState(() => getDateValue(getDateFromValue(value) ?? new Date()));
   const [popupPosition, setPopupPosition] = useState(null);
   const triggerRef = useRef(null);
   const popupRef = useRef(null);
+  const dayButtonRefs = useRef(new Map());
+  const shouldFocusDateRef = useRef(false);
   const selectedDate = getDateFromValue(value);
   const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
   const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(monthStart);
   const daysInMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
   const leadingDays = monthStart.getDay();
+  const rowCount = Math.ceil((leadingDays + daysInMonth) / 7);
+
+  function focusDate(date) {
+    const dateValue = getDateValue(date);
+    setFocusedDate(dateValue);
+    setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    shouldFocusDateRef.current = true;
+  }
+
+  function shiftMonth(offset) {
+    const baseDate = getDateFromValue(focusedDate) ?? new Date();
+    const targetMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + offset, 1);
+    const targetDay = Math.min(
+      baseDate.getDate(),
+      new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate(),
+    );
+    focusDate(new Date(targetMonth.getFullYear(), targetMonth.getMonth(), targetDay));
+  }
 
   function updatePopupPosition() {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -170,16 +193,28 @@ function TaskDatePicker({ id, value, onChange }) {
     setPopupPosition({ top, left });
   }
 
-  function closePicker() {
+  function closePicker(restoreFocus = false) {
     setIsOpen(false);
     setPopupPosition(null);
+    if (restoreFocus) {
+      requestAnimationFrame(() => triggerRef.current?.focus());
+    }
   }
 
   function openPicker() {
-    setVisibleMonth(getDateFromValue(value) ?? new Date());
+    const initialDate = getDateFromValue(value) ?? new Date();
+    setVisibleMonth(initialDate);
+    setFocusedDate(getDateValue(initialDate));
+    shouldFocusDateRef.current = true;
     updatePopupPosition();
     setIsOpen(true);
   }
+
+  useEffect(() => {
+    if (!isOpen || !shouldFocusDateRef.current) return;
+    dayButtonRefs.current.get(focusedDate)?.focus();
+    shouldFocusDateRef.current = false;
+  }, [focusedDate, isOpen, visibleMonth]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -212,51 +247,87 @@ function TaskDatePicker({ id, value, onChange }) {
         type="button"
         onClick={() => (isOpen ? closePicker() : openPicker())}
         onKeyDown={(event) => {
-          if (event.key === "Escape") closePicker();
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            closePicker();
+          }
         }}
       >
         <span className="truncate">{selectedDate ? formatDueDate(value) : "No due date"}</span>
-        <svg aria-hidden="true" className="size-4 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M8 3.5v3M16 3.5v3M3.5 10h17" /></svg>
+        <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted" strokeWidth={1.8} />
       </button>
       {isOpen && popupPosition && createPortal(
-        <div ref={popupRef} className="fixed z-[100] w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[#303a3e] bg-[#151C18] p-3 shadow-xl" role="dialog" aria-label="Choose due date" style={popupPosition} onKeyDown={(event) => { if (event.key === "Escape") closePicker(); }}>
+        <div ref={popupRef} data-dialog-focus-scope={focusScopeId} className="fixed z-[100] w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-[#303a3e] bg-[#151C18] p-3 shadow-xl" role="dialog" aria-label="Choose due date" style={popupPosition} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closePicker(true); } }}>
           <div className="mb-3 flex items-center justify-between gap-2">
-            <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Previous month" onClick={() => setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m14 6-6 6 6 6" /></svg>
+            <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+              <ChevronLeft aria-hidden="true" className="size-4" />
             </button>
             <strong className="text-sm text-ink">{monthLabel}</strong>
-            <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Next month" onClick={() => setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m10 6 6 6-6 6" /></svg>
+            <button className="grid size-8 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
+              <ChevronRight aria-hidden="true" className="size-4" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-xs" role="grid" aria-label={monthLabel}>
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span className="py-1 text-muted" key={day}>{day}</span>)}
-            {Array.from({ length: leadingDays }, (_, index) => <span aria-hidden="true" key={`blank-${index}`} />)}
-            {Array.from({ length: daysInMonth }, (_, index) => {
-              const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), index + 1);
-              const dateValue = getDateValue(date);
-              const isSelected = dateValue === value;
-              const isToday = dateValue === getDateValue(new Date());
-              return (
-                <button
-                  aria-label={new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date)}
-                  aria-pressed={isSelected}
-                  className={`grid size-8 place-items-center rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#48C97B] ${isSelected ? "bg-button text-[#f4fff7]" : isToday ? "border border-[#3d7155] text-accent hover:bg-[#1b302c]" : "text-[#d9e1e2] hover:bg-[#20292d]"}`}
-                  key={dateValue}
-                  type="button"
-                  onClick={() => {
-                    onChange(dateValue);
-                    closePicker();
-                  }}
-                >
-                  {index + 1}
-                </button>
-              );
-            })}
+          <div className="grid gap-1 text-center text-xs" role="grid" aria-label={monthLabel}>
+            <div className="grid grid-cols-7" role="row">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span className="py-1 text-muted" key={day} role="columnheader" aria-label={day}>{day}</span>)}
+            </div>
+            {Array.from({ length: rowCount }, (_, rowIndex) => (
+              <div className="grid grid-cols-7 gap-1" key={`week-${rowIndex}`} role="row">
+                {Array.from({ length: 7 }, (_, columnIndex) => {
+                  const dayNumber = rowIndex * 7 + columnIndex - leadingDays + 1;
+                  if (dayNumber < 1 || dayNumber > daysInMonth) {
+                    return <span aria-hidden="true" key={`empty-${columnIndex}`} role="gridcell" />;
+                  }
+                  const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), dayNumber);
+                  const dateValue = getDateValue(date);
+                  const isSelected = dateValue === value;
+                  const isToday = dateValue === getDateValue(new Date());
+                  return (
+                    <button
+                      aria-label={new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date)}
+                      aria-selected={isSelected}
+                      className={`grid size-8 place-items-center rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#48C97B] ${isSelected ? "bg-button text-[#f4fff7]" : isToday ? "border border-[#3d7155] text-accent hover:bg-[#1b302c]" : "text-[#d9e1e2] hover:bg-[#20292d]"}`}
+                      key={dateValue}
+                      ref={(element) => {
+                        if (element) dayButtonRefs.current.set(dateValue, element);
+                        else dayButtonRefs.current.delete(dateValue);
+                      }}
+                      role="gridcell"
+                      tabIndex={dateValue === focusedDate ? 0 : -1}
+                      type="button"
+                      onKeyDown={(event) => {
+                        let nextDate = null;
+                        if (event.key === "ArrowLeft") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber - 1);
+                        else if (event.key === "ArrowRight") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber + 1);
+                        else if (event.key === "ArrowUp") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber - 7);
+                        else if (event.key === "ArrowDown") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber + 7);
+                        else if (event.key === "Home") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber - date.getDay());
+                        else if (event.key === "End") nextDate = new Date(date.getFullYear(), date.getMonth(), dayNumber + (6 - date.getDay()));
+                        else if (event.key === "PageUp" || event.key === "PageDown") {
+                          const monthOffset = event.key === "PageUp" ? -1 : 1;
+                          const targetMonth = new Date(date.getFullYear(), date.getMonth() + monthOffset, 1);
+                          const targetDay = Math.min(dayNumber, new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate());
+                          nextDate = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), targetDay);
+                        }
+                        if (!nextDate) return;
+                        event.preventDefault();
+                        focusDate(nextDate);
+                      }}
+                      onClick={() => {
+                        onChange(dateValue);
+                        closePicker(true);
+                      }}
+                    >
+                      {dayNumber}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
           <div className="mt-3 flex justify-between border-t border-[#293236] pt-3 text-sm">
-            <button className="rounded-md px-2 py-1 text-muted hover:bg-[#20292d] hover:text-ink" type="button" onClick={() => setVisibleMonth(new Date())}>Today</button>
-            <button className="rounded-md px-2 py-1 text-muted hover:bg-[#20292d] hover:text-ink" type="button" onClick={() => { onChange(""); closePicker(); }}>Clear</button>
+            <button className="rounded-md px-2 py-1 text-muted hover:bg-[#20292d] hover:text-ink" type="button" onClick={() => focusDate(new Date())}>Today</button>
+            <button className="rounded-md px-2 py-1 text-muted hover:bg-[#20292d] hover:text-ink" type="button" onClick={() => { onChange(""); closePicker(true); }}>Clear</button>
           </div>
         </div>,
         document.body,
@@ -290,7 +361,29 @@ export default function CollabspaceTaskboard({
   const [milestoneMenuPosition, setMilestoneMenuPosition] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const milestoneMenuRef = useRef(null);
+  const taskDialogRef = useRef(null);
+  const milestoneDialogRef = useRef(null);
   const canManage = ["OWNER", "ADMIN"].includes(role);
+
+  useDialogA11y(taskDialogRef, {
+    open: Boolean(selectedTask && draft),
+    onClose: () => {
+      if (!isSaving) {
+        setSelectedTask(null);
+        setDraft(null);
+        setActionError("");
+      }
+    },
+  });
+  useDialogA11y(milestoneDialogRef, {
+    open: Boolean(milestoneDraft),
+    onClose: () => {
+      if (!isSavingMilestone) {
+        setMilestoneDraft(null);
+        setActionError("");
+      }
+    },
+  });
 
   const applyTaskUpdate = useCallback((task) => {
     setMilestones((current) => current.map((milestone) => {
@@ -623,10 +716,10 @@ export default function CollabspaceTaskboard({
       <aside className={`grid min-w-0 content-start gap-3 border-b border-[#203029] p-4 md:p-5 ${isDrawerOpen ? "" : "xl:border-b-0 xl:border-r xl:p-5"}`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="m-0 text-sm font-semibold text-ink">Milestones</h2>
-          {canManage && !isDrawerOpen && <button className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#293f34] bg-transparent text-accent hover:bg-[#19251f]" type="button" aria-label="Add milestone" title="Add milestone" onClick={() => openMilestoneDialog()}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>}
+          {canManage && !isDrawerOpen && <button className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#293f34] bg-transparent text-accent hover:bg-[#19251f]" type="button" aria-label="Add milestone" title="Add milestone" onClick={() => openMilestoneDialog()}><Plus aria-hidden="true" className="size-4" /></button>}
         </div>
         <nav className={`flex min-w-0 gap-2 overflow-x-auto pb-2 ${isDrawerOpen ? "" : "xl:grid xl:grid-cols-[minmax(0,1fr)] xl:gap-1 xl:overflow-visible xl:pb-0"}`} aria-label="Milestones" ref={milestoneMenuRef}>
-          {canManage && isDrawerOpen && <button className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#293f34] bg-transparent text-accent hover:bg-[#19251f]" type="button" aria-label="Add milestone" title="Add milestone" onClick={() => openMilestoneDialog()}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>}
+          {canManage && isDrawerOpen && <button className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#293f34] bg-transparent text-accent hover:bg-[#19251f]" type="button" aria-label="Add milestone" title="Add milestone" onClick={() => openMilestoneDialog()}><Plus aria-hidden="true" className="size-4" /></button>}
           {milestones.map((milestone) => {
             const isSelected = milestone.id === selectedMilestoneId || (!selectedMilestoneId && milestone.id === selectedMilestone?.id);
             return (
@@ -651,7 +744,7 @@ export default function CollabspaceTaskboard({
                   const rect = event.currentTarget.getBoundingClientRect();
                   setOpenMilestoneMenuId(milestone.id);
                   setMilestoneMenuPosition({ top: Math.min(rect.bottom + 4, window.innerHeight - 96), left: Math.max(8, Math.min(rect.right - 176, window.innerWidth - 184)) });
-                }}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg></button>}
+                }}><MoreHorizontal aria-hidden="true" className="size-5" /></button>}
               </div>
             );
           })}
@@ -711,8 +804,8 @@ export default function CollabspaceTaskboard({
       </div>
 
       {selectedTask && draft && (
-        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeTask(); }} onKeyDown={(event) => { if (event.key === "Escape") closeTask(); }}>
-          <form className={`${modalWidePanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveTask} role="dialog" aria-modal="true" aria-labelledby="task-details-title">
+        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeTask(); }}>
+          <form id="task-details-dialog" ref={taskDialogRef} className={`${modalWidePanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveTask} role="dialog" aria-modal="true" aria-labelledby="task-details-title">
             <div>
               <h2 className="m-0 text-lg font-semibold text-ink" id="task-details-title">{!selectedTask.id ? "Add task" : canManage ? "Edit task" : "Task details"}</h2>
             </div>
@@ -750,6 +843,7 @@ export default function CollabspaceTaskboard({
                   <label className="grid gap-2 text-sm font-semibold text-ink" htmlFor="task-due-date">Due date
                     <TaskDatePicker
                       id="task-due-date"
+                      focusScopeId="task-details-dialog"
                       value={draft.dueAt}
                       onChange={(dueAt) => setDraft((current) => ({ ...current, dueAt }))}
                     />
@@ -795,11 +889,11 @@ export default function CollabspaceTaskboard({
       )}
 
       {milestoneDraft && (
-        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }} onKeyDown={(event) => { if (event.key === "Escape") closeMilestoneDialog(); }}>
-          <form className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
+        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }}>
+          <form ref={milestoneDialogRef} className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
             <div className="flex items-start justify-between gap-4">
               <h2 className="m-0 text-lg font-semibold text-ink" id="milestone-dialog-title">{milestoneDraft.id ? "Rename milestone" : "Add milestone"}</h2>
-              <button className="grid size-9 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Close milestone dialog" disabled={isSavingMilestone} onClick={closeMilestoneDialog}>×</button>
+              <button className="grid size-9 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Close milestone dialog" disabled={isSavingMilestone} onClick={closeMilestoneDialog}><X aria-hidden="true" className="size-5" /></button>
             </div>
             <label className="grid gap-2 text-sm font-semibold text-ink" htmlFor="milestone-name">Milestone name
               <input autoFocus className="min-h-11 rounded-lg border border-[#354044] bg-[#141A16] px-3 text-base outline-none focus:border-[#48C97B]" id="milestone-name" maxLength={100} required value={milestoneDraft.name} onChange={(event) => setMilestoneDraft((current) => ({ ...current, name: event.target.value }))} />

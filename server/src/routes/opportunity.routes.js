@@ -16,7 +16,15 @@ const opportunitySelect = {
   commentsEnabled: true,
   createdAt: true,
   updatedAt: true,
-  owner: { select: { id: true, name: true, username: true } },
+  owner: {
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      primaryRole: true,
+      customRole: true,
+    },
+  },
   categories: { select: { category: true } },
   skillsSought: { select: { skill: { select: { name: true } } } },
   _count: { select: { comments: true } },

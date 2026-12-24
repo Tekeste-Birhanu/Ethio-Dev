@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LogOut, MapPin, Settings, ShieldCheck, UserRound, X } from "lucide-react";
 import {
   Button,
   ModalCloseButton,
@@ -222,12 +223,40 @@ export default function ProfilePage(props) {
   const currentChatRequest = hasLoadedChatRequest
     ? profileChatRequest
     : { status: "NONE", direction: "" };
+  const handlePublicProfileBack = () => {
+    const previousUrl = document.referrer;
+    if (previousUrl) {
+      try {
+        const previous = new URL(previousUrl);
+        if (
+          previous.origin === window.location.origin &&
+          previous.href !== window.location.href
+        ) {
+          window.history.back();
+          return;
+        }
+      } catch {
+        // Fall through to Discover when the previous URL is unavailable.
+      }
+    }
+    handleAppNavigation("discover");
+  };
 
   return (
     <section
       className={`app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 pb-8 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${page === "profile" || page === "public-profile" ? "profile-main-content px-6 pt-5 max-[760px]:px-4 max-[760px]:pt-6" : page === "settings" ? "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-6" : "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-2"}`}
     >
       <section className="profile-shell mx-auto w-full max-w-[1440px] min-w-0">
+        {page === "public-profile" && (
+          <button
+            className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-transparent bg-transparent px-2 text-sm font-medium text-[#aebcbb] transition-colors hover:bg-[#151c18] hover:text-[#edf3f4] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+            type="button"
+            onClick={handlePublicProfileBack}
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            Back
+          </button>
+        )}
         {page !== "profile" &&
           page !== "public-profile" &&
           page !== "settings" && (
@@ -537,18 +566,7 @@ export default function ProfilePage(props) {
                     )
                   }
                 >
-                  <svg
-                    aria-hidden="true"
-                    className="size-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m15 18-6-6 6-6M9 12h12" />
-                  </svg>
+                  <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.8} />
                 </button>
                 <div className="min-w-0">
                   <h1
@@ -588,28 +606,7 @@ export default function ProfilePage(props) {
                         handleAppNavigation(`settings:${key}`);
                       }}
                     >
-                      <svg
-                        aria-hidden="true"
-                        className="size-6 shrink-0 text-ink"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        {icon === "account" ? (
-                          <>
-                            <circle cx="12" cy="8" r="3.5" />
-                            <path d="M5 20a7 7 0 0 1 14 0" />
-                          </>
-                        ) : (
-                          <>
-                            <rect x="4" y="10" width="16" height="11" rx="2" />
-                            <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" />
-                          </>
-                        )}
-                      </svg>
+                      {icon === "account" ? <UserRound aria-hidden="true" className="size-6 shrink-0 text-ink" strokeWidth={1.8} /> : <ShieldCheck aria-hidden="true" className="size-6 shrink-0 text-ink" strokeWidth={1.8} />}
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-medium">
                           {label}
@@ -618,18 +615,7 @@ export default function ProfilePage(props) {
                           {description}
                         </span>
                       </span>
-                      <svg
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-muted"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
+                      <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-muted" strokeWidth={1.8} />
                     </button>
                   ))}
                   <div
@@ -642,60 +628,15 @@ export default function ProfilePage(props) {
                     onClick={handleSignOut}
                     disabled={isSubmitting}
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="size-6 shrink-0"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M10 17l5-5-5-5m5 5H3" />
-                      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                    </svg>
+                    <LogOut aria-hidden="true" className="size-6 shrink-0" strokeWidth={1.8} />
                     Sign out
                   </button>
                 </nav>
               ) : (
-                <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-8 max-[760px]:grid-cols-1 max-[760px]:gap-5">
-                  <nav
-                    className="grid content-start gap-1 max-[760px]:hidden"
-                    aria-label="Settings sections"
-                  >
-                    {[
-                      ["account", "Account"],
-                      ["password", "Password"],
-                    ].map(([key, label]) => (
-                      <button
-                        className={`min-h-11 rounded-lg border-0 px-3 text-left text-sm font-semibold transition-colors ${settingsSection === key ? "bg-selected text-accent-light" : "bg-transparent text-muted hover:bg-white/5 hover:text-ink"}`}
-                        key={key}
-                        type="button"
-                        aria-pressed={settingsSection === key}
-                        onClick={() => {
-                          setFieldErrors({});
-                          setMessage("");
-                          handleAppNavigation(`settings:${key}`);
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <div className="my-2 border-t border-border" aria-hidden="true" />
-                    <button
-                      className="min-h-11 rounded-lg border-0 bg-transparent px-3 text-left text-sm font-semibold text-[#df9292] hover:bg-[#3a2024] hover:text-[#ffc1c1] focus-visible:outline-2 focus-visible:outline-focus"
-                      type="button"
-                      onClick={handleSignOut}
-                      disabled={isSubmitting}
-                    >
-                      Sign out
-                    </button>
-                  </nav>
-                  <section
-                    className="min-w-0 rounded-2xl border border-border bg-surface p-6 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"
-                    aria-labelledby="settings-section-heading"
-                  >
+                <section
+                  className="min-w-0 max-w-3xl rounded-2xl border border-border bg-surface p-6 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"
+                  aria-labelledby="settings-section-heading"
+                >
                     {settingsSection === "password" ? (
                       <>
                         <h2
@@ -780,30 +721,7 @@ export default function ProfilePage(props) {
                                       }))
                                     }
                                   >
-                                    <svg
-                                      aria-hidden="true"
-                                      className="size-5"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="1.8"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    >
-                                      {visiblePasswordFields[fieldName] ? (
-                                        <>
-                                          <path d="m3 3 18 18" />
-                                          <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                                          <path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a15.4 15.4 0 0 1-3.1 3.8" />
-                                          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.1-.8" />
-                                        </>
-                                      ) : (
-                                        <>
-                                          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                                          <circle cx="12" cy="12" r="3" />
-                                        </>
-                                      )}
-                                    </svg>
+                                    {visiblePasswordFields[fieldName] ? <EyeOff aria-hidden="true" className="size-5" strokeWidth={1.8} /> : <Eye aria-hidden="true" className="size-5" strokeWidth={1.8} />}
                                   </button>
                                 </div>
                               {fieldErrors[fieldName] && (
@@ -921,7 +839,6 @@ export default function ProfilePage(props) {
                     </>
                   )}
                 </section>
-              </div>
               )}
             </section>
           ) : (
@@ -962,21 +879,9 @@ export default function ProfilePage(props) {
                         <button
                           className="hidden min-h-10 shrink-0 items-center gap-2 rounded-lg border-0 bg-[#151c18] px-3 text-sm font-semibold text-ink transition-colors hover:bg-[#20292d] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 min-[761px]:inline-flex"
                           type="button"
-                          onClick={() => handleAppNavigation("settings:account")}
+                          onClick={() => handleAppNavigation("settings")}
                         >
-                          <svg
-                            aria-hidden="true"
-                            className="size-[18px]"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M9 2h6l.6 2.4c.55.18 1.08.49 1.55.87l2.36-.74 2.5 4.33-1.75 1.67c.12.6.12 1.23 0 1.83l1.75 1.67-2.5 4.33-2.36-.74c-.47.38-1 .69-1.55.87L15 21H9l-.6-2.49a6.9 6.9 0 0 1-1.55-.87l-2.36.74-2.5-4.33 1.75-1.67a7 7 0 0 1 0-1.83L1.99 8.88l2.5-4.33 2.36.74c.47-.38 1-.69 1.55-.87L9 2Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
+                          <Settings aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
                           Settings
                         </button>
                       )}
@@ -990,72 +895,68 @@ export default function ProfilePage(props) {
                         aria-label="Open settings"
                         onClick={() => handleAppNavigation("settings")}
                       >
-                        <svg
-                          aria-hidden="true"
-                          className="size-6"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        >
-                          <path d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
+                        <Settings aria-hidden="true" className="size-6" />
                       </button>
                     </div>
                   )}
                 </header>
                 {!isOwnProfile && user && (
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    <Button
-                      type="button"
-                      variant={
-                        currentChatRequest.status === "PENDING" &&
-                        currentChatRequest.direction === "OUTGOING"
-                          ? "secondary"
-                          : "primary"
-                      }
-                      className="!w-auto"
-                      disabled={Boolean(
-                        !hasLoadedChatRequest ||
-                        isSendingChatRequest ||
-                        (currentChatRequest.status === "PENDING" &&
-                          currentChatRequest.direction === "OUTGOING"),
-                      )}
-                      onClick={
-                        currentChatRequest.status === "ACCEPTED"
-                          ? () => handleAppNavigation("chat")
-                          : currentChatRequest.status === "PENDING" &&
-                              currentChatRequest.direction === "INCOMING"
+                  <div className="mt-5">
+                    <div className="flex flex-nowrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant={
+                          currentChatRequest.status === "PENDING" &&
+                          currentChatRequest.direction === "OUTGOING"
+                            ? "secondary"
+                            : "primary"
+                        }
+                        className="!w-auto !min-w-0 !flex-1 justify-center px-2 text-[12px] min-[761px]:!flex-none min-[761px]:px-4 min-[761px]:text-sm"
+                        disabled={Boolean(
+                          !hasLoadedChatRequest ||
+                          isSendingChatRequest ||
+                          (currentChatRequest.status === "PENDING" &&
+                            currentChatRequest.direction === "OUTGOING"),
+                        )}
+                        onClick={
+                          currentChatRequest.status === "ACCEPTED"
                             ? () => handleAppNavigation("chat")
-                            : handleSendChatRequest
-                      }
-                    >
-                      {!hasLoadedChatRequest
-                        ? "Checking request..."
-                        : isSendingChatRequest
-                          ? "Sending..."
-                          : currentChatRequest.status === "PENDING"
-                            ? currentChatRequest.direction === "INCOMING"
-                              ? "Review chat request"
-                              : "Request pending"
-                            : currentChatRequest.status === "ACCEPTED"
-                              ? "Open chat"
-                              : "Send chat request"}
-                    </Button>
+                            : currentChatRequest.status === "PENDING" &&
+                                currentChatRequest.direction === "INCOMING"
+                              ? () => handleAppNavigation("chat")
+                              : handleSendChatRequest
+                        }
+                      >
+                        {!hasLoadedChatRequest
+                          ? "Checking request..."
+                          : isSendingChatRequest
+                            ? "Sending..."
+                            : currentChatRequest.status === "PENDING"
+                              ? currentChatRequest.direction === "INCOMING"
+                                ? "Review chat request"
+                                : "Request pending"
+                              : currentChatRequest.status === "ACCEPTED"
+                                ? "Open chat"
+                                : "Send chat request"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="[width:auto] [min-width:0] [flex:1] justify-center px-2 text-[12px] min-[761px]:[flex:0_0_auto] min-[761px]:px-4 min-[761px]:text-sm"
+                        aria-label="Invite to collabspace"
+                        onClick={openInviteDialog}
+                      >
+                        <span className="min-[761px]:hidden">Invite</span>
+                        <span className="hidden min-[761px]:inline">
+                          Invite to collabspace
+                        </span>
+                      </Button>
+                    </div>
                     {currentChatRequest.status === "DECLINED" && (
-                      <span className="text-sm text-muted">
+                      <p className="mt-2 text-sm text-muted">
                         You can send another request.
-                      </span>
+                      </p>
                     )}
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="[width:auto]"
-                      onClick={openInviteDialog}
-                    >
-                      Invite to collabspace
-                    </Button>
                   </div>
                 )}
                 {inviteSuccess && (
@@ -1271,14 +1172,7 @@ export default function ProfilePage(props) {
                         className="inline-flex min-h-8 items-center gap-2"
                         aria-label={`Location: ${profileData.city}`}
                       >
-                        <svg
-                          className="size-4 shrink-0 fill-none stroke-current [stroke-width:1.7] [stroke-linecap:round] [stroke-linejoin:round]"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                        >
-                          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                          <circle cx="12" cy="10" r="2.5" />
-                        </svg>
+                        <MapPin className="size-4 shrink-0" aria-hidden="true" strokeWidth={1.7} />
                         {profileData.city}
                       </span>
                     )}
@@ -1345,7 +1239,7 @@ export default function ProfilePage(props) {
                         onClick={() => setPendingDeleteOpportunity(null)}
                         disabled={isDeletingOpportunity}
                       >
-                        &times;
+                        <X className="size-5" aria-hidden="true" />
                       </ModalCloseButton>
                     </ModalHeader>
                     <div className="profile-modal-scroll [&::-webkit-scrollbar]:hidden confirmation-content [min-height:0] [flex:1_1_auto] [overflow-y:auto] [padding:20px_24px] [overscroll-behavior:contain] [scrollbar-width:none] [padding:16px]">

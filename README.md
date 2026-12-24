@@ -86,7 +86,7 @@ Server tests use Node.js's built-in test runner. Client browser smoke tests use 
 
 ## Deployment
 
-The planned demo targets are Cloudflare Pages for the client, Render for the API, and Neon for PostgreSQL. Production deployment is not complete. The cross-origin session-cookie and API configuration must be resolved before production sign-in; see the [open architecture question](docs/ARCHITECTURE.md#10-open-technical-questions).
+The planned demo targets are Cloudflare Pages for the client, Render for the API, and Neon for PostgreSQL. The Pages Function in `client/functions/api/[[path]].js` forwards API and WebSocket requests to Render while keeping browser traffic on one origin. Configure `API_ORIGIN` in the Pages project to the HTTPS Render service origin. Configure Render `CLIENT_ORIGIN` to the exact Pages origin and `GOOGLE_CALLBACK_URL` to `<Pages origin>/api/auth/google/callback`; put `DATABASE_URL`, Google credentials, and Brevo credentials in Render environment secrets. For Render, install with `npm ci --include=dev` because Prisma CLI generates the runtime client and applies migrations. Apply database migrations with `npm run migrate:deploy` from the server service before releasing code that depends on them. The API health endpoint checks database connectivity. See [deployment architecture](docs/ARCHITECTURE.md#10-deployment-decision) for the origin and cookie arrangement. Provider configuration and live release verification are still required.
 
 ## Development workflow
 

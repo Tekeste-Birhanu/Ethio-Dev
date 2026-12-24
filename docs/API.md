@@ -192,7 +192,7 @@ The server checks current private-conversation membership and session validity, 
 
 `GET /api/opportunities`
 
-Public. Returns up to 20 non-deleted opportunities in any status (Open, Paused, or Completed), including each post's public owner identity and matching metadata. Results are ordered newest first, with IDs as a stable tie-breaker. Pass the previous response's `nextCursor` as the `cursor` query parameter to load the next page. An optional case-insensitive `q` parameter (up to 100 characters) searches post text, owner name and username, owner or opportunity city, and owner or requested skills. Optional `skill` and `city` parameters (up to 60 characters) filter requested skills and opportunity city; `experience` accepts `BEGINNER`, `JUNIOR`, `INTERMEDIATE`, or `SENIOR` and filters the experience sought. Filters combine with `q` and `cursor`; invalid experience values return `400`.
+Public. Returns up to 20 non-deleted opportunities in any status (Open, Paused, or Completed), including each post's public owner identity (name, username, primary role, and custom role label when applicable) and matching metadata. Results are ordered newest first, with IDs as a stable tie-breaker. Pass the previous response's `nextCursor` as the `cursor` query parameter to load the next page. An optional case-insensitive `q` parameter (up to 100 characters) searches post text, owner name and username, owner or opportunity city, and owner or requested skills. Optional `skill` and `city` parameters (up to 60 characters) filter requested skills and opportunity city; `experience` accepts `BEGINNER`, `JUNIOR`, `INTERMEDIATE`, or `SENIOR` and filters the experience sought. Filters combine with `q` and `cursor`; invalid experience values return `400`.
 
 Success returns `200` with `{ "opportunities": [...], "hasMore": true, "nextCursor": "..." }`. `nextCursor` is `null` when there are no more results. A server error returns `500`.
 
@@ -444,7 +444,7 @@ Success returns `204`; unauthenticated requests return `401`.
 
 `GET /api/opportunities/:id`
 
-Public. Returns the opportunity, its categories and sought skills, and the owner's public name and username. Deleted opportunities return `404`.
+Public. Returns the opportunity, its categories and sought skills, and the owner's public name, username, primary role, and custom role label when applicable. Deleted opportunities return `404`.
 
 Success returns `200` with `{ "opportunity": ... }`. An unknown or deleted opportunity returns `404`.
 
