@@ -177,6 +177,8 @@ export default function CollabspacesPage({
     tab: "chat",
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [listRetry, setListRetry] = useState(0);
+  const [selectedRetry, setSelectedRetry] = useState(0);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createDialogRef = useRef(null);
   useDialogA11y(createDialogRef, {
@@ -287,7 +289,7 @@ export default function CollabspacesPage({
         document.removeEventListener("visibilitychange", refreshWhenVisible);
       }
     };
-  }, [selectedId]);
+  }, [listRetry, selectedId]);
 
   useEffect(() => {
     if (!selectedId) return undefined;
@@ -315,7 +317,7 @@ export default function CollabspacesPage({
     return () => {
       active = false;
     };
-  }, [selectedId]);
+  }, [selectedId, selectedRetry]);
 
   const handleUnreadCountChange = useCallback(
     (count) => {
@@ -594,18 +596,26 @@ export default function CollabspacesPage({
       {selectedId ? (
         <div className="relative flex min-h-0 w-full flex-1 flex-row overflow-hidden max-[760px]:h-full min-[761px]:max-[1024px]:h-[calc(100dvh-2rem)]">
           {errorState.key === selectedId ? (
-            <p
-              className="rounded-xl border border-[#303a3e] p-6 text-center text-muted"
-              role="alert"
-            >
-              {errorState.message}
-            </p>
+            <div className="m-auto grid justify-items-center gap-4 rounded-xl border border-[#85434b] p-6 text-center text-sm text-[#ffb6be]" role="alert">
+              <p className="m-0">{errorState.message}</p>
+              <button
+                className="min-h-11 rounded-lg border border-[#3d5148] bg-[#17221c] px-4 font-semibold text-ink hover:bg-[#202d26] focus-visible:outline-2 focus-visible:outline-focus"
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  setErrorState({ key: "", message: "" });
+                  setSelectedRetry((attempt) => attempt + 1);
+                }}
+              >
+                Try again
+              </button>
+            </div>
           ) : selected?.id !== selectedId ? (
             <p
               className="rounded-xl border border-[#303a3e] p-6 text-center text-muted"
               role="status"
             >
-              Loading Collabspace...
+              Loading Collabspace…
             </p>
           ) : (
             <>
@@ -917,18 +927,26 @@ export default function CollabspacesPage({
               </div>
             </div>
             {errorState.key === "list" ? (
-              <p
-                className="m-0 rounded-2xl border border-[#303a3e] p-6 text-center text-muted"
-                role="alert"
-              >
-                {errorState.message}
-              </p>
+              <div className="grid justify-items-center gap-4 rounded-2xl border border-[#85434b] p-6 text-center text-sm text-[#ffb6be]" role="alert">
+                <p className="m-0">{errorState.message}</p>
+                <button
+                  className="min-h-11 rounded-lg border border-[#3d5148] bg-[#17221c] px-4 font-semibold text-ink hover:bg-[#202d26] focus-visible:outline-2 focus-visible:outline-focus"
+                  type="button"
+                  onClick={() => {
+                    setIsLoading(true);
+                    setErrorState({ key: "", message: "" });
+                    setListRetry((attempt) => attempt + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              </div>
             ) : isLoading ? (
               <p
                 className="m-0 rounded-2xl border border-[#21332b] bg-[#101512] p-6 text-center text-muted"
                 role="status"
               >
-                Loading Collabspaces...
+                Loading Collabspaces…
               </p>
             ) : collabspaces.length ? (
               <>

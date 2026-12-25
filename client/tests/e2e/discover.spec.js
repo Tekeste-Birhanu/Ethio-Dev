@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { useSignedInState, useSignedOutState } from "./fixtures.js";
 
 test("Discover tabs update the selected view and URL", async ({ page }) => {
+  await useSignedOutState(page);
   await page.goto("/discover");
 
   const tabs = page.getByRole("tablist", { name: "Discover content" });
@@ -15,6 +16,7 @@ test("Discover tabs update the selected view and URL", async ({ page }) => {
 });
 
 test("Discover fits a narrow mobile viewport without horizontal overflow", async ({ page }) => {
+  await useSignedOutState(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/discover");
 
@@ -161,6 +163,24 @@ test("malformed opportunity responses show a retryable message", async ({
   await expect(
     page.getByRole("alert").getByText("Could not load opportunities. Try again."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Selamawit Bekele")).toBeVisible();
+});
+
+test("shared opportunity links can recover from a failed load", async ({
+  page,
+}) => {
+  const sharedOpportunityId = "opportunity-offline-language";
+  await useSignedInState(page, {
+    sharedOpportunityId,
+    sourceFailureAttempts: {
+      [`/api/opportunities/${sharedOpportunityId}`]: 2,
+    },
+  });
+
+  await page.goto(`/opportunities/${sharedOpportunityId}`);
+  await expect(page.getByRole("alert").getByText("Temporary request failure."))
+    .toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Selamawit Bekele")).toBeVisible();
 });

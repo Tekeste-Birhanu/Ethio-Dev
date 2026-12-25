@@ -105,6 +105,8 @@ export async function useSignedInState(
     populated = false,
     opportunityFailureAttempts = 0,
     sourceFailureAttempts = {},
+    sharedOpportunityId = "",
+    collabspaceId = "",
   } = {},
 ) {
   const dataByPath = {
@@ -141,7 +143,11 @@ export async function useSignedInState(
     if ((sourceAttempts[apiUrl.pathname] ?? 0) < allowedFailures) {
       sourceAttempts[apiUrl.pathname] =
         (sourceAttempts[apiUrl.pathname] ?? 0) + 1;
-      await route.fulfill({ status: 502, contentType: "text/html", body: "" });
+      await route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Temporary request failure." } }),
+      });
       return;
     }
     if (
@@ -153,6 +159,29 @@ export async function useSignedInState(
       return;
     }
     const body = { ...(dataByPath[apiUrl.pathname] ?? {}) };
+    if (
+      sharedOpportunityId &&
+      apiUrl.pathname === `/api/opportunities/${sharedOpportunityId}`
+    ) {
+      body.opportunity = auditOpportunities[0];
+    }
+    if (
+      collabspaceId &&
+      apiUrl.pathname === `/api/collabspaces/${collabspaceId}`
+    ) {
+      body.collabspace = {
+        id: collabspaceId,
+        name: "Audit Collabspace",
+        memberships: [{ id: "audit-membership", user: auditUser, role: "OWNER" }],
+      };
+    }
+    if (
+      collabspaceId &&
+      apiUrl.pathname === `/api/collabspaces/${collabspaceId}/taskboard`
+    ) {
+      body.milestones = [];
+      body.members = [];
+    }
     const hasDiscoverFilters = [...apiUrl.searchParams.values()].some(
       (value) => value.trim().length > 0,
     );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
-import { ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass } from "../components/ui.jsx";
+import { Button, ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass } from "../components/ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 const columns = [
@@ -353,7 +353,8 @@ export default function CollabspaceTaskboard({
   const [draggedTaskId, setDraggedTaskId] = useState("");
   const [dropTargetStatus, setDropTargetStatus] = useState("");
   const [movingTaskId, setMovingTaskId] = useState("");
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState({ collabspaceId: "", message: "" });
+  const [loadRetry, setLoadRetry] = useState(0);
   const [actionError, setActionError] = useState("");
   const [milestoneDraft, setMilestoneDraft] = useState(null);
   const [isSavingMilestone, setIsSavingMilestone] = useState(false);
@@ -428,11 +429,17 @@ export default function CollabspaceTaskboard({
         const result = await response.json();
         if (!response.ok) throw new Error(result.error?.message ?? "Could not load this taskboard.");
         const nextMilestones = result.milestones ?? [];
+        setLoadError({ collabspaceId: "", message: "" });
         setMilestones(nextMilestones);
         setMembers(result.members ?? []);
         setSelectedMilestoneId((currentId) => nextMilestones.some((milestone) => milestone.id === currentId) ? currentId : nextMilestones[0]?.id ?? "");
       } catch (loadError) {
-        if (loadError.name !== "AbortError") setError(loadError.message || "Could not reach the server. Try again.");
+        if (loadError.name !== "AbortError") {
+          setLoadError({
+            collabspaceId,
+            message: loadError.message || "Could not reach the server. Try again.",
+          });
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -440,7 +447,7 @@ export default function CollabspaceTaskboard({
 
     loadTaskboard();
     return () => controller.abort();
-  }, [collabspaceId]);
+  }, [collabspaceId, loadRetry]);
 
   useEffect(() => {
     let disposed = false;
@@ -704,11 +711,26 @@ export default function CollabspaceTaskboard({
   }
 
   if (isLoading) {
-    return <p className="rounded-xl border border-[#293236] p-6 text-center text-muted" role="status">Loading taskboard...</p>;
+    return <p className="rounded-xl border border-[#293236] p-6 text-center text-muted" role="status">Loading taskboard…</p>;
   }
 
-  if (error) {
-    return <p className="rounded-xl border border-[#85434b] p-4 text-sm text-[#ffb6be]" role="alert">{error}</p>;
+  if (loadError.collabspaceId === collabspaceId && loadError.message) {
+    return (
+      <div className="grid justify-items-center gap-4 rounded-xl border border-[#85434b] p-5 text-center text-sm text-[#ffb6be]" role="alert">
+        <p className="m-0">{loadError.message}</p>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            setLoadError({ collabspaceId: "", message: "" });
+            setIsLoading(true);
+            setLoadRetry((attempt) => attempt + 1);
+          }}
+        >
+          Try again
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -882,7 +904,7 @@ export default function CollabspaceTaskboard({
             {actionError && <p className="m-0 text-sm text-[#ffb6be]" role="alert">{actionError}</p>}
             <div className="flex justify-end gap-2 border-t border-[#293236] pt-4">
               <button className="min-h-10 rounded-lg border border-[#354044] bg-transparent px-4 text-sm font-semibold text-ink hover:bg-[#20292d]" type="button" onClick={closeTask} disabled={isSaving}>{canManage || selectedTask.assignee?.id === userId ? "Cancel" : "Close"}</button>
-              {(canManage || selectedTask.assignee?.id === userId) && <button className="min-h-10 rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:opacity-60" type="submit" disabled={isSaving}>{isSaving ? "Saving..." : "Save changes"}</button>}
+              {(canManage || selectedTask.assignee?.id === userId) && <button className="min-h-10 rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:opacity-60" type="submit" disabled={isSaving}>{isSaving ? "Saving…" : "Save changes"}</button>}
             </div>
           </form>
         </div>
@@ -901,7 +923,7 @@ export default function CollabspaceTaskboard({
             {actionError && <p className="m-0 text-sm text-[#ffb6be]" role="alert">{actionError}</p>}
             <div className="flex justify-end gap-2 border-t border-[#293236] pt-4">
               <button className="min-h-10 rounded-lg border border-[#354044] bg-transparent px-4 text-sm font-semibold text-ink hover:bg-[#20292d]" type="button" disabled={isSavingMilestone} onClick={closeMilestoneDialog}>Cancel</button>
-              <button className="min-h-10 rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:opacity-60" type="submit" disabled={isSavingMilestone}>{isSavingMilestone ? "Saving..." : "Save milestone"}</button>
+              <button className="min-h-10 rounded-lg border-0 bg-button px-4 text-sm font-semibold text-[#f4fff7] hover:bg-button-hover disabled:opacity-60" type="submit" disabled={isSavingMilestone}>{isSavingMilestone ? "Saving…" : "Save milestone"}</button>
             </div>
           </form>
         </div>

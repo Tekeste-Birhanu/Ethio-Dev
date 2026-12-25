@@ -1362,7 +1362,7 @@ export default function ChatPage({
               </div>
               {isLoading ? (
                 <p className="p-5 text-sm text-[#aebabb]" role="status">
-                  Loading conversations...
+                  Loading conversations…
                 </p>
               ) : visibleConversations.length > 0 ? (
                 <ul className="m-2 grid min-w-0 list-none gap-1 overflow-x-hidden p-0">
@@ -1639,7 +1639,7 @@ export default function ChatPage({
                             className="m-auto text-sm text-[#aebabb]"
                             role="status"
                           >
-                            Loading messages...
+                            Loading messages…
                           </p>
                         ) : messagesError ? (
                           <div className="m-auto text-center" role="alert">
@@ -1902,7 +1902,7 @@ export default function ChatPage({
                             onClick={loadOlderMessages}
                           >
                             {isLoadingOlder
-                              ? "Loading older messages..."
+                              ? "Loading older messages…"
                               : "Load older messages"}
                           </Button>
                         )}

@@ -72,6 +72,10 @@ export default function DiscoverPage(props) {
     sharedOpportunityError,
     sharedOpportunityId,
     sharedOpportunityLoading,
+    setSharedOpportunity,
+    setSharedOpportunityError,
+    setSharedOpportunityLoading,
+    setSharedOpportunityRetry,
     user,
     visibleDevelopers,
     visibleOpportunities,
@@ -599,12 +603,24 @@ export default function DiscoverPage(props) {
         </p>
       )}
       {sharedOpportunityId && sharedOpportunityError && (
-        <p
-          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
+        <div
+          className="discover-state grid justify-items-center gap-4 [padding:28px_20px] [border:1px_solid_#85434b] [border-radius:16px] [color:#ffb6be] [text-align:center]"
           role="alert"
         >
-          {sharedOpportunityError}
-        </p>
+          <p className="m-0">{sharedOpportunityError}</p>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              setSharedOpportunity(null);
+              setSharedOpportunityError("");
+              setSharedOpportunityLoading(true);
+              setSharedOpportunityRetry((attempt) => attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       )}
       {sharedOpportunity && (
         <div className="shared-opportunity-card [margin-bottom:16px]">

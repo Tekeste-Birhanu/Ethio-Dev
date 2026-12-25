@@ -8,7 +8,9 @@ function createDatabase(user) {
     session: {
       async findFirst(args) {
         query = args
-        return user ? { id: 'session-hash', user } : null
+        return user
+          ? { id: 'session-hash', expiresAt: new Date(Date.now() + 60_000), user }
+          : null
       },
     },
     get query() {
@@ -32,6 +34,7 @@ test('session lookup rejects accounts whose email has not been verified', async 
 
 test('session lookup returns a verified account', async () => {
   const verifiedAt = new Date()
+  const expiresAt = new Date(Date.now() + 60_000)
   const database = createDatabase({
     id: 'member-1',
     name: 'Member',
@@ -42,4 +45,6 @@ test('session lookup returns a verified account', async () => {
 
   const session = await findSession('raw-session-id', database)
   assert.equal(session.user.emailVerifiedAt, verifiedAt)
+  assert.equal(database.query.select.expiresAt, true)
+  assert.ok(session.expiresAt instanceof Date)
 })

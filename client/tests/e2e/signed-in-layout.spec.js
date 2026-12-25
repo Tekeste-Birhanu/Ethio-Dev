@@ -152,6 +152,74 @@ test("Settings opens the requested section from a direct URL", async ({ page }) 
   expect(signOutBox.y).toBeGreaterThan(passwordBox.y + passwordBox.height);
 });
 
+test("a failed session check offers a retry without showing the guest app", async ({ page }) => {
+  await useSignedInState(page, {
+    sourceFailureAttempts: { "/api/auth/me": 2 },
+  });
+
+  await page.goto("/discover");
+  await expect(page.getByRole("alert").getByText(
+    "Could not check your sign-in. Check your connection and try again.",
+  )).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+});
+
+test("a failed Collabspaces list load can be retried", async ({ page }) => {
+  await useSignedInState(page, {
+    sourceFailureAttempts: { "/api/collabspaces": 2 },
+  });
+
+  await page.goto("/collabspaces");
+  await expect(page.getByRole("alert").getByText("Temporary request failure."))
+    .toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("You are not a member of any Collabspaces yet."))
+    .toBeVisible();
+});
+
+test("Collabspace task tabs support keyboard navigation on mobile", async ({
+  page,
+}) => {
+  const collabspaceId = "audit-space";
+  await useSignedInState(page, { collabspaceId });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/collabspaces/${collabspaceId}`);
+
+  const chatTab = page.getByRole("tab", { name: "Chat" });
+  const tasksTab = page.getByRole("tab", { name: "Tasks" });
+  await expect(chatTab).toHaveAttribute("aria-selected", "true");
+  await chatTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tasksTab).toBeFocused();
+  await expect(tasksTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Tasks" })).toBeVisible();
+  await expect(page.getByText("No milestones yet.")).toBeVisible();
+
+  const hasHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+});
+
+test("Messages navigation works from the keyboard on mobile", async ({
+  page,
+}) => {
+  await useSignedInState(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/discover");
+
+  const messagesNavigation = page.getByRole("button", {
+    name: "Messages",
+    exact: true,
+  });
+  await messagesNavigation.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(page.getByText("No conversations yet.")).toBeVisible();
+});
+
 test("leaving Settings does not leave a stale Settings menu in browser history", async ({ page }) => {
   await useSignedInState(page);
   await page.setViewportSize({ width: 1280, height: 844 });
@@ -210,7 +278,7 @@ test("Notifications preserves other sources when one source fails", async ({
   await page.goto("/notifications");
 
   const requestError = page.getByRole("alert").getByText(
-    "Could not load incoming requests. Try again.",
+    "Temporary request failure.",
   );
   await expect(requestError).toBeVisible();
   await expect(page.getByText("You’re all caught up.")).toHaveCount(0);

@@ -36,7 +36,10 @@ export function appendCookies(res, ...cookies) {
 }
 
 export function readSessionId(req) {
-  const cookies = req.headers.cookie?.split(';') ?? []
+  const cookieHeader = typeof req.headers.get === 'function'
+    ? req.headers.get('cookie')
+    : req.headers.cookie
+  const cookies = cookieHeader?.split(';') ?? []
   const prefix = `${SESSION_COOKIE}=`
   const entry = cookies.map((cookie) => cookie.trim()).find((cookie) => cookie.startsWith(prefix))
   if (!entry) return null
@@ -79,6 +82,7 @@ export async function findSession(sessionId, database = prisma) {
     },
     select: {
       id: true,
+      expiresAt: true,
       user: {
         select: {
           id: true,

@@ -34,6 +34,7 @@ import {
 } from "../lib/password-reset.js";
 import { canRequestPasswordReset } from "../lib/password-reset-throttle.js";
 import { registrationVerificationErrorResponse } from "../lib/registration-errors.js";
+import { closeSessionSockets, closeUserSockets } from "../lib/chat-websocket.js";
 import googleAuthRouter from "./google-auth.routes.js";
 
 const router = Router();
@@ -406,6 +407,8 @@ router.post("/password-reset/confirm", requireSameOrigin, async (req, res) => {
       await transaction.passwordResetToken.delete({ where: { id: reset.id } });
     });
 
+    await closeUserSockets(reset.userId);
+
     try {
       await sendPasswordChangedEmail(user);
     } catch {
@@ -710,7 +713,18 @@ router.post("/login", requireSameOrigin, async (req, res) => {
     });
   }
 
-  const retryAfter = getLoginRetryAfter(identifier, req.ip);
+  let retryAfter;
+  try {
+    retryAfter = await getLoginRetryAfter(identifier, req.ip);
+  } catch {
+    console.error("Sign-in rate limit check failed");
+    return res.status(503).json({
+      error: {
+        code: "SIGN_IN_TEMPORARILY_UNAVAILABLE",
+        message: "Sign-in is temporarily unavailable. Try again later.",
+      },
+    });
+  }
   if (retryAfter > 0) {
     res.set("Retry-After", String(retryAfter));
     return res.status(429).json({
@@ -746,7 +760,7 @@ router.post("/login", requireSameOrigin, async (req, res) => {
     );
 
     if (pendingRegistration && pendingPasswordMatches) {
-      clearLoginFailures(identifier, req.ip);
+      await clearLoginFailures(identifier, req.ip);
       if (pendingRegistration.expiresAt <= new Date()) {
         return res.status(410).json({
           error: {
@@ -812,7 +826,7 @@ router.post("/login", requireSameOrigin, async (req, res) => {
     );
 
     if (!user?.passwordHash || !passwordMatches) {
-      recordFailedLogin(identifier, req.ip);
+      await recordFailedLogin(identifier, req.ip);
       return res.status(401).json({
         error: {
           code: "INVALID_CREDENTIALS",
@@ -822,7 +836,7 @@ router.post("/login", requireSameOrigin, async (req, res) => {
     }
 
     if (!user.emailVerifiedAt) {
-      clearLoginFailures(identifier, req.ip);
+      await clearLoginFailures(identifier, req.ip);
       if (!isPasswordResetEmailConfigured()) {
         return res.status(503).json({
           error: {
@@ -868,7 +882,7 @@ router.post("/login", requireSameOrigin, async (req, res) => {
       });
     }
 
-    clearLoginFailures(identifier, req.ip);
+    await clearLoginFailures(identifier, req.ip);
     const { sessionId } = await createSession(user.id);
     setSessionCookie(res, sessionId);
     return res.json({
@@ -914,6 +928,7 @@ router.get("/me", async (req, res) => {
 router.post("/logout", requireSameOrigin, authenticate, async (req, res) => {
   try {
     await deleteSession(req.auth.sessionId);
+    await closeSessionSockets(req.auth.sessionId);
     clearSessionCookie(res);
     return res.json({ message: "Signed out." });
   } catch {

@@ -422,7 +422,7 @@ export function createUpdateCollabspaceTaskHandler(database, broadcast = broadca
         return res.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'This task is not available to update.' } })
       }
 
-      broadcast(result.memberIds, { type: 'task.updated', workspaceId: req.params.id, task: result.task })
+      await broadcast(result.memberIds, { type: 'task.updated', workspaceId: req.params.id, task: result.task })
       return res.json({ task: result.task })
     } catch (error) {
       if (error?.code === 'P2034') {
@@ -482,7 +482,7 @@ export function createMilestoneHandler(database, broadcast = broadcastGroupMessa
         return { milestone, memberIds: workspace.memberships.map((membership) => membership.userId) }
       }, { isolationLevel: 'Serializable' })
       if (!result) return res.status(404).json({ error: { code: 'COLLABSPACE_NOT_FOUND', message: 'This Collabspace could not be found.' } })
-      broadcast(result.memberIds, { type: 'milestone.created', workspaceId: req.params.id, milestone: result.milestone })
+      await broadcast(result.memberIds, { type: 'milestone.created', workspaceId: req.params.id, milestone: result.milestone })
       return res.status(201).json({ milestone: result.milestone })
     } catch (error) {
       return taskboardActionError(res, error)
@@ -515,7 +515,7 @@ export function createRenameMilestoneHandler(database, broadcast = broadcastGrou
         return { milestone: updatedMilestone, memberIds: workspace.memberships.map((membership) => membership.userId) }
       }, { isolationLevel: 'Serializable' })
       if (!result) return res.status(404).json({ error: { code: 'MILESTONE_NOT_FOUND', message: 'This milestone is not available to rename.' } })
-      broadcast(result.memberIds, { type: 'milestone.updated', workspaceId: req.params.id, milestone: result.milestone })
+      await broadcast(result.memberIds, { type: 'milestone.updated', workspaceId: req.params.id, milestone: result.milestone })
       return res.json({ milestone: result.milestone })
     } catch (error) {
       return taskboardActionError(res, error)
@@ -546,7 +546,7 @@ export function createDeleteMilestoneHandler(database, broadcast = broadcastGrou
       }, { isolationLevel: 'Serializable' })
       if (!result) return res.status(404).json({ error: { code: 'MILESTONE_NOT_FOUND', message: 'This milestone is not available to delete.' } })
       if (result.taskCountChanged) return res.status(409).json({ error: { code: 'MILESTONE_TASK_COUNT_CHANGED', message: 'The tasks in this milestone changed. Review it and confirm deletion again.' } })
-      broadcast(result.memberIds, { type: 'milestone.deleted', workspaceId: req.params.id, milestoneId: result.milestoneId })
+      await broadcast(result.memberIds, { type: 'milestone.deleted', workspaceId: req.params.id, milestoneId: result.milestoneId })
       return res.status(204).end()
     } catch (error) {
       return taskboardActionError(res, error)
@@ -625,7 +625,7 @@ export function createTaskHandler(database, broadcast = broadcastGroupMessage) {
         return res.status(400).json({ error: { code: 'INVALID_ASSIGNEE', message: 'Choose an active member of this Collabspace.' } })
       }
       if (!result) return res.status(404).json({ error: { code: 'MILESTONE_NOT_FOUND', message: 'This milestone is not available.' } })
-      broadcast(result.memberIds, { type: 'task.created', workspaceId: req.params.id, task: result.task })
+      await broadcast(result.memberIds, { type: 'task.created', workspaceId: req.params.id, task: result.task })
       return res.status(201).json({ task: result.task })
     } catch (error) {
       return taskboardActionError(res, error)
@@ -1022,7 +1022,7 @@ router.patch('/:id/messages/:messageId', requireSameOrigin, authenticate, async 
         error: { code: 'MESSAGE_NOT_FOUND', message: 'This message is not available to edit.' },
       })
     }
-    broadcastGroupMessage(result.memberIds, { type: 'group.message.updated', message: result.message })
+    await broadcastGroupMessage(result.memberIds, { type: 'group.message.updated', message: result.message })
     return res.json({ message: result.message })
   } catch (error) {
     if (error?.code === 'P2034') {
@@ -1072,7 +1072,7 @@ router.delete('/:id/messages/:messageId', requireSameOrigin, authenticate, async
         error: { code: 'MESSAGE_NOT_FOUND', message: 'This message is not available to delete.' },
       })
     }
-    broadcastGroupMessage(result.memberIds, {
+    await broadcastGroupMessage(result.memberIds, {
       type: 'group.message.deleted',
       conversationId: result.conversationId,
       messageId: req.params.messageId,

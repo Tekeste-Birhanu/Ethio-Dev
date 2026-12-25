@@ -1,66 +1,74 @@
+import { createHash } from 'node:crypto'
+import { prisma } from './prisma.js'
+
 const FAILURE_WINDOWS = [
   { attempts: 5, delayMs: 30 * 1000 },
   { attempts: 8, delayMs: 2 * 60 * 1000 },
   { attempts: 12, delayMs: 15 * 60 * 1000 },
 ]
 const ENTRY_TTL_MS = 60 * 60 * 1000
-const MAX_ENTRIES = 10_000
-
-const attemptsByKey = new Map()
-
-function pruneEntries(now) {
-  for (const [key, entry] of attemptsByKey) {
-    if (now - entry.lastAttemptAt >= ENTRY_TTL_MS) attemptsByKey.delete(key)
-  }
-
-  while (attemptsByKey.size > MAX_ENTRIES) {
-    const oldestKey = attemptsByKey.keys().next().value
-    attemptsByKey.delete(oldestKey)
-  }
-}
 
 function throttleKeys(identifier, ipAddress) {
   const normalizedIp = ipAddress || 'unknown'
-  return [`pair:${normalizedIp}:${identifier}`, `ip:${normalizedIp}`]
+  return [
+    `pair:${JSON.stringify([normalizedIp, identifier])}`,
+    `ip:${normalizedIp}`,
+  ].map((value) => createHash('sha256').update(value).digest('hex'))
 }
 
-function getCooldown(entry) {
+function getCooldown(failures) {
   let delayMs = 0
   for (const window of FAILURE_WINDOWS) {
-    if (entry.failures >= window.attempts) delayMs = window.delayMs
+    if (failures >= window.attempts) delayMs = window.delayMs
   }
   return delayMs
 }
 
-export function getLoginRetryAfter(identifier, ipAddress, now = Date.now()) {
-  pruneEntries(now)
+export async function getLoginRetryAfter(identifier, ipAddress, now = Date.now()) {
+  const entries = await prisma.loginThrottle.findMany({
+    where: { id: { in: throttleKeys(identifier, ipAddress) } },
+    select: { failures: true, lastAttemptAt: true },
+  })
   let retryAfterMs = 0
 
-  for (const key of throttleKeys(identifier, ipAddress)) {
-    const entry = attemptsByKey.get(key)
-    if (!entry) continue
-
-    const remainingMs = entry.lastAttemptAt + getCooldown(entry) - now
-    retryAfterMs = Math.max(retryAfterMs, remainingMs)
+  for (const entry of entries) {
+    if (now - entry.lastAttemptAt.getTime() >= ENTRY_TTL_MS) continue
+    retryAfterMs = Math.max(
+      retryAfterMs,
+      entry.lastAttemptAt.getTime() + getCooldown(entry.failures) - now,
+    )
   }
 
   return Math.max(0, Math.ceil(retryAfterMs / 1000))
 }
 
-export function recordFailedLogin(identifier, ipAddress, now = Date.now()) {
-  pruneEntries(now)
+export async function recordFailedLogin(identifier, ipAddress, now = Date.now()) {
+  const startedAt = new Date(now)
+  const cutoff = new Date(now - ENTRY_TTL_MS)
+  const [pairKey, ipKey] = throttleKeys(identifier, ipAddress)
 
-  for (const key of throttleKeys(identifier, ipAddress)) {
-    const entry = attemptsByKey.get(key) ?? { failures: 0 }
-    entry.failures += 1
-    entry.lastAttemptAt = now
-    attemptsByKey.delete(key)
-    attemptsByKey.set(key, entry)
-  }
+  await prisma.$transaction(async (transaction) => {
+    await transaction.loginThrottle.deleteMany({
+      where: { lastAttemptAt: { lte: cutoff } },
+    })
+
+    for (const key of [pairKey, ipKey]) {
+      await transaction.$executeRaw`
+        INSERT INTO "LoginThrottle" ("id", "failures", "lastAttemptAt")
+        VALUES (${key}, 1, ${startedAt})
+        ON CONFLICT ("id") DO UPDATE
+        SET "failures" = CASE
+              WHEN "LoginThrottle"."lastAttemptAt" <= ${cutoff} THEN 1
+              ELSE "LoginThrottle"."failures" + 1
+            END,
+            "lastAttemptAt" = ${startedAt}
+      `
+    }
+  })
 }
 
-export function clearLoginFailures(identifier, ipAddress) {
-  for (const key of throttleKeys(identifier, ipAddress)) {
-    attemptsByKey.delete(key)
-  }
+export async function clearLoginFailures(identifier, ipAddress) {
+  await prisma.loginThrottle.deleteMany({
+    where: { id: { in: throttleKeys(identifier, ipAddress) } },
+  })
 }

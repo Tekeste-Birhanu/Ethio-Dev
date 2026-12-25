@@ -1,99 +1,91 @@
 # EthioDev
 
-EthioDev helps beginner and junior Ethiopian developers discover project opportunities, connect with collaborators, coordinate work in Collabspaces, and share completed projects.
+**Find teammates. Build something real.**
 
-## Features
+EthioDev helps developers in Ethiopia find people to build with. Discover project opportunities, meet other developers, and coordinate the work from the first idea to a finished project.
 
-- Discover and search collaboration opportunities and developer profiles.
-- Publish opportunities, send collaboration requests, and invite developers.
-- Chat privately or with a team in a Collabspace.
-- Coordinate work using shared milestones and a taskboard.
-- Save opportunities and share stable links to public posts.
+[Open the live demo](https://get-ethio.pages.dev) · [Report an issue](https://github.com/Tekeste-Birhanu/Ethio-Dev/issues) · [Production CI/CD](https://github.com/Tekeste-Birhanu/Ethio-Dev/actions/workflows/production.yml)
 
-## Documentation
+![Production CI/CD](https://github.com/Tekeste-Birhanu/Ethio-Dev/actions/workflows/production.yml/badge.svg?branch=main)
 
-- [Product requirements](docs/PRD.md)
-- [Application flows](docs/APP_FLOW.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Design and UX](docs/DESIGN.md)
-- [Data schema](docs/SCHEMA.md)
-- [API specification](docs/API.md)
-- [Implementation tasks and project status](docs/TASKS.md)
-- [Local development guide](docs/DEVELOPMENT.md)
-- [AI agent instructions](AGENTS.md)
+## What you can do
 
-## Tech stack
+- **Find a project or teammate.** Browse and search public opportunities and developer profiles.
+- **Bring a project to life.** Post an opportunity, save posts, and send or review collaboration requests.
+- **Work together.** Chat privately or use a Collabspace for team chat, milestones, and a shared taskboard.
+- **Share the result.** Mark an opportunity complete and add links to the project or demo.
 
-- **Frontend:** React, JavaScript, Tailwind CSS v4, Vite
-- **Backend:** Node.js, Express, REST API, WebSocket
-- **Database / ORM:** PostgreSQL, Prisma
-- **Authentication:** Email/password, Google OAuth, server-managed sessions
-- **External services:** Google OAuth; planned hosting on Cloudflare Pages, Render, and Neon
+## Built with
 
-## Requirements
+| Part | Technology |
+| --- | --- |
+| Web app | React, JavaScript, Tailwind CSS, Vite |
+| API | Node.js, Express, REST, WebSocket |
+| Data | PostgreSQL, Prisma |
+| Sign-in | Email and password, Google OAuth, server-managed sessions |
+| Hosting and data | Cloudflare Pages (web app), Neon Functions (API), Neon Postgres (database) |
+
+## Run it locally
+
+### Requirements
 
 - Node.js 24 or newer
-- npm (included with Node.js)
+- npm
 - PostgreSQL
-- Git
 
-## Environment configuration
+### Setup
 
-Copy `server/.env.example` to `server/.env`, then set the database connection. Google OAuth credentials are needed only when using Google sign-in. Keep real credentials in local or deployment secrets; never commit `server/.env`.
+Clone the repo, then install the client and server dependencies from the project root:
 
-| Variable | Purpose | Required |
-|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `PORT` | Express server port; defaults to `3000` | No |
-| `CLIENT_ORIGIN` | Allowed client origin; defaults to `http://localhost:5173` | No |
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID | For Google sign-in |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | For Google sign-in |
-| `GOOGLE_CALLBACK_URL` | Registered OAuth callback; defaults to the local callback URL | No |
-| `BREVO_API_KEY` | Server-side Brevo API key for verification and recovery email | For email signup and password recovery |
-| `BREVO_SENDER_EMAIL` | Verified Brevo sender email address | For email signup and password recovery |
-| `BREVO_SENDER_NAME` | Display name on verification and password recovery emails | No |
+```sh
+git clone https://github.com/Tekeste-Birhanu/Ethio-Dev.git
+cd Ethio-Dev
+npm ci --prefix server
+npm ci --prefix client
+```
 
-## Setup
+Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` to your PostgreSQL connection string. Google sign-in and email delivery need their provider settings; see the [development guide](docs/DEVELOPMENT.md). Keep real credentials in `.env` files or secret storage, never in commits.
 
-1. Install client and server dependencies using the commands below.
-2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` for your PostgreSQL instance.
-3. Start PostgreSQL and apply the committed Prisma migrations.
-4. Start the client and server in separate terminals.
-5. For Google sign-in setup and additional local development details, follow the [development guide](docs/DEVELOPMENT.md).
-6. Configure a Brevo sender and the `BREVO_*` values above for email verification and password recovery; reset links use `CLIENT_ORIGIN`.
+Apply the database migrations:
 
-## Common commands
+```sh
+npm --prefix server run migrate:deploy
+```
 
-Run these from the repository root in PowerShell. Use `npm` instead of `npm.cmd` in shells where the command is not blocked by script execution policy.
+Start the API and web app in separate terminals:
 
-| Task | Command |
-|---|---|
-| Install client dependencies | `npm.cmd --prefix client install` |
-| Install server dependencies | `npm.cmd --prefix server install` |
-| Run client locally | `npm.cmd --prefix client run dev` |
-| Run API locally | `npm.cmd --prefix server run dev` |
-| Run server tests | `npm.cmd --prefix server test` |
-| Lint client | `npm.cmd --prefix client run lint` |
-| Build client for production | `npm.cmd --prefix client run build` |
-| Run client browser smoke tests | `npm.cmd --prefix client run test:e2e` |
-| Apply database migrations | `npm.cmd --prefix server run migrate:deploy` |
+```sh
+npm --prefix server run dev
+```
 
-The client and API run in separate terminals. The server development command does not watch files; restart it manually after changing server code.
+```sh
+npm --prefix client run dev
+```
 
-## Testing
+Open the client URL printed by Vite, usually `http://localhost:5173`. The API runs on `http://localhost:3000` by default. In PowerShell, use `npm.cmd` if the `npm` command is blocked by script execution policy.
 
-Server tests use Node.js's built-in test runner. Client browser smoke tests use Playwright and Chromium. Install the browser once with `npm.cmd --prefix client exec playwright install chromium` before the first run. The client does not have a separate unit-test or type-check script.
+## Checks
+
+Run these from the project root:
+
+```sh
+npm --prefix server test
+npm --prefix client run lint
+npm --prefix client run build
+npm --prefix client run test:e2e
+```
+
+The browser tests use Playwright and Chromium. Install Chromium once with `npm --prefix client exec playwright install chromium` if it is not already available.
 
 ## Deployment
 
-The planned demo targets are Cloudflare Pages for the client, Render for the API, and Neon for PostgreSQL. The Pages Function in `client/functions/api/[[path]].js` forwards API and WebSocket requests to Render while keeping browser traffic on one origin. Configure `API_ORIGIN` in the Pages project to the HTTPS Render service origin. Configure Render `CLIENT_ORIGIN` to the exact Pages origin and `GOOGLE_CALLBACK_URL` to `<Pages origin>/api/auth/google/callback`; put `DATABASE_URL`, Google credentials, and Brevo credentials in Render environment secrets. For Render, install with `npm ci --include=dev` because Prisma CLI generates the runtime client and applies migrations. Apply database migrations with `npm run migrate:deploy` from the server service before releasing code that depends on them. The API health endpoint checks database connectivity. See [deployment architecture](docs/ARCHITECTURE.md#10-deployment-decision) for the origin and cookie arrangement. Provider configuration and live release verification are still required.
+Pushes to `main` start two independent deployment paths. Cloudflare Pages builds and deploys the client directly from GitHub. GitHub Actions runs the verification suite and, if it passes, applies Prisma migrations to Neon Postgres and deploys the API Function. The Pages app forwards `/api` and WebSocket traffic to that Function. The database is Neon Postgres; it is not a separate application deployment.
 
-## Development workflow
+Production deployments need provider settings in Cloudflare, Neon, and the GitHub `production` environment. See the [operations guide](docs/OPERATIONS.md) for the deployment and recovery steps.
 
-Follow [AGENTS.md](AGENTS.md) for repository and coding-agent rules. Use [docs/TASKS.md](docs/TASKS.md) to select and track work, consult relevant specifications before implementation, and verify changes before marking tasks complete.
+## Project notes
 
-## Troubleshooting
-
-- If PowerShell blocks the `npm` command, use `npm.cmd` as shown above.
-- If the server does not reflect source changes, restart it manually; the development command has no file watcher.
-- For database connection, migration, or Google OAuth callback setup, see the [development guide](docs/DEVELOPMENT.md).
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API.md)
+- [Local development guide](docs/DEVELOPMENT.md)
+- [Product requirements](docs/PRD.md)

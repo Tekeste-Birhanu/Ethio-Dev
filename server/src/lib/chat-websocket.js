@@ -1,11 +1,22 @@
 import { WebSocketServer, WebSocket } from 'ws'
+import { upgradeWebSocket } from '@neon/functions'
 import { prisma } from './prisma.js'
 import { findSession, readSessionId } from './session.js'
+import {
+  closeSocketAtSessionExpiry,
+} from './session-sockets.js'
+import {
+  addChatClient,
+  broadcastToUsers,
+  closeChatSocketsForSession,
+  closeChatSocketsForUser,
+  ensureChatEventListener,
+  removeChatClient,
+} from './chat-events.js'
 
 const CHAT_SOCKET_PATH = '/api/chat/socket'
 const MAX_MESSAGE_LENGTH = 5000
 const publicUserSelect = { id: true, name: true, username: true }
-const clientsByUserId = new Map()
 
 function sendJson(socket, value) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value))
@@ -18,37 +29,24 @@ function rejectUpgrade(socket, statusCode, statusText) {
   }
 }
 
-function addClient(userId, socket) {
-  const clients = clientsByUserId.get(userId) ?? new Set()
-  clients.add(socket)
-  clientsByUserId.set(userId, clients)
-}
-
-function removeClient(userId, socket) {
-  const clients = clientsByUserId.get(userId)
-  if (!clients) return
-  clients.delete(socket)
-  if (clients.size === 0) clientsByUserId.delete(userId)
-}
-
-function broadcastToUser(userId, event) {
-  const clients = clientsByUserId.get(userId)
-  if (!clients) return
-  for (const client of clients) sendJson(client, event)
-}
-
 export function broadcastConversationEnded(conversationId, participantIds) {
-  for (const userId of participantIds) {
-    broadcastToUser(userId, { type: 'conversation.ended', conversationId })
-  }
+  return broadcastToUsers(participantIds, { type: 'conversation.ended', conversationId })
 }
 
 export function broadcastPrivateMessageChanged(participantIds, event) {
-  for (const userId of participantIds) broadcastToUser(userId, event)
+  return broadcastToUsers(participantIds, event)
 }
 
 export function broadcastGroupMessage(memberIds, event) {
-  for (const userId of memberIds) broadcastToUser(userId, event)
+  return broadcastToUsers(memberIds, event)
+}
+
+export function closeSessionSockets(sessionId) {
+  return closeChatSocketsForSession(sessionId)
+}
+
+export function closeUserSockets(userId) {
+  return closeChatSocketsForUser(userId)
 }
 
 function validateMessageEvent(event) {
@@ -228,12 +226,14 @@ async function handleMessage(socket, rawData, isBinary) {
       type: isGroupMessage ? 'group.message.created' : 'message.created',
       message: result.message,
     }
-    const recipients = new Set(result.memberIds ?? [socket.user.id, result.recipientId])
-    for (const recipientId of recipients) {
+    const recipients = result.memberIds ?? [socket.user.id, result.recipientId]
+    const recipientEvents = [...new Set(recipients)].map((recipientId) => {
       const message = { ...result.message }
       if (recipientId !== result.message.senderId) delete message.clientMessageId
-      broadcastToUser(recipientId, { ...eventData, message })
-    }
+      return { userIds: [recipientId], event: { ...eventData, message } }
+    })
+    await Promise.all(recipientEvents.map(({ userIds, event: messageEvent }) =>
+      broadcastToUsers(userIds, messageEvent)))
     sendJson(socket, {
       type: isGroupMessage ? 'group.message.ack' : 'message.ack',
       clientMessageId: validated.clientMessageId,
@@ -289,15 +289,15 @@ export function attachChatWebSocket(server) {
       const sessionId = readSessionId(request)
       const session = await findSession(sessionId)
       if (!session) return rejectUpgrade(socket, 401, 'Unauthorized')
+      await ensureChatEventListener()
       if (socket.destroyed) return
 
       webSocketServer.handleUpgrade(request, socket, head, (client) => {
         client.sessionId = sessionId
         client.user = session.user
-        addClient(session.user.id, client)
+        closeSocketAtSessionExpiry(client, session.expiresAt)
+        addChatClient(session.user.id, sessionId, client)
         client.on('message', (data, isBinary) => { void handleMessage(client, data, isBinary) })
-        client.once('close', () => removeClient(session.user.id, client))
-        client.on('error', () => removeClient(session.user.id, client))
         sendJson(client, { type: 'connection.ready' })
       })
     } catch {
@@ -306,4 +306,53 @@ export function attachChatWebSocket(server) {
   })
 
   return webSocketServer
+}
+
+export async function handleNeonWebSocket(request) {
+  let pathname
+  try {
+    pathname = new URL(request.url).pathname
+  } catch {
+    return new Response('Bad Request', { status: 400 })
+  }
+  if (pathname !== CHAT_SOCKET_PATH) return new Response('Not Found', { status: 404 })
+
+  const allowedOrigin = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173'
+  if (request.headers.get('origin') !== allowedOrigin) {
+    return new Response('Forbidden', { status: 403 })
+  }
+
+  const sessionId = readSessionId({ headers: { cookie: request.headers.get('cookie') } })
+  const session = await findSession(sessionId)
+  if (!session) return new Response('Unauthorized', { status: 401 })
+
+  try {
+    await ensureChatEventListener()
+  } catch {
+    return new Response('Chat is temporarily unavailable.', { status: 503 })
+  }
+
+  const { socket, response } = upgradeWebSocket(request)
+  let heartbeat
+  socket.addEventListener('open', () => {
+    addChatClient(session.user.id, sessionId, socket)
+    sendJson(socket, { type: 'connection.ready' })
+    heartbeat = setInterval(() => {
+      sendJson(socket, { type: 'connection.heartbeat' })
+    }, 60_000)
+    heartbeat.unref?.()
+    socket.addEventListener('message', (event) => {
+      void handleMessage(socket, event.data, typeof event.data !== 'string')
+    })
+    socket.addEventListener('close', () => {
+      clearInterval(heartbeat)
+      removeChatClient(session.user.id, socket)
+    }, { once: true })
+    closeSocketAtSessionExpiry(socket, session.expiresAt)
+  }, { once: true })
+  socket.addEventListener('error', () => {
+    clearInterval(heartbeat)
+    removeChatClient(session.user.id, socket)
+  }, { once: true })
+  return response
 }

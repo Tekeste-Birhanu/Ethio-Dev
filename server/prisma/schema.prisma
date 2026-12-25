@@ -165,6 +165,14 @@ model PasswordResetThrottle {
   @@index([startedAt])
 }
 
+model LoginThrottle {
+  id            String   @id
+  failures      Int
+  lastAttemptAt DateTime
+
+  @@index([lastAttemptAt])
+}
+
 model PendingRegistration {
   email        String   @id
   username     String

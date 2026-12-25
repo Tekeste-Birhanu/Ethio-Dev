@@ -366,7 +366,7 @@ router.patch('/conversations/:id/messages/:messageId', requireSameOrigin, authen
         error: { code: 'MESSAGE_NOT_FOUND', message: 'This message is not available to edit.' },
       })
     }
-    broadcastPrivateMessageChanged(result.participantIds, { type: 'message.updated', message: result.message })
+    await broadcastPrivateMessageChanged(result.participantIds, { type: 'message.updated', message: result.message })
     return res.json({ message: result.message })
   } catch (error) {
     if (error?.code === 'P2034') {
@@ -411,7 +411,7 @@ router.delete('/conversations/:id/messages/:messageId', requireSameOrigin, authe
         error: { code: 'MESSAGE_NOT_FOUND', message: 'This message is not available to delete.' },
       })
     }
-    broadcastPrivateMessageChanged(result.participantIds, {
+    await broadcastPrivateMessageChanged(result.participantIds, {
       type: 'message.deleted',
       conversationId: req.params.id,
       messageId: req.params.messageId,
@@ -463,7 +463,7 @@ router.delete('/conversations/:id', requireSameOrigin, authenticate, async (req,
         error: { code: 'CONVERSATION_NOT_FOUND', message: 'This conversation is not available.' },
       })
     }
-    broadcastConversationEnded(result.id, result.participantIds)
+    await broadcastConversationEnded(result.id, result.participantIds)
     return res.status(204).end()
   } catch (error) {
     if (error?.code === 'P2034') {

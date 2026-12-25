@@ -24,6 +24,10 @@ export default function ProfilePage(props) {
     fieldErrors,
     handleAppNavigation,
     handleOpenOpportunityComposer,
+    handleRetryMyOpportunities,
+    handleRetryOutgoingRequests,
+    handleRetryProfileLoad,
+    handleRetrySavedOpportunities,
     handleDeleteOpportunity,
     handleEditOpportunity,
     handleOpportunityStatusChange,
@@ -90,6 +94,7 @@ export default function ProfilePage(props) {
   const [inviteSuccess, setInviteSuccess] = useState("");
   const [outgoingInvitations, setOutgoingInvitations] = useState([]);
   const [outgoingInvitationsError, setOutgoingInvitationsError] = useState("");
+  const [outgoingInvitationsRetry, setOutgoingInvitationsRetry] = useState(0);
 
   useEffect(() => {
     if (!inviteDialogOpen) return undefined;
@@ -122,7 +127,7 @@ export default function ProfilePage(props) {
     return () => {
       active = false;
     };
-  }, [isOwnProfile, profileTab, user]);
+  }, [isOwnProfile, outgoingInvitationsRetry, profileTab, user]);
 
   async function openInviteDialog() {
     setInviteDialogOpen(true);
@@ -218,6 +223,11 @@ export default function ProfilePage(props) {
   ].sort(
     (first, second) => new Date(second.createdAt) - new Date(first.createdAt),
   );
+  function retrySentItems() {
+    setOutgoingInvitationsError("");
+    setOutgoingInvitationsRetry((attempt) => attempt + 1);
+    handleRetryOutgoingRequests?.();
+  }
   const hasLoadedChatRequest =
     profileChatRequest?.username === profileData?.username;
   const currentChatRequest = hasLoadedChatRequest
@@ -1337,12 +1347,10 @@ export default function ProfilePage(props) {
                           Loading opportunities...
                         </p>
                       ) : myOpportunitiesError ? (
-                        <p
-                          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
-                          role="alert"
-                        >
-                          {myOpportunitiesError}
-                        </p>
+                        <div className="discover-state grid justify-items-center gap-4 [padding:28px_20px] [border:1px_solid_#85434b] [border-radius:16px] [color:#ffb6be] [text-align:center]" role="alert">
+                          <p className="m-0">{myOpportunitiesError}</p>
+                          <Button variant="secondary" type="button" onClick={handleRetryMyOpportunities}>Try again</Button>
+                        </div>
                       ) : myOpportunities.length > 0 ? (
                         <div className="opportunity-feed grid gap-4">
                           {myOpportunities.map((opportunity) => (
@@ -1400,12 +1408,10 @@ export default function ProfilePage(props) {
                           Loading saved opportunities...
                         </p>
                       ) : savedOpportunitiesError ? (
-                        <p
-                          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
-                          role="alert"
-                        >
-                          {savedOpportunitiesError}
-                        </p>
+                        <div className="discover-state grid justify-items-center gap-4 [padding:28px_20px] [border:1px_solid_#85434b] [border-radius:16px] [color:#ffb6be] [text-align:center]" role="alert">
+                          <p className="m-0">{savedOpportunitiesError}</p>
+                          <Button variant="secondary" type="button" onClick={handleRetrySavedOpportunities}>Try again</Button>
+                        </div>
                       ) : savedOpportunities.length > 0 ? (
                         <div className="opportunity-feed grid gap-4">
                           {savedOpportunities.map((opportunity) => (
@@ -1459,13 +1465,12 @@ export default function ProfilePage(props) {
                         </p>
                       ) : outgoingCollaborationRequestsError ||
                         outgoingInvitationsError ? (
-                        <p
-                          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
-                          role="alert"
-                        >
-                          {outgoingCollaborationRequestsError ||
-                            outgoingInvitationsError}
-                        </p>
+                        <div className="discover-state grid justify-items-center gap-4 [padding:28px_20px] [border:1px_solid_#85434b] [border-radius:16px] [color:#ffb6be] [text-align:center]" role="alert">
+                          <p className="m-0">
+                            {outgoingCollaborationRequestsError || outgoingInvitationsError}
+                          </p>
+                          <Button variant="secondary" type="button" onClick={retrySentItems}>Try again</Button>
+                        </div>
                       ) : outgoingItems.length > 0 ? (
                         <ol className="grid list-none gap-3 p-0">
                           {outgoingItems.map((request) => (
@@ -1558,12 +1563,10 @@ export default function ProfilePage(props) {
             </>
           )
         ) : (
-          <p
-            className="form-message [color:#ffaaaa] [font-size:14px] leading-normal [margin:18px_0_0]"
-            role="status"
-          >
-            {message || "Could not load profile."}
-          </p>
+          <div className="grid justify-items-center gap-4 rounded-2xl border border-[#85434b] p-6 text-center" role="alert">
+            <p className="m-0 text-sm text-[#ffb6be]">{message || "Could not load profile."}</p>
+            <Button variant="secondary" type="button" onClick={handleRetryProfileLoad}>Try again</Button>
+          </div>
         )}
       </section>
     </section>

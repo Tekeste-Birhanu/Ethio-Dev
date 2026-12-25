@@ -34,11 +34,18 @@
 - **Constraints:** Counters contain no raw email address or IP. Requests are limited to three per email/IP pair and three per IP in a 15-minute fixed window. Expired rows are removed during reset requests.
 - **Related requirements:** F-01.
 
+#### LoginThrottle
+
+- **Purpose:** Share progressive sign-in cooldowns across API instances without storing raw identifiers or IP addresses.
+- **Fields:** `id` (SHA-256 hash of either the identifier/IP pair or IP scope); `failures`; `lastAttemptAt`.
+- **Constraints:** Failed sign-ins increment the pair and IP counters atomically in PostgreSQL. Successful sign-in clears those counters. Rows older than one hour are expired and removed during failed sign-in handling.
+- **Related requirements:** F-01.
+
 #### PendingRegistration
 
 - **Purpose:** Hold signup details until the member proves access to the submitted email address.
 - **Fields:** `email` (primary key); `username`; `name`; scrypt `passwordHash`; HMAC `codeHash`; `expiresAt`; `attempts`; `lastSentAt`; `createdAt`.
-- **Constraints:** The six-digit verification code is never stored in plaintext, expires after 10 minutes, and permits at most five incorrect attempts. Sending a new code replaces the prior hash and expiry and resets attempts. `lastSentAt` enforces a 60-second resend cooldown atomically across registration and resend requests. A successful new signup creates the User; a successful code for an existing unverified account sets its `emailVerifiedAt`; both consume this row and create a session atomically. A PostgreSQL transaction advisory lock serializes username reservations across API instances, including the permanent User and pending registrations. If email delivery rejects a replacement, the prior pending code and cooldown fields are restored conditionally. Expired rows are deleted at server startup and every 15 minutes while the server is running, and are also cleaned during signup requests.
+- **Constraints:** The six-digit verification code is never stored in plaintext, expires after 10 minutes, and permits at most five incorrect attempts. Sending a new code replaces the prior hash and expiry and resets attempts. `lastSentAt` enforces a 60-second resend cooldown atomically across registration and resend requests. A successful new signup creates the User; a successful code for an existing unverified account sets its `emailVerifiedAt`; both consume this row and create a session atomically. A PostgreSQL transaction advisory lock serializes username reservations across API instances, including the permanent User and pending registrations. If email delivery rejects a replacement, the prior pending code and cooldown fields are restored conditionally. Expired rows are deleted at local server startup, by a Neon scheduled Function Trigger every 15 minutes, and during signup requests.
 - **Related requirements:** F-01.
 
 #### Opportunity
@@ -182,7 +189,7 @@ Add search-specific indexes only after choosing the search implementation and co
 
 ## 7. Migrations and seed data
 
-- **Migration approach:** Version database changes with Prisma migrations committed alongside the application changes. Apply migrations deliberately to each environment.
+- **Migration approach:** Version database changes with Prisma migrations committed alongside the application changes. Apply migrations deliberately to each environment. In production, GitHub Actions applies committed migrations to Neon Postgres after verification succeeds and before deploying the Neon Function.
 - **Seed data:** Use fictional development/demo users and content only; keep seed credentials separate from deployed user accounts.
 - **Recovery:** Back up data that matters before applying production migrations. Never rewrite an applied migration to change existing data.
 

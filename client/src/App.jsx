@@ -428,18 +428,22 @@ function App() {
     Boolean(initialRoute.sharedOpportunityId),
   );
   const [sharedOpportunityError, setSharedOpportunityError] = useState("");
+  const [sharedOpportunityRetry, setSharedOpportunityRetry] = useState(0);
   const [myOpportunities, setMyOpportunities] = useState([]);
   const [myOpportunitiesLoading, setMyOpportunitiesLoading] = useState(
     initialRoute.page === "profile" || initialRoute.page === "public-profile",
   );
   const [myOpportunitiesError, setMyOpportunitiesError] = useState("");
+  const [myOpportunitiesRetry, setMyOpportunitiesRetry] = useState(0);
   const [savedOpportunities, setSavedOpportunities] = useState([]);
   const [savedOpportunitiesUserId, setSavedOpportunitiesUserId] = useState("");
   const [savedOpportunitiesError, setSavedOpportunitiesError] = useState("");
+  const [savedOpportunitiesRetry, setSavedOpportunitiesRetry] = useState(0);
   const [outgoingCollaborationRequests, setOutgoingCollaborationRequests] = useState([]);
   const [outgoingCollaborationRequestsUserId, setOutgoingCollaborationRequestsUserId] = useState("");
   const [outgoingCollaborationRequestsLoading, setOutgoingCollaborationRequestsLoading] = useState(false);
   const [outgoingCollaborationRequestsError, setOutgoingCollaborationRequestsError] = useState("");
+  const [outgoingRequestsRetry, setOutgoingRequestsRetry] = useState(0);
   const [sendingCollaborationOpportunityId, setSendingCollaborationOpportunityId] = useState("");
   const [profileTab, setProfileTab] = useState("opportunities");
   const [profileChatRequest, setProfileChatRequest] = useState({ username: "", status: "NONE", direction: "" });
@@ -461,6 +465,7 @@ function App() {
   const [opportunityReturnPage, setOpportunityReturnPage] =
     useState("discover");
   const [profileLoadFailed, setProfileLoadFailed] = useState(false);
+  const [profileLoadRetry, setProfileLoadRetry] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
   const [message, setMessage] = useState(() => {
     const authError = new URLSearchParams(window.location.search).get(
@@ -471,6 +476,8 @@ function App() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [sessionCheckError, setSessionCheckError] = useState("");
+  const [sessionCheckRetry, setSessionCheckRetry] = useState(0);
   const [user, setUser] = useState(null);
   const [collaborationRequestStatusSnapshot, setCollaborationRequestStatusSnapshot] = useState({ userId: "", statuses: new Map() });
   const collaborationRequestStatuses = collaborationRequestStatusSnapshot.userId === user?.id
@@ -750,12 +757,15 @@ function App() {
             setUser(result.user);
             isAuthenticated = Boolean(result.user);
           }
+        } else if (response.status !== 401) {
+          throw new Error("Could not verify your sign-in.");
         }
       } catch {
-        if (isCurrent)
-          setMessage(
-            "Could not reach the server. Check your connection and try again.",
+        if (isCurrent) {
+          setSessionCheckError(
+            "Could not check your sign-in. Check your connection and try again.",
           );
+        }
       } finally {
         if (isCurrent) {
           setIsCheckingSession(false);
@@ -771,7 +781,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [initialRoute.page]);
+  }, [initialRoute.page, sessionCheckRetry]);
 
   useEffect(() => {
     const isPublicProfile = page === "public-profile";
@@ -819,6 +829,7 @@ function App() {
     };
   }, [
     page,
+    profileLoadRetry,
     publicUsername,
     user?.id,
     user?.username,
@@ -1017,7 +1028,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [sharedOpportunityId]);
+  }, [sharedOpportunityId, sharedOpportunityRetry]);
 
   useEffect(() => {
     if (!user?.id) return undefined;
@@ -1044,7 +1055,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [user?.id]);
+  }, [savedOpportunitiesRetry, user?.id]);
 
   useEffect(() => {
     if (!user?.id || isCheckingSession) return undefined;
@@ -1069,7 +1080,7 @@ function App() {
         if (isCurrent) setOutgoingCollaborationRequestsLoading(false);
       });
     return () => { isCurrent = false; };
-  }, [user?.id, isCheckingSession, page, profileTab]);
+  }, [outgoingRequestsRetry, user?.id, isCheckingSession, page, profileTab]);
 
   useEffect(() => {
     if (page !== "profile" && page !== "public-profile") return undefined;
@@ -1106,7 +1117,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [page, publicUsername, user?.id, user?.username, isCheckingSession]);
+  }, [myOpportunitiesRetry, page, publicUsername, user?.id, user?.username, isCheckingSession]);
 
   useEffect(() => {
     if (page !== "public-profile" || !user?.id || !profileData?.username || user.username === profileData.username) return undefined;
@@ -2361,7 +2372,28 @@ function App() {
   if (isCheckingSession) {
     return (
       <main className="auth-page [min-height:100vh] [display:grid] [place-items:center] [padding:32px_20px] [background:#0A0E0C]">
-        <p className="session-loading [color:#c0cece]">Checking sign-in...</p>
+        <p className="session-loading [color:#c0cece]" role="status">Checking sign-in…</p>
+      </main>
+    );
+  }
+
+  if (sessionCheckError) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-page px-5 py-8">
+        <section className="grid w-full max-w-md justify-items-center gap-4 rounded-2xl border border-[#85434b] bg-surface p-6 text-center" role="alert">
+          <p className="m-0 text-sm text-[#ffb6be]">{sessionCheckError}</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setIsCheckingSession(true);
+              setSessionCheckError("");
+              setSessionCheckRetry((attempt) => attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </section>
       </main>
     );
   }
@@ -2526,6 +2558,26 @@ function App() {
     const isLoadingProfile = needsProfile && !profileData && !profileLoadFailed;
     const pageProps = {
       isCheckingSession,
+      handleRetryProfileLoad: () => {
+        setProfileLoadFailed(false);
+        setMessage("");
+        setProfileLoadRetry((attempt) => attempt + 1);
+      },
+      handleRetryMyOpportunities: () => {
+        setMyOpportunitiesError("");
+        setMyOpportunitiesLoading(true);
+        setMyOpportunitiesRetry((attempt) => attempt + 1);
+      },
+      handleRetrySavedOpportunities: () => {
+        setSavedOpportunitiesError("");
+        setSavedOpportunitiesUserId("");
+        setSavedOpportunitiesRetry((attempt) => attempt + 1);
+      },
+      handleRetryOutgoingRequests: () => {
+        setOutgoingCollaborationRequestsError("");
+        setOutgoingCollaborationRequestsLoading(true);
+        setOutgoingRequestsRetry((attempt) => attempt + 1);
+      },
       activeDiscoverFilterCount,
       addOpportunitySkill,
       areDiscoverFiltersOpen,
@@ -2644,6 +2696,10 @@ function App() {
       sharedOpportunityError,
       sharedOpportunityId,
       sharedOpportunityLoading,
+      setSharedOpportunity,
+      setSharedOpportunityError,
+      setSharedOpportunityLoading,
+      setSharedOpportunityRetry,
       user,
       visibleDevelopers,
       visibleOpportunities,

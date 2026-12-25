@@ -32,7 +32,7 @@ Requires same-origin. Accepts `{ "name": "...", "username": "...", "email": "...
 
 `POST /api/auth/register/resend`
 
-Requires same-origin. Accepts `{ "email": "..." }`. Replaces the current code and expiry for an unexpired pending signup, subject to the 60-second send cooldown and the shared request limits. Success returns `resendAfterSeconds`. An absent or expired signup returns `410`; an early resend returns `429` with `error.retryAfterSeconds` and a `Retry-After` header; unavailable email delivery returns `503`; the shared 15-minute throttle also returns `429`. Expired pending registrations are cleaned at server startup and every 15 minutes.
+Requires same-origin. Accepts `{ "email": "..." }`. Replaces the current code and expiry for an unexpired pending signup, subject to the 60-second send cooldown and the shared request limits. Success returns `resendAfterSeconds`. An absent or expired signup returns `410`; an early resend returns `429` with `error.retryAfterSeconds` and a `Retry-After` header; unavailable email delivery returns `503`; the shared 15-minute throttle also returns `429`. Expired pending registrations are cleaned at server startup and every 15 minutes by the local server timer or Neon scheduled Function Trigger.
 
 #### Verify email and create the account
 

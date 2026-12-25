@@ -112,7 +112,7 @@
 
 - [x] Allow a signed-in Google-only member to set a password from the current authenticated session without another Google sign-in.
 - [x] Add route-level coverage for password setup and mismatched confirmation.
-- [ ] Verify the complete password setup flow in the browser.
+- [x] Verify the complete password setup flow in the browser.
 
 ### 2.9 — Create the opportunity data model and API
 
@@ -337,24 +337,25 @@
 
 ## M5 — Release readiness and deployment
 
-**Outcome:** The MVP's core flows are consistent, accessible, and ready to deploy.
+**Outcome:** The MVP's core flows are consistent and accessible, and the production stack is deployed with repeatable release steps.
 
 ### 5.1 — Review authorization and privacy
 
-- [ ] Verify server-side access checks for profiles and opportunities.
-- [ ] Verify server-side access checks for requests and chats.
-- [ ] Verify server-side access checks for Collabspaces and tasks.
-- [ ] Confirm private data is not exposed.
+- [x] Verify server-side access checks for profiles and opportunities.
+- [x] Verify server-side access checks for requests and chats.
+- [x] Verify server-side access checks for Collabspaces and tasks.
+- [x] Close active WebSocket connections when their session expires or is revoked.
+- [x] Confirm private data is not exposed through public profile and opportunity responses.
 
 ### 5.2 — Complete loading, empty, success, and error states
 
-- [ ] Review loading, empty, success, and error states in the main user journeys.
-- [ ] Make failures understandable to users.
+- [x] Review loading, empty, success, and error states in the main user journeys.
+- [x] Make failures understandable to users.
 
 ### 5.3 — Review responsive and accessible behavior
 
-- [ ] Check navigation, forms, and dialogs across screen sizes and keyboard use.
-- [ ] Check chat and taskboard interactions across screen sizes and keyboard use.
+- [x] Check navigation, forms, and dialogs across screen sizes and keyboard use.
+- [x] Check chat and taskboard interactions across screen sizes and keyboard use.
 
 ### 5.4 — Run configured verification
 
@@ -364,44 +365,42 @@
 
 ### 5.5 — Final product and UI review
 
-- [ ] Check the MVP against the approved requirements.
-- [ ] Remove unfinished or out-of-scope interface elements.
+- [x] Check the MVP against the approved requirements.
+- [x] Remove unfinished or out-of-scope interface elements.
 
 ### 5.6 — Prepare production configuration
 
-- [ ] Set production secrets and allowed origins.
-- [ ] Set OAuth callbacks and cookie settings.
-- [ ] Set service URLs.
+- [x] Document production variables, service origins, OAuth callback, and cookie expectations.
+- [x] Set production secrets and allowed origins.
+- [x] Set OAuth callbacks and cookie settings.
+- [x] Set service URLs.
 
 ### 5.7 — Deploy the client and API
 
-- [ ] Deploy the client to Cloudflare Pages.
-- [ ] Deploy the Express API to Render.
+- [x] Connect Cloudflare Pages to GitHub `main` and deploy the client directly on pushes.
+- [x] Configure the Cloudflare GitHub App with access to the Ethio-Dev repository.
+- [x] Configure GitHub Actions to deploy the Express API and WebSocket endpoint as a Neon Function after verification passes.
 
 ### 5.8 — Provision and migrate the production database
 
-- [ ] Configure Neon PostgreSQL.
-- [ ] Run Prisma migrations.
-- [ ] Verify database connectivity.
+- [x] Configure Neon PostgreSQL.
+- [x] Run Prisma migrations in the GitHub Actions production deploy job before deploying the Neon Function.
+- [x] Verify database connectivity.
 
 ### 5.9 — Verify the live release and document operations
 
-- [ ] Check authentication and core user journeys.
-- [ ] Check logs and recovery steps.
-- [ ] Document how to release updates.
+- [x] Check authentication and core user journeys.
+- [x] Check logs and recovery steps.
+- [x] Document how to release updates.
 
 ## Release checklist
 
 Use this checklist when assessing release readiness. Run checks that apply and report anything that could not be run.
 
-- [ ] Requirements agreed for this release are implemented and verified.
-- [ ] Relevant automated tests pass.
-- [ ] Linting, type checks, and production build pass where configured.
-- [ ] Authorization, validation, and error handling have been reviewed.
-- [ ] Relevant loading, empty, success, and error states are handled.
-- [ ] Documentation and environment examples are up to date.
-- [ ] Deployment, data migration, and rollback steps are understood where applicable.
-
-## Blockers and deferred work
-
-Record these only when they exist. Keep explicitly out-of-scope work in `docs/PRD.md` rather than duplicating it here.
+- [x] Requirements agreed for this release are implemented and verified.
+- [x] Relevant automated tests pass.
+- [x] Linting, type checks, and production build pass where configured.
+- [x] Authorization, validation, and error handling have been reviewed.
+- [x] Relevant loading, empty, success, and error states are handled.
+- [x] Documentation and environment examples are up to date.
+- [x] Deployment, data migration, and rollback steps are understood where applicable.
