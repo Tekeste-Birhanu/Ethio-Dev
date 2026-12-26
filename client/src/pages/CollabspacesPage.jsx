@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Grid2X2, List, PanelRight, Plus, Search, X } from "lucide-react";
-import { ConfirmDialog, modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
+import { ConfirmDialog, modalBackdropClass, modalBodyClass, modalWidePanelClass, Avatar } from "../components/ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 import CollabspaceDrawer from "../components/CollabspaceDrawer.jsx";
 import CollabspaceGroupChat from "./CollabspaceGroupChat.jsx";
@@ -57,27 +57,9 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
         className="ml-auto flex shrink-0 items-center pl-2"
         aria-label={`${members.length} active members`}
       >
-        {members.slice(0, 3).map((member, index) => {
-          const initials = (member.name || member.username || "?")
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((part) => part.charAt(0).toUpperCase())
-            .join("");
-          const avatarColors = [
-            "bg-[#243958] text-[#9cc4ff]",
-            "bg-[#514323] text-[#f4d56d]",
-            "bg-[#183b2f] text-[#8ce6b7]",
-          ];
-          return (
-            <span
-              className={`-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] text-xs font-semibold ${avatarColors[index % avatarColors.length]}`}
-              key={member.id}
-              aria-hidden="true"
-            >
-              {initials}
-            </span>
-          );
-        })}
+        {members.slice(0, 3).map((member) => (
+            <Avatar key={member.id} name={member.name || member.username} size={32} className="-ml-2 first:ml-0 text-xs" />
+          ))}
         {members.length > 3 && (
           <span className="-ml-2 grid size-9 place-items-center rounded-full border-2 border-[#0b110e] bg-[#26332d] text-xs font-semibold text-[#c5d3cb]">
             +{members.length - 3}
@@ -93,7 +75,7 @@ function CollabspaceItem({ collabspace, isSelected, onOpen }) {
         </span>
       )}
       <span
-        className="grid size-8 shrink-0 place-items-center rounded-[9px] text-[#597067] transition hover:translate-x-0.5"
+        className="grid size-8 shrink-0 place-items-center rounded-[9px] text-[#597067] transition-colors hover:text-ink"
         aria-hidden="true"
       >
         <ChevronRight className="size-[18px]" aria-hidden="true" strokeWidth={1.8} />
@@ -135,27 +117,9 @@ function CollabspaceCard({ collabspace, onOpen }) {
           className="flex shrink-0 items-center pl-1"
           aria-label={`${members.length} active members`}
         >
-          {members.slice(0, 3).map((member, index) => {
-            const initials = (member.name || member.username || "?")
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part.charAt(0).toUpperCase())
-              .join("");
-            const colors = [
-              "bg-[#243958] text-[#9cc4ff]",
-              "bg-[#514323] text-[#f4d56d]",
-              "bg-[#183b2f] text-[#8ce6b7]",
-            ];
-            return (
-              <span
-                className={`-ml-2 first:ml-0 grid size-7 place-items-center rounded-full border-2 border-[#0b110e] text-xs font-semibold ${colors[index % colors.length]}`}
-                key={member.id}
-                aria-hidden="true"
-              >
-                {initials}
-              </span>
-            );
-          })}
+          {members.slice(0, 3).map((member) => (
+            <Avatar key={member.id} name={member.name || member.username} size={32} className="-ml-2 first:ml-0 text-xs" />
+          ))}
         </span>
       </span>
     </button>
@@ -207,6 +171,9 @@ export default function CollabspacesPage({
   const [muteError, setMuteError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
+  const [isDrawerOverlay, setIsDrawerOverlay] = useState(
+    () => window.matchMedia("(max-width: 1024px)").matches,
+  );
   const setCollabspaceDrawerOpen = useCallback((open) => {
     setIsDrawerOpen(open);
     writeStoredCollabspaceDrawerOpen(open);
@@ -216,15 +183,15 @@ export default function CollabspacesPage({
     [setCollabspaceDrawerOpen],
   );
 
-  // Close drawer on Escape
   useEffect(() => {
-    if (!isDrawerOpen) return undefined;
-    const handler = (e) => {
-      if (e.key === "Escape") closeDrawer();
+    const mediaQuery = window.matchMedia("(max-width: 1024px)");
+    const closeOnMobile = (event) => {
+      setIsDrawerOverlay(event.matches);
+      setIsDrawerOpen(false);
     };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [isDrawerOpen, closeDrawer]);
+    mediaQuery.addEventListener("change", closeOnMobile);
+    return () => mediaQuery.removeEventListener("change", closeOnMobile);
+  }, []);
 
   const selectedTab =
     tabSelection.collabspaceId === selectedId ? tabSelection.tab : "chat";
@@ -590,7 +557,7 @@ export default function CollabspacesPage({
 
   return (
     <div
-      className={`min-w-0 bg-page text-ink ${selectedId ? "flex h-full min-h-0 w-full flex-col overflow-hidden max-[760px]:h-[calc(100dvh-68px-env(safe-area-inset-bottom))] max-[760px]:px-0 max-[760px]:pt-0 max-[760px]:pb-0 max-[1024px]:mx-auto max-[1024px]:max-w-[1200px] min-[761px]:max-[1024px]:px-8 min-[761px]:max-[1024px]:pt-4 min-[761px]:max-[1024px]:pb-4 min-[1025px]:max-w-none" : "mx-auto min-h-[100dvh] w-full max-w-[1200px] px-8 pt-4 pb-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]"}`}
+      className={`min-w-0 bg-page text-ink ${selectedId ? "flex h-full min-h-0 w-full flex-col overflow-hidden max-[760px]:h-[calc(100dvh-68px-env(safe-area-inset-bottom))] max-[760px]:px-0 max-[760px]:pt-0 max-[760px]:pb-0 max-[1024px]:mx-auto max-[1024px]:max-w-[1200px] min-[761px]:max-[1024px]:px-8 min-[761px]:max-[1024px]:pt-4 min-[761px]:max-[1024px]:pb-4 min-[1025px]:max-w-none" : "mx-auto min-h-[100dvh] w-full max-w-[964px] px-8 pt-8 pb-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]"}`}
     >
       <ConfirmDialog confirmation={confirmation} onClose={closeConfirmation} />
       {selectedId ? (
@@ -611,18 +578,18 @@ export default function CollabspacesPage({
               </button>
             </div>
           ) : selected?.id !== selectedId ? (
-            <p
-              className="rounded-xl border border-[#303a3e] p-6 text-center text-muted"
-              role="status"
-            >
-              Loading Collabspace…
-            </p>
+            <div className="workspace-loading" role="status" aria-label="Loading Collabspace">
+              <div className="workspace-loading-header"><span className="ui-skeleton size-11 rounded-full" /><span className="ui-skeleton h-5 w-40 rounded" /></div>
+              <div className="workspace-loading-tabs"><span className="ui-skeleton h-4 w-14 rounded" /><span className="ui-skeleton h-4 w-14 rounded" /></div>
+              <div className="workspace-loading-body"><ContentSkeleton rows={3} label="Loading messages" /></div>
+              <div className="workspace-loading-composer ui-skeleton" />
+            </div>
           ) : (
             <>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <header className="shrink-0 border-b border-[#293236] bg-page max-[760px]:pt-[env(safe-area-inset-top)]">
                 {/* Space name and conversation controls */}
-                <div className="flex min-h-[52px] items-center gap-2 px-3 pt-2 min-[761px]:px-4 min-[761px]:pt-3">
+                <div className="workspace-header-row flex min-h-[52px] items-center gap-2 px-3 pt-2 min-[761px]:pt-3">
                   <button
                     className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     type="button"
@@ -652,7 +619,7 @@ export default function CollabspacesPage({
                 </div>
                 {/* Row 2: underline tabs (Chat, Tasks) */}
                 <div
-                  className="flex"
+                  className="ui-tabs workspace-tabs flex"
                   role="tablist"
                   aria-label="Collabspace sections"
                 >
@@ -675,7 +642,7 @@ export default function CollabspacesPage({
                       role="tab"
                       tabIndex={selectedTab === key ? 0 : -1}
                       aria-selected={selectedTab === key}
-                      className={`flex-1 border-0 bg-transparent py-3 text-center text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${selectedTab === key ? "border-b-2 border-accent text-accent" : "border-b-2 border-transparent text-muted hover:text-ink"}`}
+                      className={`border-0 bg-transparent py-3 text-center text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${selectedTab === key ? "border-b-2 border-accent text-accent" : "border-b-2 border-transparent text-muted hover:text-ink"}`}
                       onClick={() =>
                         setTabSelection({
                           collabspaceId: selected.id,
@@ -754,6 +721,7 @@ export default function CollabspacesPage({
               <CollabspaceDrawer
                 key={`${selected.id}-${isDrawerOpen ? "open" : "closed"}`}
                 open={isDrawerOpen}
+                overlay={isDrawerOverlay}
                 onClose={closeDrawer}
                 selected={selected}
                 user={user}
@@ -800,9 +768,9 @@ export default function CollabspacesPage({
                 >
                   Create a Collabspace
                 </h2>
-                <div className="flex flex-wrap items-end gap-3">
+                <div className="grid gap-3">
                   <label
-                    className="grid min-w-[220px] flex-1 gap-2 text-sm font-semibold"
+                    className="grid min-w-0 gap-2 text-sm font-semibold"
                     htmlFor="new-collabspace-name"
                   >
                     Name
@@ -819,7 +787,7 @@ export default function CollabspacesPage({
                       value={newCollabspaceName}
                     />
                   </label>
-                  <div className="flex shrink-0 gap-3">
+                  <div className="flex justify-end gap-3">
                     <button
                       className="min-h-11 rounded-xl border border-[#354044] bg-transparent px-4 font-semibold text-ink hover:bg-[#20292d]"
                       type="button"
@@ -849,14 +817,14 @@ export default function CollabspacesPage({
             </div>
           )}
           <section
-            className="mx-auto mt-2 w-full max-w-none"
+            className="mx-auto w-full max-w-none"
             aria-label="Collabspaces"
           >
             <h1 className="sr-only">Collabspaces</h1>
             <div className="mb-6">
               <div className="flex items-center gap-3">
                 {!isLoading && !errorState.key && collabspaces.length > 0 ? (
-                  <label className="relative min-w-0 flex-1 max-w-[360px]">
+                  <label className="relative min-w-0 flex-1">
                     <span className="sr-only">Search spaces</span>
                     <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
                     <input
@@ -881,7 +849,7 @@ export default function CollabspacesPage({
                     )}
                   </label>
                 ) : null}
-                {!isLoading && !errorState.key && collabspaces.length > 0 && (
+                {!isLoading && !errorState.key && collabspaces.length > 1 && (
                   <div
                     className="flex h-11 items-center gap-1 rounded-xl border border-[#29332f] bg-[#101713] p-1"
                     role="group"
@@ -979,10 +947,11 @@ export default function CollabspacesPage({
                 )}
               </>
             ) : (
-              <p className="m-0 rounded-2xl border border-[#21332b] bg-[#101512] p-6 text-center text-muted">
-                You are not a member of any Collabspaces yet. Create a
-                Collabspace to get started.
-              </p>
+              <div className="ui-empty-state" role="status">
+                <h2>No collabspaces yet</h2>
+                <p>Create a space to start working with your team.</p>
+                <button type="button" className="min-h-11 rounded-xl bg-button px-4 font-semibold text-ink" onClick={() => { setCreateError(""); setIsCreateOpen(true); }}>Create collabspace</button>
+              </div>
             )}
           </section>
         </div>

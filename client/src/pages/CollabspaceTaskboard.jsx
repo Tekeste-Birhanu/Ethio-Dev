@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
-import { Button, ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass } from "../components/ui.jsx";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X, MoreVertical } from "lucide-react";
+import { Button, ConfirmDialog, modalBodyClass, modalCompactPanelClass, modalSheetBackdropClass, modalWidePanelClass, modalBackdropClass } from "../components/ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 const columns = [
@@ -41,7 +41,8 @@ function TaskCard({ task, onOpen, canMove, onTaskDragStart, onDragEnd, isMoving 
 function TaskColumn({ column, tasks, onOpenTask, onCreateTask, onMoveTask, onTaskDragStart, onTaskDragEnd, canMoveTask, draggedTaskId, dropTargetStatus, setDropTargetStatus, movingTaskId }) {
   return (
     <section
-      className={`grid min-w-0 content-start gap-3 rounded-xl border border-[#20352b] bg-[rgb(12_20_16_/_72%)] p-3 transition-colors md:min-h-[360px] ${dropTargetStatus === column.id ? "border-[#45BD76] bg-[#14221f]" : "hover:border-[#2d493b]"}`}
+      className={`task-column grid min-w-0 content-start gap-3 rounded-xl border border-[#20352b] bg-[rgb(12_20_16_/_72%)] p-3 transition-colors md:min-h-[360px] ${dropTargetStatus === column.id ? "border-[#45BD76] bg-[#14221f]" : "hover:border-[#2d493b]"}`}
+      data-empty={tasks.length === 0}
       aria-label={`${column.label} tasks`}
       onDragOver={(event) => {
         if (!draggedTaskId) return;
@@ -60,7 +61,7 @@ function TaskColumn({ column, tasks, onOpenTask, onCreateTask, onMoveTask, onTas
       }}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-ink"><span className={`size-2 rounded-full ${column.color}`} aria-hidden="true" />{column.label}<span className="text-xs font-normal text-muted">{tasks.length}</span></h3>
+        <h3 className="task-column-heading m-0 flex items-center gap-2 text-sm font-semibold text-ink"><span className={`size-2 rounded-full ${column.color}`} aria-hidden="true" />{column.label}<span className="text-xs font-normal text-muted">{tasks.length}</span></h3>
         {onCreateTask && <button className="grid size-7 place-items-center rounded-lg border border-[#354044] bg-transparent text-accent hover:bg-[#192125] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" type="button" aria-label={`Add task to ${column.label}`} title="Add task" onClick={() => onCreateTask(column.id)}><Plus aria-hidden="true" className="size-3.5" /></button>}
       </div>
       {tasks.length ? (
@@ -68,7 +69,7 @@ function TaskColumn({ column, tasks, onOpenTask, onCreateTask, onMoveTask, onTas
           {tasks.map((task) => <TaskCard key={task.id} task={task} onOpen={onOpenTask} canMove={canMoveTask(task)} onTaskDragStart={onTaskDragStart} onDragEnd={onTaskDragEnd} isMoving={movingTaskId === task.id} />)}
         </div>
       ) : (
-        <p className="m-0 rounded-xl border border-dashed border-[#293236] px-4 py-5 text-center text-sm text-muted">No tasks</p>
+        <div className="task-empty"><p className="m-0 rounded-xl border border-dashed border-[#293236] px-4 py-5 text-center text-sm text-muted">No tasks</p>{onCreateTask && <button className="task-empty-add" type="button" onClick={() => onCreateTask(column.id)}><Plus aria-hidden="true" size={16} /> Add task</button>}</div>
       )}
     </section>
   );
@@ -358,6 +359,7 @@ export default function CollabspaceTaskboard({
   const [actionError, setActionError] = useState("");
   const [milestoneDraft, setMilestoneDraft] = useState(null);
   const [isSavingMilestone, setIsSavingMilestone] = useState(false);
+  const isMobileActionSheet = useMobileActionSheet();
   const [openMilestoneMenuId, setOpenMilestoneMenuId] = useState("");
   const [milestoneMenuPosition, setMilestoneMenuPosition] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -492,7 +494,7 @@ export default function CollabspaceTaskboard({
   useEffect(() => {
     if (!openMilestoneMenuId) return undefined;
     const closeMenu = (event) => {
-      if (!milestoneMenuRef.current?.contains(event.target) && !event.target.closest?.("[data-milestone-menu]")) {
+      if (!milestoneMenuRef.current?.contains(event.target) && !event.target.closest?.("[data-milestone-menu], .action-sheet")) {
         setOpenMilestoneMenuId("");
         setMilestoneMenuPosition(null);
       }
@@ -503,7 +505,8 @@ export default function CollabspaceTaskboard({
         setMilestoneMenuPosition(null);
       }
     };
-    const closeOnViewportChange = () => {
+    const closeOnViewportChange = (event) => {
+      if (event.type === "scroll" && event.target.closest?.(".action-sheet")) return;
       setOpenMilestoneMenuId("");
       setMilestoneMenuPosition(null);
     };
@@ -746,8 +749,9 @@ export default function CollabspaceTaskboard({
             const isSelected = milestone.id === selectedMilestoneId || (!selectedMilestoneId && milestone.id === selectedMilestone?.id);
             return (
               <div
-                className={`relative flex min-w-0 ${isDrawerOpen ? "w-48 max-w-[70vw] shrink-0" : "w-48 xl:w-full xl:shrink"} items-center rounded-lg ${isSelected ? "bg-[#1b302c] text-accent" : ""}`}
+                className={`taskboard-milestone relative flex w-auto max-w-[min(320px,80vw)] min-w-0 shrink-0 items-center rounded-lg ${isSelected ? "bg-[#1b302c] text-accent" : ""}`}
                 key={milestone.id}
+                title={milestone.name}
               >
                 <button
                   className={`flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-l-lg px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${isSelected ? "bg-[#1b302c] text-accent" : "bg-transparent text-muted hover:bg-[#192125] hover:text-ink"}`}
@@ -755,7 +759,7 @@ export default function CollabspaceTaskboard({
                   aria-pressed={isSelected}
                   onClick={() => { setSelectedMilestoneId(milestone.id); setSelectedStatus("TODO"); setOpenMilestoneMenuId(""); }}
                 >
-                  <span className="truncate">{milestone.name}</span>
+                  <span className="min-w-0 break-words text-left">{milestone.name}</span>
                 </button>
                 {canManage && <button className={`grid size-10 shrink-0 place-items-center rounded-r-lg border-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${isSelected ? "bg-[#1b302c] text-accent" : "bg-transparent text-muted hover:bg-[#192125] hover:text-ink"}`} type="button" aria-label={`Actions for ${milestone.name}`} aria-haspopup="menu" aria-expanded={openMilestoneMenuId === milestone.id} aria-controls={`milestone-menu-${milestone.id}`} onClick={(event) => {
                   if (openMilestoneMenuId === milestone.id) {
@@ -766,14 +770,22 @@ export default function CollabspaceTaskboard({
                   const rect = event.currentTarget.getBoundingClientRect();
                   setOpenMilestoneMenuId(milestone.id);
                   setMilestoneMenuPosition({ top: Math.min(rect.bottom + 4, window.innerHeight - 96), left: Math.max(8, Math.min(rect.right - 176, window.innerWidth - 184)) });
-                }}><MoreHorizontal aria-hidden="true" className="size-5" /></button>}
+                }}><MoreVertical aria-hidden="true" className="size-5" /></button>}
               </div>
             );
           })}
         </nav>
       </aside>
       <div className="grid min-w-0 content-start gap-4 p-4 md:p-5 xl:pr-0">
-      {openMilestoneMenuId && milestoneMenuPosition && createPortal(
+      {openMilestoneMenuId && isMobileActionSheet && <ActionSheet open title="Milestone actions" onClose={() => { setOpenMilestoneMenuId(""); setMilestoneMenuPosition(null); }}>
+        <button type="button" onClick={() => openMilestoneDialog(milestones.find((milestone) => milestone.id === openMilestoneMenuId))}>Rename</button>
+        <button type="button" data-destructive="true" onClick={() => {
+          const milestone = milestones.find((item) => item.id === openMilestoneMenuId);
+          setOpenMilestoneMenuId(""); setMilestoneMenuPosition(null);
+          if (milestone) requestMilestoneDelete(milestone);
+        }}>Delete</button>
+      </ActionSheet>}
+      {openMilestoneMenuId && !isMobileActionSheet && milestoneMenuPosition && createPortal(
         <div className="fixed z-[90] grid min-w-44 rounded-xl border border-[#303a3e] bg-[#172024] p-1 shadow-xl" data-milestone-menu id={`milestone-menu-${openMilestoneMenuId}`} role="menu" style={milestoneMenuPosition}>
           <button className="min-h-10 rounded-lg border-0 bg-transparent px-3 text-left text-sm text-ink hover:bg-[#20292d]" type="button" role="menuitem" onClick={() => openMilestoneDialog(milestones.find((milestone) => milestone.id === openMilestoneMenuId))}>Rename</button>
           <button className="min-h-10 rounded-lg border-0 bg-transparent px-3 text-left text-sm text-[#ff9aa5] hover:bg-[#302124]" type="button" role="menuitem" onClick={() => {
@@ -911,8 +923,8 @@ export default function CollabspaceTaskboard({
       )}
 
       {milestoneDraft && (
-        <div className={modalSheetBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }}>
-          <form ref={milestoneDialogRef} className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4 max-[600px]:h-dvh max-[600px]:max-h-dvh max-[600px]:w-full max-[600px]:rounded-none max-[600px]:border-0`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
+        <div className={modalBackdropClass} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMilestoneDialog(); }}>
+          <form ref={milestoneDialogRef} className={`${modalCompactPanelClass} ${modalBodyClass} grid content-start gap-4`} onSubmit={saveMilestone} role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title">
             <div className="flex items-start justify-between gap-4">
               <h2 className="m-0 text-lg font-semibold text-ink" id="milestone-dialog-title">{milestoneDraft.id ? "Rename milestone" : "Add milestone"}</h2>
               <button className="grid size-9 shrink-0 place-items-center rounded-lg border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink" type="button" aria-label="Close milestone dialog" disabled={isSavingMilestone} onClick={closeMilestoneDialog}><X aria-hidden="true" className="size-5" /></button>

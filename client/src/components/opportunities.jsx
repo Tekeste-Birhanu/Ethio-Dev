@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Bookmark, MapPin, MessageCircle, Share2, X } from "lucide-react";
-import { Button, ModalCloseButton, ModalFooter, ModalHeader } from "./ui.jsx";
+import { ActionSheet, MobileSheetGrip } from "./ActionSheet.jsx";
+import { Avatar, Button, Chip, ModalCloseButton, ModalFooter, ModalHeader } from "./ui.jsx";
 import {
   experienceOptions,
   getProfileRoleLabel,
@@ -208,6 +209,7 @@ function OpportunityCard({
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [hasLongDescription, setHasLongDescription] = useState(false);
   const [isOwnerMenuOpen, setIsOwnerMenuOpen] = useState(false);
+  const [isOwnerSheetOpen, setIsOwnerSheetOpen] = useState(false);
   const [isRequestComposerOpen, setIsRequestComposerOpen] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
   const [requestError, setRequestError] = useState("");
@@ -291,15 +293,66 @@ function OpportunityCard({
     };
   }, [isOwnerMenuOpen]);
 
+  function closeOwnerActions() {
+    if (ownerMenuRef.current) ownerMenuRef.current.open = false;
+    setIsOwnerSheetOpen(false);
+  }
+  const ownerActions = (<>
+              <button
+                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
+                type="button"
+                onClick={() => {
+                  closeOwnerActions();
+                  onEdit(opportunity);
+                }}
+              >
+                Edit
+              </button>
+              {statusActions.map(([status, label]) => (
+                <button
+                  className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
+                  type="button"
+                  key={status}
+                  onClick={() => {
+                    closeOwnerActions();
+                    onStatusChange(opportunity, status);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
+                type="button"
+                onClick={() => {
+                  closeOwnerActions();
+                  onToggleComments(opportunity);
+                }}
+              >
+                Turn comments {opportunity.commentsEnabled ? "off" : "on"}
+              </button>
+              <button
+                data-destructive="true"
+                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#ff9a9a] hover:bg-[#222b2f]"
+                type="button"
+                onClick={() => {
+                  closeOwnerActions();
+                  onDelete(opportunity);
+                }}
+              >
+                Delete
+              </button>
+  </>);
+
   return (
     <article className="opportunity-card relative min-w-0 border-0 bg-transparent px-5 py-5 after:absolute after:bottom-0 after:left-5 after:h-px after:w-[min(72ch,calc(100%-40px))] after:bg-[#252d31] after:content-[''] last:after:hidden max-[760px]:px-4 max-[760px]:after:left-4 max-[760px]:after:w-[min(72ch,calc(100%-32px))]">
       <header className="opportunity-card-author flex min-w-0 items-center gap-3">
         <a
-          className="opportunity-card-avatar grid size-11 shrink-0 place-items-center rounded-full border border-border bg-page font-semibold text-muted no-underline max-[760px]:size-10"
+          className="opportunity-card-avatar shrink-0 no-underline"
           href={`/profile/${encodeURIComponent(opportunity.owner.username)}`}
           aria-label={`${opportunity.owner.name}'s profile`}
         >
-          {opportunity.owner.name.slice(0, 1).toUpperCase()}
+          <Avatar name={opportunity.owner.name} size={40} />
         </a>
         <div className="opportunity-card-identity grid min-w-0 gap-[3px]">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0">
@@ -336,56 +389,21 @@ function OpportunityCard({
             <summary
               className="[display:grid] [width:34px] [height:34px] [place-items:center] [border-radius:50%] [color:#aebabb] [font-size:18px] [font-weight:600] [letter-spacing:1px] [line-height:1] [list-style:none] [cursor:pointer]"
               aria-label="Opportunity actions"
+              onClick={(event) => {
+                if (window.matchMedia("(max-width: 600px)").matches) {
+                  event.preventDefault();
+                  setIsOwnerSheetOpen(true);
+                }
+              }}
             >
               •••
             </summary>
             <div className="opportunity-owner-menu-items absolute right-0 top-[calc(100%+6px)] grid min-w-44 rounded-[10px] border border-[#303a3d] bg-[#171e22] p-[5px] shadow-[0_12px_28px_rgb(0_0_0_/_35%)]">
-              <button
-                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
-                type="button"
-                onClick={() => {
-                  ownerMenuRef.current.open = false;
-                  onEdit(opportunity);
-                }}
-              >
-                Edit
-              </button>
-              {statusActions.map(([status, label]) => (
-                <button
-                  className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
-                  type="button"
-                  key={status}
-                  onClick={() => {
-                    ownerMenuRef.current.open = false;
-                    onStatusChange(opportunity, status);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#e1e8e8] hover:bg-[#222b2f]"
-                type="button"
-                onClick={() => {
-                  ownerMenuRef.current.open = false;
-                  onToggleComments(opportunity);
-                }}
-              >
-                Turn comments {opportunity.commentsEnabled ? "off" : "on"}
-              </button>
-              <button
-                className="cursor-pointer whitespace-nowrap rounded-md border-0 bg-transparent px-2.5 py-[9px] text-left text-[#ff9a9a] hover:bg-[#222b2f]"
-                type="button"
-                onClick={() => {
-                  ownerMenuRef.current.open = false;
-                  onDelete(opportunity);
-                }}
-              >
-                Delete
-              </button>
+              {ownerActions}
             </div>
           </details>
         )}
+        {isOwner && <ActionSheet open={isOwnerSheetOpen} title="Opportunity actions" onClose={closeOwnerActions}>{ownerActions}</ActionSheet>}
       </header>
       <div className="opportunity-card-copy relative mt-4 max-w-[72ch] max-[760px]:mt-4">
         <p
@@ -435,12 +453,11 @@ function OpportunityCard({
             <div className="flex min-w-0 max-w-full items-center">
               <ul className="flex flex-wrap gap-[7px]" aria-label="Categories">
                 {categories.map((category) => (
-                  <li
-                    className="border border-[#303a3e] bg-[#1b2420] px-2 py-1 text-xs text-[#c2ccc5] [border-radius:4px]"
+                  <Chip as="li"
                     key={category}
                   >
                     {category}
-                  </li>
+                  </Chip>
                 ))}
               </ul>
             </div>
@@ -449,12 +466,11 @@ function OpportunityCard({
             <div className="flex min-w-0 max-w-full items-center">
               <ul className="flex flex-wrap gap-[7px]" aria-label="Skills sought">
                 {opportunity.skillsSought.map((skill) => (
-                  <li
-                    className="border border-[#28634f] bg-[#173d2c] px-2 py-1 text-xs text-[#75d6a1] [border-radius:4px]"
+                  <Chip as="li" tone="skill"
                     key={skill}
                   >
                     {skill}
-                  </li>
+                  </Chip>
                 ))}
               </ul>
             </div>
@@ -623,6 +639,39 @@ function OpportunityCard({
   );
 }
 
+function CommentActions({ canEdit, disabled, deleting, onEdit, onDelete }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const detailsRef = useRef(null);
+  function close() {
+    if (detailsRef.current) detailsRef.current.open = false;
+    setSheetOpen(false);
+  }
+  const actions = <>
+    {canEdit && <button type="button" onClick={() => { close(); onEdit(); }}>Edit</button>}
+    <button type="button" data-destructive="true" className="comment-menu-delete" disabled={disabled}
+      onClick={() => { close(); onDelete(); }}>{deleting ? "Deleting..." : "Delete"}</button>
+  </>;
+  return <>
+    <details ref={detailsRef} className="comment-menu group [&_summary::-webkit-details-marker]:hidden relative ml-auto"
+      onToggle={(event) => {
+        if (!event.currentTarget.open) return;
+        const rect = event.currentTarget.querySelector("summary").getBoundingClientRect();
+        const menu = event.currentTarget.querySelector(".comment-menu-items");
+        const width = menu.getBoundingClientRect().width || 126;
+        const height = menu.getBoundingClientRect().height || 96;
+        menu.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
+        menu.style.top = `${rect.bottom + height + 8 <= window.innerHeight ? rect.bottom + 4 : Math.max(8, rect.top - height - 4)}px`;
+      }}>
+      <summary className="grid size-8 cursor-pointer list-none place-items-center rounded-full font-semibold text-muted"
+        aria-label="Comment actions" onClick={(event) => {
+          if (window.matchMedia("(max-width: 600px)").matches) { event.preventDefault(); setSheetOpen(true); }
+        }}>•••</summary>
+      <div className="comment-menu-items fixed z-[1000] grid min-w-[126px] rounded-xl border border-border bg-surface p-1 [&>button]:rounded-lg [&>button]:px-3 [&>button]:py-2 [&>button]:text-left">{actions}</div>
+    </details>
+    <ActionSheet open={sheetOpen} title="Comment actions" onClose={close}>{actions}</ActionSheet>
+  </>;
+}
+
 function CommentsDialog({
   opportunity,
   user,
@@ -670,6 +719,7 @@ function CommentsDialog({
   useEffect(() => {
     const closeOnEscape = (event) => {
       if (event.key !== "Escape") return;
+      if (document.querySelector(".action-sheet")) return;
       const openMenu = document.querySelector(".comment-menu[open]");
       if (openMenu) {
         openMenu.open = false;
@@ -792,12 +842,12 @@ function CommentsDialog({
       }}
     >
       <section
-        className="profile-edit-modal [&::-webkit-scrollbar]:hidden max-[600px]:[&:not(.confirmation-modal)]:w-full max-[600px]:[&:not(.confirmation-modal)]:max-w-none max-[600px]:[&:not(.confirmation-modal)]:h-dvh max-[600px]:[&:not(.confirmation-modal)]:max-h-dvh max-[600px]:[&:not(.confirmation-modal)]:rounded-none max-[600px]:[&:not(.confirmation-modal)]:border-0 max-[600px]:[&:not(.confirmation-modal)]:p-0 comments-modal [width:min(100%,_760px)] [max-height:min(88vh,_820px)] [max-height:min(88dvh,_820px)] [display:flex] [flex-direction:column] [overflow:hidden] [padding:0] [border:1px_solid_#303a3e] [border-radius:18px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_45%)] [scrollbar-width:none] [width:min(100%,_560px)]"
+        className="profile-edit-modal [&::-webkit-scrollbar]:hidden max-[600px]:[&:not(.confirmation-modal)]:w-full max-[600px]:[&:not(.confirmation-modal)]:max-w-none max-[600px]:[&:not(.confirmation-modal)]:h-dvh max-[600px]:[&:not(.confirmation-modal)]:max-h-dvh max-[600px]:[&:not(.confirmation-modal)]:rounded-none max-[600px]:[&:not(.confirmation-modal)]:border-0 max-[600px]:[&:not(.confirmation-modal)]:p-0 comments-modal mobile-sheet-surface [width:min(100%,_760px)] [max-height:min(88vh,_820px)] [max-height:min(88dvh,_820px)] [display:flex] [flex-direction:column] [overflow:hidden] [padding:0] [border:1px_solid_#303a3e] [border-radius:18px] [background:#151C18] [box-shadow:0_24px_80px_rgb(0_0_0_/_45%)] [scrollbar-width:none] [width:min(100%,_560px)]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="comments-heading"
       >
-        <div className="comments-sheet-handle" aria-hidden="true" />
+        <MobileSheetGrip className="comments-sheet-handle" aria-hidden="true" tabIndex={-1} />
         <ModalHeader>
           <div className="comments-modal-title">
             <h2
@@ -905,77 +955,17 @@ function CommentsDialog({
                       )}
                     </div>
                     {user && (user.id === comment.author.id || isOwner) && (
-                      <details
-                        className="comment-menu group [&_summary::-webkit-details-marker]:hidden [position:relative] [flex:0_0_auto] [margin-left:auto]"
-                        onToggle={(event) => {
-                          if (!event.currentTarget.open) return;
-                          const rect = event.currentTarget
-                            .querySelector("summary")
-                            .getBoundingClientRect();
-                          const menuWidth = 126;
-                          const left = Math.max(
-                            8,
-                            Math.min(
-                              rect.right - menuWidth,
-                              window.innerWidth - menuWidth - 8,
-                            ),
-                          );
-                          const top = Math.max(
-                            8,
-                            Math.min(rect.bottom + 4, window.innerHeight - 96),
-                          );
-                          event.currentTarget.style.setProperty(
-                            "--comment-menu-left",
-                            `${left}px`,
-                          );
-                          event.currentTarget.style.setProperty(
-                            "--comment-menu-top",
-                            `${top}px`,
-                          );
+                      <CommentActions
+                        canEdit={user.id === comment.author.id && editingCommentId !== comment.id}
+                        disabled={deletingCommentId === comment.id || editingCommentId === comment.id}
+                        deleting={deletingCommentId === comment.id}
+                        onEdit={() => {
+                          setEditingCommentId(comment.id);
+                          setEditDraft(comment.text);
+                          setError("");
                         }}
-                      >
-                        <summary
-                          className="[display:grid] [width:32px] [height:32px] [place-items:center] [border-radius:50%] [color:#aebbbd] [cursor:pointer] [font-weight:600] [letter-spacing:1px] [list-style:none] [&::-webkit-details-marker]:hidden hover:[background:#222d31] hover:[color:#edf3f4] group-open:[background:#222d31] group-open:[color:#edf3f4]"
-                          aria-label="Comment actions"
-                        >
-                          •••
-                        </summary>
-                        <div className="comment-menu-items [&>button]:[padding:8px_10px] [&>button]:[border:0] [&>button]:[border-radius:7px] [&>button]:[background:transparent] [&>button]:[color:#dce5e6] [&>button]:[cursor:pointer] [&>button]:[font:inherit] [&>button]:[text-align:left] [&>button:hover]:bg-[#222d31] [&>button:disabled]:cursor-wait [&>button:disabled]:opacity-60 [position:fixed] [z-index:1000] [top:var(--comment-menu-top,_0)] [left:var(--comment-menu-left,_0)] [display:grid] [min-width:126px] [padding:5px] [border:1px_solid_#303a3e] [border-radius:10px] [background:#151C18] [box-shadow:0_10px_28px_rgb(0_0_0_/_35%)]">
-                          {user.id === comment.author.id &&
-                            editingCommentId !== comment.id && (
-                              <button
-                                className="disabled:[cursor:wait] disabled:[opacity:0.6]"
-                                type="button"
-                                onClick={(event) => {
-                                  event.currentTarget.closest("details").open =
-                                    false;
-                                  setEditingCommentId(comment.id);
-                                  setEditDraft(comment.text);
-                                  setError("");
-                                }}
-                              >
-                                Edit
-                              </button>
-                            )}
-                          <button
-                            className="comment-menu-delete [padding:8px_10px] [border:0] [border-radius:7px] [background:transparent] [color:#dce5e6] [cursor:pointer] [font:inherit] [text-align:left] hover:[background:#222d31] [color:#d88989] disabled:[cursor:wait] disabled:[opacity:0.6]"
-                            type="button"
-                            onClick={(event) => {
-                              event.currentTarget.closest("details").open =
-                                false;
-                              deleteComment(comment);
-                            }}
-                            disabled={
-                              deletingCommentId === comment.id ||
-                              editingCommentId === comment.id
-                            }
-                          >
-                            {deletingCommentId === comment.id
-                              ? "Deleting..."
-                              : "Delete"}
-                          </button>
-                        </div>
-                      </details>
+                        onDelete={() => deleteComment(comment)}
+                      />
                     )}
                   </article>
                 </li>
@@ -1304,11 +1294,11 @@ function OpportunityComposer({
                 </p>
                 {opportunityForm.skillsSought.length > 0 && (
                   <ul
-                    className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-xs [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
+                    className="skill-tag-list"
                     aria-label="Skills needed"
                   >
                     {opportunityForm.skillsSought.map((skill) => (
-                      <li key={skill}>
+                      <Chip as="li" tone="skill" key={skill}>
                         <span>{skill}</span>
                         <button
                           type="button"
@@ -1324,7 +1314,7 @@ function OpportunityComposer({
                         >
                           <X className="size-4" aria-hidden="true" />
                         </button>
-                      </li>
+                      </Chip>
                     ))}
                   </ul>
                 )}

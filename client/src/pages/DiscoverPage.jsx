@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Bell, Plus, Search, SlidersHorizontal } from "lucide-react";
-import { Button } from "../components/ui.jsx";
+import { Button, Input } from "../components/ui.jsx";
 
 import { DeveloperCard } from "../components/profiles.jsx";
 import { OpportunityCard } from "../components/opportunities.jsx";
@@ -128,31 +128,7 @@ export default function DiscoverPage(props) {
       };
 
   const mobileHeaderRef = useRef(null);
-  const mobileSearchInputRef = useRef(null);
-  const mobileSearchButtonRef = useRef(null);
-  const mobileSearchScrollY = useRef(0);
   const lastScrollY = useRef(0);
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-
-  function openMobileSearch() {
-    mobileSearchScrollY.current = window.scrollY;
-    setIsMobileSearchOpen(true);
-  }
-
-  function closeMobileSearch() {
-    setIsMobileSearchOpen(false);
-    requestAnimationFrame(() => {
-      mobileSearchButtonRef.current?.focus({ preventScroll: true });
-      window.scrollTo({ top: mobileSearchScrollY.current, behavior: "auto" });
-    });
-  }
-
-  useEffect(() => {
-    if (!isMobileSearchOpen) return;
-    mobileSearchInputRef.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: mobileSearchScrollY.current, behavior: "auto" });
-  }, [isMobileSearchOpen]);
-
   useEffect(() => {
     const header = mobileHeaderRef.current;
     if (!header) return;
@@ -222,14 +198,14 @@ export default function DiscoverPage(props) {
 
   return (
     <section
-      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(80px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[68px]" : "max-[760px]:pt-4"}`}
+      className={`discover-content mx-auto min-h-[100dvh] w-full max-w-[964px] min-w-0 p-8 max-[760px]:px-4 max-[760px]:pb-[calc(80px+env(safe-area-inset-bottom))] ${user ? "max-[760px]:pt-[68px]" : "max-[760px]:pt-4"}`}
       aria-label={sharedOpportunityId ? undefined : "Discover"}
       aria-labelledby={sharedOpportunityId ? "discover-heading" : undefined}
     >
       {user && (
         <div
           ref={mobileHeaderRef}
-          className="discover-mobile-header fixed inset-x-0 top-0 z-30 hidden h-14 items-center justify-between bg-page px-4 transition-transform duration-200 max-[760px]:flex"
+          className="discover-mobile-header fixed inset-x-0 top-0 z-30 hidden h-14 items-center justify-between bg-page px-4 transition-transform duration-200 motion-reduce:transition-none max-[760px]:flex"
         >
           <button
             className="grid size-11 place-items-center rounded-full border-0 bg-transparent text-[#c0cece] hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -293,8 +269,9 @@ export default function DiscoverPage(props) {
           </div>
         </div>
       )}
+      {!sharedOpportunityId && <h1 className="sr-only" id="discover-page-heading">Discover</h1>}
       <header
-        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " mr-auto w-full max-w-[720px] min-[761px]:max-w-[calc(72ch+40px)] min-[761px]:px-5 max-[760px]:max-w-none max-[760px]:flex-wrap"} max-[760px]:mb-2`}
+        className={`discover-header mb-[10px] flex items-center gap-3${sharedOpportunityId ? " is-shared mb-4 justify-between gap-4" : " mr-auto w-full max-w-[720px] min-[761px]:max-w-[calc(72ch+40px)] min-[761px]:px-5 max-[760px]:max-w-none max-[760px]:flex-wrap"} max-[760px]:mb-2 max-[760px]:flex-wrap`}
       >
         {sharedOpportunityId && (
           <h1
@@ -302,11 +279,6 @@ export default function DiscoverPage(props) {
             id="discover-heading"
           >
             Opportunity
-          </h1>
-        )}
-        {!sharedOpportunityId && (
-          <h1 className="sr-only" id="discover-page-heading">
-            Discover
           </h1>
         )}
         {sharedOpportunityId && user && (
@@ -321,20 +293,17 @@ export default function DiscoverPage(props) {
           </div>
         )}
         {!sharedOpportunityId && (
-          <label className="discover-search min-w-0 flex-1 max-[760px]:hidden">
+          <label className="discover-search min-w-0 flex-1">
             <span className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]">
               {discoverSearchLabel}
             </span>
             <span className="relative block">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
-              <input
+              <Input
                 className="min-h-12 w-full rounded-xl border border-[#303b40] bg-[#141A16] py-[11px] pl-10 pr-[14px] text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
                 type="search"
                 value={discoverQuery}
                 onChange={handleDiscoverQueryChange}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") closeMobileSearch();
-                }}
                 placeholder={discoverSearchLabel}
                 maxLength={100}
               />
@@ -343,75 +312,34 @@ export default function DiscoverPage(props) {
         )}
         {!sharedOpportunityId && (
           <button
-            className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 max-[760px]:hidden ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink hover:bg-[#1b2529]"}`}
+            className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 max-[760px]:size-11 max-[760px]:px-0 ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink hover:bg-[#1b2529]"}`}
             type="button"
+            aria-label="Filters"
             aria-expanded={areDiscoverFiltersOpen}
             aria-controls={
               areDiscoverFiltersOpen ? "discover-filter-panel" : undefined
             }
             onClick={() => setAreDiscoverFiltersOpen((isOpen) => !isOpen)}
           >
-            Filters
+            <SlidersHorizontal aria-hidden="true" className="size-4" /> <span className="max-[760px]:sr-only">Filters</span>
             {activeDiscoverFilterCount > 0 && (
-              <span className="inline-flex size-5 items-center justify-center rounded-full bg-selection text-xs font-semibold text-[#061d16]">
+              <span className="filter-count inline-flex size-5 items-center justify-center rounded-full bg-selection text-xs font-semibold text-[#061d16]">
                 {activeDiscoverFilterCount}
               </span>
             )}
           </button>
         )}
       </header>
-      {!sharedOpportunityId && isMobileSearchOpen && (
-        <div className="mb-2 flex items-center gap-2 min-[761px]:hidden">
-          <label className="discover-search min-w-0 flex-1">
-            <span className="visually-hidden [position:absolute] [width:1px] [height:1px] [overflow:hidden] [clip:rect(0,_0,_0,_0)] [white-space:nowrap] [clip-path:inset(50%)]">
-              {discoverSearchLabel}
-            </span>
-            <span className="relative block">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-[#748486]" />
-              <input
-                ref={mobileSearchInputRef}
-                className="min-h-11 w-full rounded-xl border border-[#303b40] bg-[#141A16] py-2.5 pl-10 pr-3 text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-                type="search"
-                value={discoverQuery}
-                onChange={handleDiscoverQueryChange}
-                placeholder={discoverSearchLabel}
-                maxLength={100}
-              />
-            </span>
-          </label>
-          <button
-            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 ${activeDiscoverFilterCount ? "border-accent/50 bg-selected text-accent-light" : "border-[#303b40] bg-surface text-ink"}`}
-            type="button"
-            aria-expanded={areDiscoverFiltersOpen}
-            aria-controls={areDiscoverFiltersOpen ? "discover-filter-panel" : undefined}
-            onClick={() => setAreDiscoverFiltersOpen((isOpen) => !isOpen)}
-          >
-            <SlidersHorizontal aria-hidden="true" className="size-4" /> Filters
-            {activeDiscoverFilterCount > 0 && (
-              <span className="inline-flex size-5 items-center justify-center rounded-full bg-selection text-xs font-semibold text-[#061d16]">
-                {activeDiscoverFilterCount}
-              </span>
-            )}
-          </button>
-          <button
-            className="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent px-1 text-sm font-semibold text-[#aab8ba] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            type="button"
-            onClick={closeMobileSearch}
-          >
-            Cancel
-          </button>
-        </div>
-      )}
       {!sharedOpportunityId && (
         <>
           {areDiscoverFiltersOpen && (
             <div
-              className={`mb-3 ml-0 mr-auto grid w-full max-w-[720px] min-[761px]:ml-5 min-[761px]:max-w-[72ch] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1 ${isMobileSearchOpen ? "" : "max-[760px]:hidden"}`}
+              className={`mb-3 ml-0 mr-auto grid w-full max-w-[720px] min-[761px]:ml-5 min-[761px]:max-w-[72ch] grid-cols-3 items-end gap-3 rounded-xl border border-border bg-surface p-4 max-[760px]:max-w-none max-[620px]:grid-cols-2 max-[380px]:grid-cols-1 `}
               id="discover-filter-panel"
             >
               <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
                 Skill
-                <input
+                <Input
                   className="min-h-10 w-full rounded-lg border border-[#303b40] bg-[#141A16] px-3 py-2 text-sm text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
                   type="search"
                   value={discoverFilters.skill}
@@ -427,7 +355,7 @@ export default function DiscoverPage(props) {
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-[#aebabb]">
                 City
-                <input
+                <Input
                   className="min-h-10 w-full rounded-lg border border-[#303b40] bg-[#141A16] px-3 py-2 text-sm text-ink placeholder:text-[#82969d] focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
                   type="search"
                   value={discoverFilters.city}
@@ -490,7 +418,7 @@ export default function DiscoverPage(props) {
           )}
           {activeDiscoverFilterCount > 0 && (
             <div
-              className={`mb-3 flex flex-wrap items-center gap-2 ${isMobileSearchOpen ? "" : "max-[760px]:hidden"}`}
+              className={`mb-3 flex flex-wrap items-center gap-2 `}
               aria-label="Active filters"
             >
               {[
@@ -535,15 +463,11 @@ export default function DiscoverPage(props) {
       {!sharedOpportunityId && (
         <div className="discover-controls mt-4 mb-6 flex w-full max-w-[calc(72ch+40px)] flex-nowrap items-stretch justify-between gap-3 px-5 max-[760px]:mt-2 max-[760px]:mb-2 max-[760px]:max-w-none max-[760px]:gap-2 max-[760px]:px-0">
           <nav
-            className="discover-tabs relative grid h-11 w-full max-w-[320px] min-w-0 grid-cols-2 rounded-xl bg-[#141A16] p-1 max-[760px]:max-w-[calc(100vw-84px)]"
+            className="ui-tabs discover-tabs relative grid h-11 w-full max-w-[320px] min-w-0 grid-cols-2 rounded-xl bg-[#141A16] p-1 max-[760px]:max-w-[calc(100vw-84px)]"
             role="tablist"
             aria-orientation="horizontal"
             aria-label="Discover content"
           >
-            <span
-              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#263a2d] transition-transform duration-200 ease-out motion-reduce:transition-none ${discoverTab === "developers" ? "translate-x-full" : "translate-x-0"}`}
-              aria-hidden="true"
-            />
             <button
               className={`relative z-10 min-w-0 cursor-pointer whitespace-nowrap rounded-lg border-0 bg-transparent px-2 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-1 ${discoverTab === "opportunities" ? "is-active font-semibold text-[#d8f2df]" : "font-medium text-[#91a2a5] hover:text-ink"}`}
               type="button"
@@ -573,17 +497,7 @@ export default function DiscoverPage(props) {
               Developers
             </button>
           </nav>
-          {!isMobileSearchOpen && (
-            <button
-              ref={mobileSearchButtonRef}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 self-center rounded-full border-0 bg-transparent px-2 text-[#aab8ba] hover:bg-[#182126] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent min-[761px]:hidden"
-              type="button"
-              aria-label={`Open ${discoverSearchLabel.toLowerCase()}`}
-              onClick={openMobileSearch}
-            >
-              <Search aria-hidden="true" className="size-[21px]" />
-            </button>
-          )}
+
         </div>
       )}
       {message && (
@@ -596,7 +510,7 @@ export default function DiscoverPage(props) {
       )}
       {sharedOpportunityId && sharedOpportunityLoading && (
         <p
-          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
+          className="discover-state ui-empty-state"
           role="status"
         >
           Loading opportunity...
@@ -670,7 +584,7 @@ export default function DiscoverPage(props) {
           </p>
         ) : developersError ? (
           <div
-            className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
+            className="discover-state ui-empty-state"
             role="alert"
           >
             <p className="[margin:0_0_16px]">{developersError}</p>
@@ -694,7 +608,7 @@ export default function DiscoverPage(props) {
                 ))}
               </div>
             ) : (
-              <div className="discover-empty-state [display:grid] [justify-items:center] [gap:14px] [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]">
+              <div className="discover-empty-state ui-empty-state">
                 <p className="[margin:0]">
                   {hasMoreDevelopers
                     ? "More developer profiles are available."
@@ -760,7 +674,7 @@ export default function DiscoverPage(props) {
         </p>
       ) : opportunitiesError ? (
         <div
-          className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
+          className="discover-state ui-empty-state"
           role="alert"
         >
           <p className="[margin:0_0_16px]">{opportunitiesError}</p>
@@ -811,7 +725,7 @@ export default function DiscoverPage(props) {
             </div>
           )}
           {visibleOpportunities.length === 0 && !hasMoreOpportunities && (
-            <div className="discover-empty-state [display:grid] [justify-items:center] [gap:14px] [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]">
+            <div className="discover-empty-state ui-empty-state">
               <p className="[margin:0]">
                 {sharedOpportunityId
                   ? "No other opportunities to show yet."
@@ -840,7 +754,7 @@ export default function DiscoverPage(props) {
           )}
           {loadMoreOpportunitiesError && (
             <div
-              className="discover-state [padding:28px_20px] [border:1px_solid_#252d31] [border-radius:16px] [color:#aebabb] [text-align:center]"
+              className="discover-state ui-empty-state"
               role="alert"
             >
               <p className="[margin:0_0_16px]">{loadMoreOpportunitiesError}</p>

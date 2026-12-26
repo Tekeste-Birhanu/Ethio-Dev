@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useRef, useState } from "react";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
@@ -17,20 +18,52 @@ export const modalFooterClass =
 
 const buttonVariants = {
   primary:
-    "min-h-12 w-full cursor-pointer rounded-xl border-0 bg-button px-4 font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:bg-button-hover hover:enabled:-translate-y-px focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70",
+    "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-button px-4 font-semibold text-[#f4fff7] transition-colors duration-[120ms] hover:enabled:bg-button-hover focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70",
   secondary:
     "inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-[#303a3e] bg-[#1b2327] px-[15px] font-semibold text-ink no-underline hover:border-[#59696c] hover:bg-[#222d31] focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60",
   danger:
     "min-h-11 cursor-pointer rounded-[10px] border border-[#923e48] bg-[#8f303c] px-4 font-[inherit] font-semibold text-[#fff5f5] hover:enabled:border-[#b84b58] hover:enabled:bg-[#a83b48] focus-visible:outline-3 focus-visible:outline-focus focus-visible:outline-offset-3 disabled:cursor-not-allowed disabled:opacity-60",
 };
 
-export function Button({ variant = "secondary", className = "", ...props }) {
+export function Button({ variant = "secondary", density = "regular", className = "", ...props }) {
   return (
     <button
+      data-density={density}
       className={`${buttonVariants[variant]} ${className}`.trim()}
       {...props}
     />
   );
+}
+
+export function Input({ density = "regular", className = "", ...props }) {
+  return <input data-density={density} className={`ui-input ${className}`} {...props} />;
+}
+
+export function Chip({ as: Element = "span", tone = "neutral", className = "", ...props }) {
+  return <Element data-tone={tone} className={`ui-chip ${className}`} {...props} />;
+}
+
+export function PageHeader({ title, id, onBack, backLabel = "Go back", actions, className = "" }) {
+  return <header className={`ui-page-header ${className}`}><div className="flex min-w-0 items-center gap-3">{onBack && <button type="button" className="ui-header-back" onClick={onBack} aria-label={backLabel}><ArrowLeft aria-hidden="true" size={20} /></button>}<h1 id={id} className="ui-page-title">{title}</h1></div>{actions && <div className="ui-header-actions">{actions}</div>}</header>;
+}
+
+export function Avatar({ name = "", size = 40, className = "" }) {
+  const label = name.trim();
+  let hash = 0;
+  for (const character of label.toLowerCase()) hash = (hash * 31 + character.codePointAt(0)) >>> 0;
+  return <span aria-hidden="true" data-tone={hash % 4} className={`ui-avatar ${className}`} style={{ "--avatar-size": `${size}px` }}>{label.charAt(0).toUpperCase() || "U"}</span>;
+}
+
+export function EmptyState({ title, description, action }) {
+  return <div className="ui-empty-state" role="status"><h2>{title}</h2>{description && <p>{description}</p>}{action && <div>{action}</div>}</div>;
+}
+
+export function ChatListSkeleton() {
+  return <div role="status" aria-label="Loading conversations" className="grid gap-2">{Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="flex items-center gap-3 p-3"><span className="ui-skeleton size-10 rounded-full" /><span className="grid flex-1 gap-2"><span className="ui-skeleton h-3 w-2/3 rounded" /><span className="ui-skeleton h-2.5 w-full rounded" /></span></div>)}</div>;
+}
+
+export function NotificationListSkeleton() {
+  return <div role="status" aria-label="Loading notifications" className="grid">{Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="flex items-start gap-3 border-b border-border py-4"><span className="ui-skeleton size-9 rounded-full" /><span className="grid flex-1 gap-2"><span className="ui-skeleton h-3 w-1/2 rounded" /><span className="ui-skeleton h-3 w-3/4 rounded" /><span className="ui-skeleton h-2.5 w-1/4 rounded" /></span></div>)}</div>;
 }
 
 export function FormField({ className = "", ...props }) {

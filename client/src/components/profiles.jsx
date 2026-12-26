@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
-import { Button, FormField, ModalCloseButton } from "./ui.jsx";
+import { Avatar, Button, Chip, FormField, ModalCloseButton } from "./ui.jsx";
 import {
   experienceOptions,
   getProfileRoleLabel,
@@ -147,11 +147,11 @@ function ProfileSkillsField({
       </p>
       {skills.length > 0 && (
         <ul
-          className="opportunity-skill-tags [&_li]:inline-flex [&_li]:min-h-8 [&_li]:items-center [&_li]:gap-2 [&_li]:rounded-full [&_li]:border [&_li]:border-[#28634f] [&_li]:bg-[#18231C] [&_li]:px-3 [&_li]:text-xs [&_li]:text-[#58CE87] [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[#91a2a5] [&_button]:hover:text-white [display:flex] [flex-wrap:wrap] [gap:8px] [margin:4px_0_0] [padding:0] [list-style:none]"
+          className="skill-tag-list"
           aria-label="Profile skills"
         >
           {skills.map((skill) => (
-            <li key={skill}>
+            <Chip as="li" tone="skill" key={skill}>
               <span>{skill}</span>
               <button
                 type="button"
@@ -162,7 +162,7 @@ function ProfileSkillsField({
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
-            </li>
+            </Chip>
           ))}
         </ul>
       )}
@@ -636,12 +636,7 @@ function DeveloperCard({ developer }) {
       aria-label={`View ${developer.name}'s profile`}
     >
       <header className="developer-card-header [display:flex] [min-width:0] [align-items:center] [gap:12px]">
-        <div
-          className="developer-card-avatar [display:grid] [width:44px] [height:44px] [flex:0_0_auto] [place-items:center] [border:1px_solid_#28634f] [border-radius:50%] [background:#18231C] [color:#58CE87] [font-weight:600]"
-          aria-hidden="true"
-        >
-          {developer.name.slice(0, 1).toUpperCase()}
-        </div>
+        <Avatar name={developer.name} />
         <div className="developer-card-identity min-w-0">
           <h2 className="m-0 mb-1 overflow-hidden text-ellipsis whitespace-nowrap text-base font-semibold text-ink">
             {developer.name}
@@ -680,12 +675,11 @@ function DeveloperCard({ developer }) {
           aria-label={`${developer.name}'s skills`}
         >
           {developer.skills.map((skill) => (
-            <li
-              className="[padding:5px_9px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#1b2428] [color:#c0cece] [font-size:12px]"
+            <Chip as="li" tone="skill"
               key={skill}
             >
               {skill}
-            </li>
+            </Chip>
           ))}
         </ul>
       )}

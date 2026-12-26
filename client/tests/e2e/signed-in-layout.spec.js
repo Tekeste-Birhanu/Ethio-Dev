@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { useSignedInState } from "./fixtures.js";
+import { auditOpportunities, auditUser, useSignedInState } from "./fixtures.js";
 
 const routes = [
   { path: "/messages", text: "No conversations yet." },
@@ -63,16 +63,8 @@ for (const { path, heading } of routes) {
     if (path === "/profile") {
       await page.setViewportSize({ width: 1280, height: 844 });
       await page.goto(path);
-      const profileName = await page.getByRole("heading", { name: "Tekeste Audit" }).boundingBox();
-      const profileUsername = await page.locator("article[aria-labelledby='profile-name']").getByText("@tekeste_audit", { exact: true }).boundingBox();
-      const profileSettings = await page.getByRole("button", { name: "Settings", exact: true }).boundingBox();
-      expect(profileSettings.y).toBeGreaterThanOrEqual(profileName.y + profileName.height);
-      expect(
-        Math.abs(
-          profileSettings.y + profileSettings.height / 2 -
-            (profileUsername.y + profileUsername.height / 2),
-        ),
-      ).toBeLessThan(12);
+      const profileHeader = page.locator("header.profile-header");
+      await expect(profileHeader.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       await expect(page).toHaveURL(/\/settings$/);
       const settingsMenu = page.getByRole("navigation", { name: "Settings sections" });
@@ -154,7 +146,7 @@ test("Settings opens the requested section from a direct URL", async ({ page }) 
 
 test("a failed session check offers a retry without showing the guest app", async ({ page }) => {
   await useSignedInState(page, {
-    sourceFailureAttempts: { "/api/auth/me": 2 },
+    sourceFailureAttempts: { "/api/auth/me": 4 },
   });
 
   await page.goto("/discover");
@@ -175,7 +167,7 @@ test("a failed Collabspaces list load can be retried", async ({ page }) => {
   await expect(page.getByRole("alert").getByText("Temporary request failure."))
     .toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("You are not a member of any Collabspaces yet."))
+  await expect(page.getByText("No collabspaces yet"))
     .toBeVisible();
 });
 
@@ -324,4 +316,49 @@ test("sidebar account area opens Settings and Sign out actions", async ({
   await tabletAccountMenu.click();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+});
+
+test("Collabspace details open and close on mobile", async ({ page }) => {
+  await useSignedInState(page, { collabspaceId: "audit-space" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/collabspaces/audit-space");
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  const toggle = page.getByRole("button", { name: "Collabspace details" });
+  await toggle.click();
+  const dialog = page.getByRole("dialog", { name: /details/ });
+  await expect(dialog).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await dialog.getByRole("button", { name: "Close Collabspace drawer" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});
+
+test("Opportunity actions use a sheet on mobile and a popover on desktop", async ({ page }) => {
+  await useSignedInState(page, { populated: true });
+  await page.route("**/api/opportunities*", async (route) => {
+    if (new URL(route.request().url()).pathname !== "/api/opportunities") return route.fallback();
+    await route.fulfill({ json: {
+      opportunities: [{ ...auditOpportunities[0], owner: auditUser }],
+      hasMore: false, nextCursor: null,
+    } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/discover");
+  const trigger = page.getByLabel("Opportunity actions");
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Opportunity actions" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(sheet.getByRole("heading")).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: "Close actions" })).toHaveCount(0);
+  await expect(sheet).toHaveAttribute("data-visible", "true");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await trigger.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });

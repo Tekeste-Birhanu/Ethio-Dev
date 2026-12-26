@@ -1,8 +1,35 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Bell, BellOff, ChevronRight, MoreHorizontal, Search, UserRoundPlus, X } from "lucide-react";
 import { Drawer, DrawerAction, DrawerAvatar } from "./drawer.jsx";
+import { ActionSheet } from "./ActionSheet.jsx";
 import { modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "./ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
+
+function MemberActions({ membership, canManageRole, canRemove, pending, onAction }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const detailsRef = useRef(null);
+  function act(...args) {
+    if (detailsRef.current) detailsRef.current.open = false;
+    setSheetOpen(false);
+    onAction(membership.user.id, ...args);
+  }
+  const actions = <>
+    {canManageRole && membership.role === "MEMBER" && <button type="button" disabled={pending} onClick={() => act("role", "ADMIN")}>Make admin</button>}
+    {canManageRole && membership.role === "ADMIN" && <button type="button" disabled={pending} onClick={() => act("role", "MEMBER")}>Remove admin role</button>}
+    {canRemove && <button type="button" data-destructive="true" disabled={pending} onClick={() => act("access")}>Remove member</button>}
+  </>;
+  return <>
+    <details ref={detailsRef} className="relative grid size-9 place-items-center">
+      <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-full text-muted hover:bg-message hover:text-ink"
+        aria-label={`Actions for ${membership.user.name}`} onClick={(event) => {
+          if (window.matchMedia("(max-width: 600px)").matches) { event.preventDefault(); setSheetOpen(true); }
+        }}><MoreHorizontal aria-hidden="true" className="size-4" /></summary>
+      <div className="member-actions-popover absolute right-0 top-full z-40 mt-1 grid min-w-48 rounded-xl border border-border bg-surface p-1">{actions}</div>
+    </details>
+    <ActionSheet open={sheetOpen} title="Member actions" onClose={() => setSheetOpen(false)}>{actions}</ActionSheet>
+  </>;
+}
 
 function RoleBadge({ role }) {
   const labels = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" };
@@ -247,25 +274,8 @@ function CollabspaceMembersView({
                   </a>
                   <span className="flex w-[72px] justify-center"><RoleBadge role={membership.role} /></span>
                   {(canManageRole || canRemove) && (
-                    <details className="relative grid size-9 place-items-center">
-                      <summary
-                        className="grid size-9 cursor-pointer list-none place-items-center rounded-full text-muted hover:bg-message hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                        aria-label={`Actions for ${membership.user.name}`}
-                      >
-                        <MoreHorizontal aria-hidden="true" className="size-4" />
-                      </summary>
-                      <div className="absolute right-0 top-full z-40 mt-1 grid min-w-48 overflow-hidden rounded-xl border border-border bg-surface p-1">
-                        {canManageRole && membership.role === "MEMBER" && (
-                          <button className="rounded-lg border-0 bg-transparent px-3 py-2 text-left text-sm text-ink hover:bg-message disabled:opacity-50" type="button" disabled={memberActionPending} onClick={() => handleMemberAction(membership.user.id, "role", "ADMIN")}>Make admin</button>
-                        )}
-                        {canManageRole && membership.role === "ADMIN" && (
-                          <button className="rounded-lg border-0 bg-transparent px-3 py-2 text-left text-sm text-ink hover:bg-message disabled:opacity-50" type="button" disabled={memberActionPending} onClick={() => handleMemberAction(membership.user.id, "role", "MEMBER")}>Remove admin role</button>
-                        )}
-                        {canRemove && (
-                          <button className="rounded-lg border-0 bg-transparent px-3 py-2 text-left text-sm text-[#ff9ba3] hover:bg-message disabled:opacity-50" type="button" disabled={memberActionPending} onClick={() => handleMemberAction(membership.user.id, "access")}>Remove member</button>
-                        )}
-                      </div>
-                    </details>
+                    <MemberActions membership={membership} canManageRole={canManageRole} canRemove={canRemove}
+                      pending={memberActionPending} onAction={handleMemberAction} />
                   )}
                   {!canManageRole && !canRemove && <span aria-hidden="true" className="size-9" />}
                 </li>
@@ -280,6 +290,7 @@ function CollabspaceMembersView({
 
 export default function CollabspaceDrawer({
   open,
+  overlay,
   selected,
   user,
   isSavingName,
@@ -301,6 +312,16 @@ export default function CollabspaceDrawer({
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(selected.name);
+  const overlayRef = useRef(null);
+  useDialogA11y(overlayRef, { open: open && overlay && !isInviteOpen, onClose });
+  useEffect(() => {
+    if (!open || overlay || isInviteOpen) return undefined;
+    function handleEscape(event) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [open, overlay, isInviteOpen, onClose]);
   const cancelBlurRef = useRef(false);
   const ownMembership = selected.memberships.find(
     (membership) => membership.user.id === user?.id,
@@ -336,8 +357,7 @@ export default function CollabspaceDrawer({
     </div>
   );
 
-  return (
-    <>
+  const drawer = (
       <Drawer
         id="collabspace-drawer"
         open={open}
@@ -469,6 +489,27 @@ export default function CollabspaceDrawer({
           />
         )}
       </Drawer>
+  );
+
+  return (
+    <>
+      {overlay
+        ? open && createPortal(
+          <div
+            ref={overlayRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.name} details`}
+            className="fixed inset-0 z-[85] flex justify-end bg-black/60"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) onClose();
+            }}
+          >
+            {drawer}
+          </div>,
+          document.body,
+        )
+        : drawer}
       <InviteUsersDialog
         key={isInviteOpen ? "open" : "closed"}
         open={isInviteOpen}

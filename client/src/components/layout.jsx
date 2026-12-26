@@ -8,6 +8,8 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { Avatar } from "./ui.jsx";
+
 const navigationItems = [
   { id: "discover", label: "Discover", icon: "discover", requiresAuth: false },
   { id: "chat", label: "Messages", icon: "chat", requiresAuth: true },
@@ -145,9 +147,7 @@ function AppSidebar({
             ref={accountMenuButtonRef}
             onClick={() => setIsAccountMenuOpen((open) => !open)}
           >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-[#28634f] bg-[#1c5937] font-semibold text-[#55d188]" aria-hidden="true">
-                {user.name?.trim()?.charAt(0)?.toUpperCase() || "U"}
-              </span>
+              <Avatar name={user.name} size={36} />
               <span className="app-account-identity grid min-w-0 gap-[3px] overflow-hidden text-ellipsis whitespace-nowrap max-[1024px]:sr-only">
                 {user.name}
                 <span className="text-xs font-normal text-muted">

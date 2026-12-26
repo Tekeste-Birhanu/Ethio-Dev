@@ -6,8 +6,10 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { ActionSheet } from "../components/ActionSheet.jsx";
+import { useMobileActionSheet } from "../hooks/useMobileActionSheet.js";
 import { ArrowLeft, Bell, BellOff, MessageCircle, MoreHorizontal, PanelRight, Search, Send, UserRound, UserRoundPlus } from "lucide-react";
-import { Button, ConfirmDialog, modalBackdropClass, modalBodyClass, modalCompactPanelClass } from "../components/ui.jsx";
+import { Button, ConfirmDialog, modalBackdropClass, modalBodyClass, modalCompactPanelClass, Avatar, ChatListSkeleton, EmptyState } from "../components/ui.jsx";
 import {
   Drawer,
   DrawerAction,
@@ -311,12 +313,14 @@ export default function ChatPage({
     setConversationDetailsOpen,
   ]);
 
+  const isMobileActionSheet = useMobileActionSheet();
   const openMessageMenuId = openMessageMenu?.message.id ?? null;
   useEffect(() => {
     if (!openMessageMenuId) return undefined;
 
     const closeOnOutsidePointer = (event) => {
       if (
+        event.target.closest?.(".action-sheet") ||
         messageMenuRef.current?.contains(event.target) ||
         messageMenuTriggerRef.current?.contains(event.target)
       ) {
@@ -329,7 +333,8 @@ export default function ChatPage({
       setOpenMessageMenu(null);
       messageMenuTriggerRef.current?.focus();
     };
-    const updateMenuPosition = () => {
+    const updateMenuPosition = (event) => {
+      if (event.type === "scroll" && event.target.closest?.(".action-sheet")) return;
       const trigger = messageMenuTriggerRef.current;
       if (!trigger?.isConnected) {
         setOpenMessageMenu(null);
@@ -1253,7 +1258,54 @@ export default function ChatPage({
       aria-label="Chat"
     >
       <ConfirmDialog confirmation={confirmation} onClose={closeConfirmation} />
-      {openMessageMenu &&
+      {openMessageMenu && isMobileActionSheet && <ActionSheet open title="Message actions" onClose={() => setOpenMessageMenu(null)}>
+            <button
+              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-ink hover:bg-[#222d31]"
+              type="button"
+              onClick={() => {
+                const chatMessage = openMessageMenu.message;
+                setOpenMessageMenu(null);
+                navigator.clipboard
+                  ?.writeText(chatMessage.content)
+                  .catch(() => {});
+              }}
+            >
+              Copy
+            </button>
+            {openMessageMenu.isOwn && (
+              <button
+                className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-ink hover:bg-[#222d31] disabled:opacity-50"
+                type="button"
+                disabled={Boolean(messageActionId)}
+                onClick={() => {
+                  const chatMessage = openMessageMenu.message;
+                  setOpenMessageMenu(null);
+                  setEditingMessageId(chatMessage.id);
+                  setEditingDraft(chatMessage.content);
+                }}
+              >
+                Edit
+              </button>
+            )}
+            {openMessageMenu.isOwn && (
+              <button
+                data-destructive="true"
+                className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left font-semibold text-[#ff9ba3] hover:bg-[#222d31] disabled:opacity-50"
+                type="button"
+                disabled={Boolean(messageActionId)}
+                onClick={() => {
+                  const chatMessage = openMessageMenu.message;
+                  setOpenMessageMenu(null);
+                  requestDeleteMessage(chatMessage);
+                }}
+              >
+                {messageActionId === openMessageMenu.message.id
+                  ? "Deleting..."
+                  : "Delete"}
+              </button>
+            )}
+      </ActionSheet>}
+      {openMessageMenu && !isMobileActionSheet &&
         createPortal(
           <div
             ref={messageMenuRef}
@@ -1335,9 +1387,9 @@ export default function ChatPage({
             </div>
           </div>
         ) : (
-          <div className="grid h-full grid-cols-[310px_minmax(0,_1fr)] overflow-hidden border-y border-[#252d31] bg-surface max-[900px]:grid-cols-1 max-[760px]:h-full max-[760px]:border-x-0 max-[760px]:border-t-0 max-[760px]:border-b-0">
+          <div className="grid h-full grid-cols-[310px_minmax(0,_1fr)] overflow-hidden border-y border-[#252d31] bg-surface max-[760px]:bg-transparent max-[900px]:grid-cols-1 max-[760px]:h-full max-[760px]:border-x-0 max-[760px]:border-t-0 max-[760px]:border-b-0">
             <aside
-              className={`${panelClass} overflow-x-hidden overflow-y-auto border-r border-[#252d31] bg-surface max-[900px]:border-r-0 ${hasSelectedChatItem ? "max-[900px]:hidden" : "max-[900px]:bg-transparent"}`}
+              className={`${panelClass} overflow-x-hidden overflow-y-auto border-r border-[#252d31] bg-surface max-[760px]:bg-transparent max-[900px]:border-r-0 ${hasSelectedChatItem ? "max-[900px]:hidden" : "max-[900px]:bg-transparent"}`}
               aria-label="Chats and incoming requests"
             >
               <div className="px-4 py-4">
@@ -1361,9 +1413,7 @@ export default function ChatPage({
                 </div>
               </div>
               {isLoading ? (
-                <p className="p-5 text-sm text-[#aebabb]" role="status">
-                  Loading conversations…
-                </p>
+                <div className="p-3"><ChatListSkeleton /></div>
               ) : visibleConversations.length > 0 ? (
                 <ul className="m-2 grid min-w-0 list-none gap-1 overflow-x-hidden p-0">
                   {visibleConversations.map((conversation) => (
@@ -1381,14 +1431,7 @@ export default function ChatPage({
                             : undefined
                         }
                       >
-                        <span
-                          className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
-                          aria-hidden="true"
-                        >
-                          {conversation.participant.name
-                            .slice(0, 1)
-                            .toUpperCase()}
-                        </span>
+                        <Avatar name={conversation.participant.name} size={48} />
                         <span className="min-w-0 flex-1">
                           <span className="flex min-w-0 items-center justify-between gap-2">
                             <span className="min-w-0 truncate font-medium text-ink">
@@ -1458,12 +1501,7 @@ export default function ChatPage({
                               : undefined
                           }
                         >
-                          <span
-                            className="grid size-10 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
-                            aria-hidden="true"
-                          >
-                            {request.sender.name.slice(0, 1).toUpperCase()}
-                          </span>
+                          <Avatar name={request.sender.name} size={40} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium text-ink">
                               {request.sender.name}
@@ -1504,12 +1542,7 @@ export default function ChatPage({
                       >
                         <ArrowLeft aria-hidden="true" className="size-6" />
                       </button>
-                      <span
-                        className="grid size-10 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
-                        aria-hidden="true"
-                      >
-                        {selectedRequest.sender.name.slice(0, 1).toUpperCase()}
-                      </span>
+                      <Avatar name={selectedRequest.sender.name} size={40} />
                       <div className="min-w-0">
                         <h2 className="m-0 truncate text-base font-semibold text-ink">
                           {selectedRequest.sender.name}
@@ -1573,14 +1606,7 @@ export default function ChatPage({
                       >
                         <ArrowLeft aria-hidden="true" className="size-6" />
                       </button>
-                      <span
-                        className="grid size-12 shrink-0 place-items-center rounded-full bg-[#24322f] font-semibold text-[#68D996]"
-                        aria-hidden="true"
-                      >
-                        {selectedConversation.participant.name
-                          .slice(0, 1)
-                          .toUpperCase()}
-                      </span>
+                      <Avatar name={selectedConversation.participant.name} size={48} />
                       <div className="min-w-0 flex-1">
                         <h2 className="m-0 truncate text-base font-semibold text-ink">
                           {selectedConversation.participant.name}
@@ -2171,16 +2197,14 @@ export default function ChatPage({
                   </>
                 ) : (
                   <div className="grid flex-1 -translate-y-6 place-items-center p-6 text-center">
-                    <div className="animate-chat-empty-state-in motion-reduce:animate-none">
+                    <div className="">
                       <div
                         className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl border border-[#26342d] bg-[#141d17] text-accent"
                         aria-hidden="true"
                       >
                         <MessageCircle className="size-6" aria-hidden="true" strokeWidth={1.7} />
                       </div>
-                      <h2 className="m-0 text-lg font-semibold text-ink">
-                        Your private chats
-                      </h2>
+                      <EmptyState title="Your private chats" description="Visit a developer’s profile to send a chat request." />
                       <a
                         className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-[#303a3e] bg-[#151c18] px-4 text-sm font-semibold text-ink no-underline hover:bg-[#20292d] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
                         href="/discover"

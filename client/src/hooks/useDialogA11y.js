@@ -20,6 +20,8 @@ export function useDialogA11y(dialogRef, { open, onClose, initialFocusRef }) {
     });
 
     function handleKeyDown(event) {
+      const actionSheet = document.querySelector(".action-sheet");
+      if (actionSheet && dialogRef.current !== actionSheet) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current?.();

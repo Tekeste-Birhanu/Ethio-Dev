@@ -282,7 +282,12 @@ async function fetchWithRetry(url, options) {
     if (!ct.includes("application/json") && !response.ok) throw new Error("not ready");
   } catch {
     await new Promise((resolve) => window.setTimeout(resolve, 400));
-    response = await fetch(url, options);
+    try {
+      response = await fetch(url, options);
+    } catch (error) {
+      if (!error.response) throw error;
+      response = error.response;
+    }
   }
   return response;
 }
@@ -356,6 +361,7 @@ function App() {
     } else {
       pageTitle =
         {
+          profile: "Profile",
           discover: "Discover",
           chat: "Messages",
           collabspaces: "Collabspaces",
@@ -2711,7 +2717,7 @@ function App() {
 
     return (
       <div className={`profile-page bg-page p-0 ${lockViewportHeight ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
-        <div className={`app-shell mx-auto grid min-h-0 w-[calc(100%_-_clamp(16px,calc(14.9vw_-_42px),240px))] max-w-[1680px] min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "min-[761px]:pb-20 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
+        <div className={`app-shell ${lockViewportHeight ? "app-shell-wide" : ""} mx-auto grid min-h-0 w-[calc(100%_-_32px)] max-w-[1680px] max-[760px]:w-full min-w-0 grid-cols-[250px_minmax(0,1fr)] max-[1024px]:grid-cols-[72px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:grid-rows-[auto_minmax(0,1fr)] ${!user ? "min-[761px]:pb-20 max-[760px]:pb-6" : ""} ${lockViewportHeight ? "h-full" : "min-h-dvh"}`}>
           <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#18231c] focus:px-4 focus:py-3 focus:text-ink focus:outline-2 focus:outline-focus" href="#app-main-content">
             Skip to main content
           </a>

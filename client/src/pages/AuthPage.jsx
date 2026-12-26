@@ -496,7 +496,7 @@ export default function AuthPage(props) {
               {isRegistration ? (
                 <div className="grid gap-3">
                   <button
-                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-50"
+                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-colors duration-[120ms] hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-50"
                     type="submit"
                     disabled={
                       isSubmitting ||
@@ -547,7 +547,7 @@ export default function AuthPage(props) {
               ) : (
                 <div className="grid gap-3">
                   <button
-                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-[background,transform] duration-[120ms] hover:enabled:-translate-y-px hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
+                    className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-[#288653] px-6 py-2.5 text-sm font-semibold text-[#f4fff7] transition-colors duration-[120ms] hover:enabled:bg-[#31a262] focus-visible:outline-3 focus-visible:outline-[#48c97b] focus-visible:outline-offset-3 disabled:cursor-wait disabled:opacity-70"
                     type="submit"
                     disabled={isSubmitting}
                   >

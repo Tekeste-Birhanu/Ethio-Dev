@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
-import { modalBackdropClass, modalBodyClass, modalWidePanelClass } from "../components/ui.jsx";
+import { RefreshCw } from "lucide-react";
+import { modalBackdropClass, modalBodyClass, modalWidePanelClass, NotificationListSkeleton, EmptyState } from "../components/ui.jsx";
 import { useDialogA11y } from "../hooks/useDialogA11y.js";
 
 function formatRequestDate(value) {
@@ -344,21 +344,8 @@ export default function NotificationsPage({ handleAppNavigation }) {
   );
 
   return (
-    <div className="app-main-content mx-auto flex min-h-[100dvh] w-full max-w-[1200px] min-w-0 flex-col p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
-      <header className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              className="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-[#20292d] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent max-[760px]:inline-grid"
-              type="button"
-              aria-label="Back to Discover"
-              onClick={() => handleAppNavigation("discover")}
-            >
-              <ArrowLeft aria-hidden="true" className="size-6" />
-            </button>
-            <h1 className="m-0 text-xl font-semibold tracking-normal text-ink">
-              Notifications
-            </h1>
-          </div>
+    <div className="app-main-content mx-auto flex min-h-[100dvh] w-full max-w-[964px] min-w-0 flex-col p-8 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))]">
+      <PageHeader className="notifications-header mb-4" title="Notifications" onBack={() => handleAppNavigation("discover")} backLabel="Back to Discover" actions={
           <button
             className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-[120ms] hover:text-ink focus-visible:outline-2 focus-visible:outline-[#48C97B] focus-visible:outline-offset-2 active:text-accent-light disabled:cursor-wait disabled:opacity-50"
             type="button"
@@ -376,22 +363,13 @@ export default function NotificationsPage({ handleAppNavigation }) {
           >
             <RefreshCw className={`size-6 ${isLoading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" focusable="false" strokeWidth={2.1} />
           </button>
-        </header>
+      } />
 
         <section className="flex flex-1 flex-col gap-3" aria-label="Notifications">
           {isLoading ? (
-            <p
-              className="rounded-2xl border border-[#252d31] bg-[#101512] p-6 text-center text-muted"
-              role="status"
-            >
-              Loading notifications…
-            </p>
+            <NotificationListSkeleton />
           ) : incomingItems.length === 0 && Object.keys(loadErrors).length === 0 ? (
-            <div className="grid flex-1 place-items-center" role="status">
-              <p className="m-0 max-w-[26ch] text-center text-lg font-medium leading-6 text-ink">
-                You’re all caught up.
-              </p>
-            </div>
+            <EmptyState title="You’re all caught up." description="New activity will appear here when someone interacts with you." />
           ) : (
             <>
               {Object.entries(loadErrors).map(([source, sourceError]) => (

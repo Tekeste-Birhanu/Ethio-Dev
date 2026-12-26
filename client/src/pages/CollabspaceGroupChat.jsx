@@ -1,11 +1,14 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { MoreHorizontal, Send } from "lucide-react";
 import { createPortal } from "react-dom";
+import { ActionSheet } from "../components/ActionSheet.jsx";
+import { useMobileActionSheet } from "../hooks/useMobileActionSheet.js";
 
 // --- Bubble context menu ---------------------------------------------------
 // Renders a small popover near the bubble. Triggered by long-press (touch) or
 // right-click / hover-reveal (desktop). Closes on tap-outside or Escape.
 function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, children }) {
+  const isMobile = useMobileActionSheet();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const menuRef = useRef(null);
@@ -43,6 +46,7 @@ function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, c
     if (!open) return undefined;
     const handler = (e) => {
       if (
+        e.target.closest?.(".action-sheet") ||
         menuRef.current?.contains(e.target) ||
         triggerRef.current?.contains(e.target)
       ) {
@@ -77,6 +81,40 @@ function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, c
     openMenu(rect.right, rect.bottom, { rightEdge: true });
   };
 
+  const messageActions = <>
+          <button
+            className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-ink hover:bg-[#222d31]"
+            type="button"
+            role={isMobile ? undefined : "menuitem"}
+            onClick={() => { closeMenu(); navigator.clipboard?.writeText(message.content).catch(() => {}); }}
+          >
+            Copy
+          </button>
+          {mayEdit && (
+            <button
+              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-ink hover:bg-[#222d31] disabled:opacity-50"
+              type="button"
+              role={isMobile ? undefined : "menuitem"}
+              disabled={Boolean(actionId)}
+              onClick={() => { closeMenu(); onEdit(); }}
+            >
+              Edit
+            </button>
+          )}
+          {mayDelete && (
+            <button
+              data-destructive="true"
+              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-[#ff9ba3] hover:bg-[#222d31] disabled:opacity-50"
+              type="button"
+              role={isMobile ? undefined : "menuitem"}
+              disabled={Boolean(actionId)}
+              onClick={() => { closeMenu(); onDelete(); }}
+            >
+              {actionId === message.id ? "Deleting…" : "Delete"}
+            </button>
+          )}
+  </>;
+
   return (
     <div
       className={`group relative ${open ? "brightness-75" : ""} transition-[filter]`}
@@ -99,7 +137,8 @@ function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, c
           <MoreHorizontal aria-hidden="true" className="size-4" />
         </button>
       )}
-      {open && createPortal(
+      {open && isMobile && <ActionSheet open title="Message actions" onClose={closeMenu}>{messageActions}</ActionSheet>}
+      {open && !isMobile && createPortal(
         <div
           ref={menuRef}
           className="fixed z-[110] w-36 rounded-xl border border-[#303a3e] bg-[#171f23] p-1 shadow-[0_14px_32px_rgb(0_0_0_/_40%)]"
@@ -107,36 +146,7 @@ function BubbleMenu({ message, mayEdit, mayDelete, actionId, onEdit, onDelete, c
           role="menu"
           aria-label="Message actions"
         >
-          <button
-            className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-ink hover:bg-[#222d31]"
-            type="button"
-            role="menuitem"
-            onClick={() => { closeMenu(); navigator.clipboard?.writeText(message.content).catch(() => {}); }}
-          >
-            Copy
-          </button>
-          {mayEdit && (
-            <button
-              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-ink hover:bg-[#222d31] disabled:opacity-50"
-              type="button"
-              role="menuitem"
-              disabled={Boolean(actionId)}
-              onClick={() => { closeMenu(); onEdit(); }}
-            >
-              Edit
-            </button>
-          )}
-          {mayDelete && (
-            <button
-              className="min-h-9 w-full rounded-lg bg-transparent px-3 text-left text-sm font-semibold text-[#ff9ba3] hover:bg-[#222d31] disabled:opacity-50"
-              type="button"
-              role="menuitem"
-              disabled={Boolean(actionId)}
-              onClick={() => { closeMenu(); onDelete(); }}
-            >
-              {actionId === message.id ? "Deleting…" : "Delete"}
-            </button>
-          )}
+          {messageActions}
         </div>,
         document.body,
       )}
@@ -227,7 +237,7 @@ export default function CollabspaceGroupChat({
   const [messagesHaveMore, setMessagesHaveMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const [canWrite, setCanWrite] = useState(false);
+  const [canWrite, setCanWrite] = useState(null);
   const [canDeleteForOthers, setCanDeleteForOthers] = useState(false);
   const [draft, setDraft] = useState("");
   const [editingMessageId, setEditingMessageId] = useState("");
@@ -303,7 +313,7 @@ export default function CollabspaceGroupChat({
       if (requestId !== historyRequest.current) return result;
 
       setConversation(result.conversationId ?? "");
-      setCanWrite(Boolean(result.canWrite));
+      setCanWrite(typeof result.canWrite === "boolean" ? result.canWrite : null);
       setCanDeleteForOthers(Boolean(result.canDeleteForOthers));
       setMessages((current) =>
         older
@@ -684,7 +694,7 @@ export default function CollabspaceGroupChat({
       >
         <div
           ref={scrollRef}
-          className="[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-0 w-full max-w-[1100px] flex-1 overflow-y-auto overscroll-contain bg-transparent px-[calc(var(--chat-pane-px)+0.75rem)] pt-5 pb-0"
+          className="[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-0 w-full flex-1 overflow-y-auto overscroll-contain bg-transparent px-[var(--chat-pane-px)] pt-5 pb-0"
           onScroll={(event) => {
             const element = event.currentTarget;
             shouldStickToBottom.current =
@@ -713,8 +723,7 @@ export default function CollabspaceGroupChat({
               </p>
             ) : visibleMessages.length === 0 ? (
               <p className="m-auto max-w-sm text-center text-sm text-muted">
-                This is the start of your group conversation. Messages will be
-                available here next.
+                {canWrite ? "Send the first message to start the group conversation." : "No group messages yet."}
               </p>
             ) : (
               visibleMessages.map((message, index) => {
@@ -934,7 +943,7 @@ export default function CollabspaceGroupChat({
             )}
           </div>
         </div>
-        <div className="w-full max-w-[1100px] shrink-0 bg-transparent px-[calc(var(--chat-pane-px)+0.75rem)]">
+        <div className="w-full shrink-0 bg-transparent px-[var(--chat-pane-px)]">
           {error && (
             <div
               className="mb-2 flex flex-wrap items-center justify-between gap-2"
@@ -950,11 +959,11 @@ export default function CollabspaceGroupChat({
               </button>
             </div>
           )}
-          {!canWrite ? (
+          {canWrite === false ? (
             <p className="m-0 text-center text-sm text-muted">
               This group chat is read only.
             </p>
-          ) : (
+          ) : canWrite ? (
             <div className="py-2">
               <form
                 className="flex w-full items-center rounded-xl border border-[#354044] bg-composer pl-4 pr-2 transition-colors focus-within:border-[#48C97B]"
@@ -985,7 +994,7 @@ export default function CollabspaceGroupChat({
                 </button>
               </form>
             </div>
-          )}
+          ) : null}
         </div>
       </section>
     </>

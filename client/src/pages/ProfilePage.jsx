@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LogOut, MapPin, Settings, ShieldCheck, UserRound, X } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LogOut, MapPin, Settings, ShieldCheck, UserRound, X, ChevronRight } from "lucide-react";
 import {
+  Avatar,
+  Chip,
+  PageHeader,
   Button,
+  Input,
   ModalCloseButton,
   ModalFooter,
   ModalHeader,
@@ -254,9 +258,9 @@ export default function ProfilePage(props) {
 
   return (
     <section
-      className={`app-main-content mx-auto min-h-[100dvh] w-full max-w-[1200px] min-w-0 pb-8 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${page === "profile" || page === "public-profile" ? "profile-main-content px-6 pt-5 max-[760px]:px-4 max-[760px]:pt-6" : page === "settings" ? "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-6" : "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-2"}`}
+      className={`app-main-content mx-auto min-h-[100dvh] w-full max-w-[964px] min-w-0 pb-8 max-[760px]:pb-[calc(104px+env(safe-area-inset-bottom))] ${page === "profile" || page === "public-profile" ? "profile-main-content px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-6" : page === "settings" ? "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-6" : "px-8 pt-8 max-[760px]:px-4 max-[760px]:pt-2"}`}
     >
-      <section className="profile-shell mx-auto w-full max-w-[1440px] min-w-0">
+      <section className="profile-shell mx-auto w-full min-w-0">
         {page === "public-profile" && (
           <button
             className="mb-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-transparent bg-transparent px-2 text-sm font-medium text-[#aebcbb] transition-colors hover:bg-[#151c18] hover:text-[#edf3f4] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
@@ -360,7 +364,7 @@ export default function ProfilePage(props) {
                     Add skill tags to help developers find this opportunity.
                   </p>
                   <div className="opportunity-skill-entry [display:grid] [min-width:0] [grid-template-columns:minmax(0,_1fr)_auto] [align-items:center] [gap:8px] [grid-template-columns:minmax(0,_1fr)]">
-                    <input
+                    <Input
                       className="[width:100%] [min-width:0]"
                       id="opportunity-skills"
                       type="text"
@@ -398,11 +402,11 @@ export default function ProfilePage(props) {
                   </div>
                   {opportunityForm.skillsSought.length > 0 && (
                     <ul
-                      className="opportunity-skill-tags [display:flex] [flex-wrap:wrap] [gap:8px] [margin:12px_0_0] [padding:0] [list-style:none]"
+                      className="skill-tag-list"
                       aria-label="Skills needed"
                     >
                       {opportunityForm.skillsSought.map((skill) => (
-                        <li key={skill}>
+                        <Chip as="li" tone="skill" key={skill}>
                           <span>{skill}</span>
                           <button
                             type="button"
@@ -418,7 +422,7 @@ export default function ProfilePage(props) {
                           >
                             ×
                           </button>
-                        </li>
+                        </Chip>
                       ))}
                     </ul>
                   )}
@@ -443,7 +447,7 @@ export default function ProfilePage(props) {
                           className="opportunity-category-option [&:has(input:checked)]:border-[#28634f] [&:has(input:checked)]:bg-[#18231C] [&:has(input:checked)]:text-[#58CE87] [display:inline-flex] [min-height:38px] [align-items:center] [gap:8px] [padding:7px_11px] [border:1px_solid_#303a3e] [border-radius:999px] [background:#141A16] [color:#c7d2d3] [cursor:pointer] [font-size:14px]"
                           key={value}
                         >
-                          <input
+                          <Input
                             className="[width:15px] [height:15px] [margin:0] [accent-color:#55D188]"
                             type="checkbox"
                             name="categories"
@@ -499,7 +503,7 @@ export default function ProfilePage(props) {
                       >
                         City (optional)
                       </label>
-                      <input
+                      <Input
                         className="focus:[border-color:#48C97B] focus:[box-shadow:0_0_0_3px_rgb(72_201_123_/_15%)] [width:100%] [min-height:48px] [padding:0_14px] [border:1px_solid_#303a3e] [border-radius:12px] [outline:none] [background:#141A16] [color:#f4f7f7] [transition:border-color_120ms_ease,_box-shadow_120ms_ease]"
                         id="profile-opportunity-city"
                         name="city"
@@ -560,40 +564,7 @@ export default function ProfilePage(props) {
             </section>
           ) : page === "settings" && isOwnProfile ? (
             <section className="w-full" aria-labelledby="settings-heading">
-              <header className="mb-6 flex items-start gap-3 border-b border-border pb-4">
-                <button
-                  className="mt-0.5 grid size-8 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-                  type="button"
-                  aria-label={
-                    settingsSection === "menu" ? "Back to profile" : "Back to settings"
-                  }
-                  title={
-                    settingsSection === "menu" ? "Back to profile" : "Back to settings"
-                  }
-                  onClick={() =>
-                    handleAppNavigation(
-                      settingsSection === "menu" ? "profile" : "settings",
-                    )
-                  }
-                >
-                  <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.8} />
-                </button>
-                <div className="min-w-0">
-                  <h1
-                    className="m-0 text-3xl font-semibold tracking-tight text-ink"
-                    id="settings-heading"
-                  >
-                    <span className="max-[760px]:hidden">Settings</span>
-                    <span className="hidden max-[760px]:inline">
-                      {settingsSection === "menu"
-                        ? "Settings"
-                        : settingsSection === "password"
-                          ? "Password"
-                          : "Account"}
-                    </span>
-                  </h1>
-                </div>
-              </header>
+              <PageHeader id="settings-heading" className="mb-6 border-b border-border pb-4" title={<><span className="max-[760px]:hidden">Settings</span><span className="hidden max-[760px]:inline">{settingsSection === "menu" ? "Settings" : settingsSection === "password" ? "Password" : "Account"}</span></>} backLabel={settingsSection === "menu" ? "Back to profile" : "Back to settings"} onBack={() => handleAppNavigation(settingsSection === "menu" ? "profile" : "settings")} />
               {settingsSection === "menu" ? (
                 <nav
                   className="grid max-w-2xl gap-0"
@@ -625,11 +596,11 @@ export default function ProfilePage(props) {
                           {description}
                         </span>
                       </span>
-                      <ArrowRight aria-hidden="true" className="size-5 shrink-0 text-muted" strokeWidth={1.8} />
+                      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted" strokeWidth={1.8} />
                     </button>
                   ))}
                   <div
-                    className="my-3 -mx-3 h-1.5 bg-[#202629]"
+                    className="my-3 h-px bg-border"
                     aria-hidden="true"
                   />
                   <button
@@ -644,7 +615,7 @@ export default function ProfilePage(props) {
                 </nav>
               ) : (
                 <section
-                  className="min-w-0 max-w-3xl rounded-2xl border border-border bg-surface p-6 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0"
+                  className="min-w-0 max-w-3xl"
                   aria-labelledby="settings-section-heading"
                 >
                     {settingsSection === "password" ? (
@@ -692,7 +663,7 @@ export default function ProfilePage(props) {
                                   {labels[fieldName]}
                                 </label>
                                 <div className="relative">
-                                  <input
+                                  <Input
                                     className="pr-16"
                                     id={`settings-${fieldName}`}
                                     name={fieldName}
@@ -783,7 +754,7 @@ export default function ProfilePage(props) {
                           >
                             Name
                           </label>
-                          <input
+                          <Input
                             id="settings-name"
                             name="name"
                             value={profileForm.name}
@@ -805,7 +776,7 @@ export default function ProfilePage(props) {
                           >
                             Username
                           </label>
-                          <input
+                          <Input
                             id="settings-username"
                             name="username"
                             value={profileForm.username}
@@ -854,21 +825,16 @@ export default function ProfilePage(props) {
           ) : (
             <>
               <article
-                className="profile-panel public-profile w-full px-4 pb-4 pt-4 max-[760px]:px-0 max-[760px]:pb-0 max-[760px]:pt-0"
+                className="profile-panel public-profile w-full pb-4 max-[760px]:pb-0"
                 aria-labelledby="profile-name"
               >
                 <header
-                  className="profile-header grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-5 gap-y-4 max-[760px]:grid-cols-[72px_minmax(0,1fr)_40px] max-[760px]:gap-x-3"
+                  className="profile-header grid grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 max-[760px]:grid-cols-[72px_minmax(0,1fr)_40px] max-[760px]:gap-x-3"
                 >
-                  <div
-                    className="profile-avatar grid size-20 shrink-0 place-items-center rounded-full border border-border bg-surface text-3xl font-semibold text-accent-light max-[760px]:size-16 max-[760px]:text-2xl"
-                    aria-hidden="true"
-                  >
-                    {profileData.name.slice(0, 1).toUpperCase()}
-                  </div>
+                  <Avatar name={profileData.name} size={80} className="profile-avatar max-[760px]:!size-16 max-[760px]:text-2xl text-3xl" />
                   <div className="profile-identity min-w-0">
                     <h1
-                      className="m-0 min-w-0 overflow-hidden text-ellipsis text-3xl font-semibold leading-tight tracking-tight text-ink max-[760px]:text-2xl"
+                      className="ui-page-title min-w-0 overflow-hidden text-ellipsis"
                       id="profile-name"
                     >
                       {profileData.name}
@@ -885,30 +851,10 @@ export default function ProfilePage(props) {
                           )}
                         </span>
                       )}
-                      {isOwnProfile && (
-                        <button
-                          className="hidden min-h-10 shrink-0 items-center gap-2 rounded-lg border-0 bg-[#151c18] px-3 text-sm font-semibold text-ink transition-colors hover:bg-[#20292d] hover:text-accent-light focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 min-[761px]:inline-flex"
-                          type="button"
-                          onClick={() => handleAppNavigation("settings")}
-                        >
-                          <Settings aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
-                          Settings
-                        </button>
-                      )}
+
                     </div>
                   </div>
-                  {isOwnProfile && (
-                    <div className="col-start-3 row-start-1 self-start min-[761px]:hidden">
-                      <button
-                        className="grid size-12 place-items-center rounded-lg border-0 bg-transparent text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
-                        type="button"
-                        aria-label="Open settings"
-                        onClick={() => handleAppNavigation("settings")}
-                      >
-                        <Settings aria-hidden="true" className="size-6" />
-                      </button>
-                    </div>
-                  )}
+                  {isOwnProfile && <button type="button" className="ui-header-back" aria-label="Settings" onClick={() => handleAppNavigation("settings")}><Settings aria-hidden="true" size={22} /></button>}
                 </header>
                 {!isOwnProfile && user && (
                   <div className="mt-5">
@@ -937,9 +883,7 @@ export default function ProfilePage(props) {
                               : handleSendChatRequest
                         }
                       >
-                        {!hasLoadedChatRequest
-                          ? "Checking request..."
-                          : isSendingChatRequest
+                        {isSendingChatRequest
                             ? "Sending..."
                             : currentChatRequest.status === "PENDING"
                               ? currentChatRequest.direction === "INCOMING"
@@ -1198,12 +1142,7 @@ export default function ProfilePage(props) {
                         aria-label="Skills"
                       >
                         {profileData.skills.map((skill) => (
-                          <li
-                            className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-3 text-xs text-[#c7d2d3]"
-                            key={skill}
-                          >
-                            {skill}
-                          </li>
+                          <Chip as="li" tone="skill" key={skill}>{skill}</Chip>
                         ))}
                       </ul>
                     )}
@@ -1296,7 +1235,7 @@ export default function ProfilePage(props) {
               {(isOwnProfile || page === "public-profile") && (
                 <>
                   <nav
-                    className="profile-content-tabs my-4 flex gap-6 border-b border-border"
+                    className="ui-tabs profile-content-tabs my-4 flex gap-6 border-b border-border"
                     aria-label={
                       isOwnProfile ? "Profile sections" : "Profile posts"
                     }
@@ -1375,12 +1314,13 @@ export default function ProfilePage(props) {
                           ))}
                         </div>
                       ) : (
-                        <div className="discover-state grid justify-items-center gap-3 rounded-2xl border border-[#252d31] p-6 text-center text-muted">
+                        <div className="ui-empty-state">
                           <p className="m-0">
                             {isOwnProfile
                               ? "You have not posted any opportunities yet."
                               : "No opportunities yet."}
                           </p>
+                          {!isOwnProfile && <p>Check back for new opportunities from this developer.</p>}
                           {isOwnProfile && (
                             <Button
                               variant="primary"
@@ -1436,7 +1376,7 @@ export default function ProfilePage(props) {
                           ))}
                         </div>
                       ) : (
-                        <div className="discover-state grid justify-items-center gap-3 rounded-2xl border border-[#252d31] p-6 text-center text-muted">
+                        <div className="ui-empty-state">
                           <p className="m-0">
                             You have not saved any opportunities yet.
                           </p>
@@ -1543,7 +1483,7 @@ export default function ProfilePage(props) {
                           ))}
                         </ol>
                       ) : (
-                        <div className="discover-state grid justify-items-center gap-3 rounded-2xl border border-[#252d31] p-6 text-center text-muted">
+                        <div className="ui-empty-state">
                           <p className="m-0">
                             You have not sent any requests or invitations yet.
                           </p>
